@@ -21,6 +21,8 @@ services:
         value: free
       - key: SANDBOX_ENABLED
         value: "false"
+      - key: CLOUD_PREVIEW_ENABLED
+        value: "true"
       - key: AUTO_SYNC_ON_STARTUP
         value: "true"
       - key: RATE_LIMIT_ENABLED

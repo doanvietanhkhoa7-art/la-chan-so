@@ -26,9 +26,10 @@ class Settings(BaseSettings):
     ssl_timeout_seconds: float = 5.0
     rdap_timeout_seconds: float = 5.0
 
-    # Hộp cát Playwright (Cấp 3–4)
+    # Hộp cát Playwright (Cấp 3–4) & Chế độ Xem trước Ảnh Siêu nhẹ trên Cloud Free (512MB RAM)
     sandbox_enabled: bool = True
     sandbox_timeout_ms: int = 12000
+    cloud_preview_enabled: bool = True
 
     # Chế độ AI 2 tầng: "free" (0đ lúc phát triển) -> "paid" (Gemini 4 Carbon & Neon lúc đi thi ViSEF)
     ai_tier: str = "free"

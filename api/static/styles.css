@@ -66,6 +66,7 @@ a:hover {
 }
 
 .container {
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 18px;
@@ -642,6 +643,8 @@ a:hover {
   box-shadow: var(--shadow);
   margin-bottom: 16px;
   min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .card-title {

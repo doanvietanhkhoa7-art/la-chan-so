@@ -549,12 +549,12 @@
     }
 
     previewCard.style.display = "block";
-    const labTag = sb.is_lab_simulation ? "Lab STEM · " : "";
+    const labTag = sb.is_lab_simulation ? "Lab STEM · " : sb.browser_engine === "cloud_safe_preview" ? "Ảnh Cloud An toàn · " : "";
     const metaStr = sb.executed
       ? sb.bot_gate_detected
         ? `${labTag}Giới hạn ${sb.bot_gate_provider || "CAPTCHA"} · ${sb.duration_ms} ms`
         : `${labTag}${sb.duration_ms} ms${sb.page_title ? ` · ${sb.page_title}` : ""}`
-      : "Chưa chạy Hộp cát";
+      : "Chưa tải được xem trước";
     sandboxMetaBadge.textContent = metaStr;
     sandboxMetaBadge.title = metaStr;
 
@@ -569,10 +569,12 @@
 
     currentDesktopPreview = sb.desktop_preview_url || null;
     currentMobilePreview = sb.mobile_preview_url || null;
+    tabMobileBtn.style.display = currentMobilePreview ? "inline-block" : "none";
     currentViewport = "desktop";
     isPreviewBlurred = Boolean(currentDesktopPreview && data.verdict !== "safe");
 
-    if (!sb.executed || (!currentDesktopPreview && !currentMobilePreview)) {
+    if (!currentDesktopPreview && !currentMobilePreview) {
+      previewCard.style.display = sb.bot_gate_detected ? "block" : "none";
       previewFallbackText.textContent = sb.error || "Không có ảnh chụp xem trước cho lượt quét này.";
     }
     updatePreviewDisplay();
@@ -940,6 +942,7 @@
   }
 
   function runLabScenario(id, label) {
+    switchTab("scanner");
     urlInput.value = `[Phòng Lab STEM] ${label}`;
     startSseStream(`/api/lab/stream/${encodeURIComponent(id)}`, `Đang chạy mô phỏng an toàn: ${label}...`);
   }

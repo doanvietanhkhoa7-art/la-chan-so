@@ -93,18 +93,6 @@
             <button type="button" class="chip chip-ssrf" data-demo-url="http://127.0.0.1:8000/admin">Test chống SSRF</button>
           </div>
 
-          <details class="lab-drawer">
-            <summary>🧪 Phòng Lab Mô phỏng ViSEF (6 kịch bản chạy offline/online cho Ban Giám khảo)</summary>
-            <div class="quick-demos lab-drawer-body">
-              <button type="button" class="chip chip-lab" data-lab-id="telegram_otp_stealer">Lab 1: Base64 → Telegram</button>
-              <button type="button" class="chip chip-lab" data-lab-id="vneid_clickjack_apk_injection">Lab 2: Clickjack + APK + Prompt Injection</button>
-              <button type="button" class="chip chip-lab" data-lab-id="shopee_delayed_cloaking">Lab 3: Cloaking → Discord</button>
-              <button type="button" class="chip chip-lab" data-lab-id="fake_captcha_clickfix">Lab 5: Fake CAPTCHA (ClickFix)</button>
-              <button type="button" class="chip chip-lab chip-vision" data-lab-id="canvas_bank_impersonation">Lab 6: Giả mạo Canvas (Vision AI)</button>
-              <button type="button" class="chip chip-lab-safe" data-lab-id="clean_stem_portal">Lab 4: Trang STEM sạch đối chứng</button>
-            </div>
-          </details>
-
           <div id="alertBox" class="alert" role="alert"></div>
         </div>
 
@@ -152,11 +140,11 @@
           </div>
         </div>
 
-        <!-- KHỐI 2 (CHẾ ĐỘ ĐƠN GIẢN — HIỂN THỊ KHI CÓ ẢNH CHỤP AN TOÀN): XEM TRƯỚC GIAO DIỆN -->
+        <!-- KHỐI 2 (LUÔN HIỂN THỊ KHI CÓ ẢNH CHỤP): ẢNH XEM TRƯỚC WEBSITE AN TOÀN -->
         <div class="card" id="previewCard" style="display: none;">
           <div class="card-title">
-            <span>🖼️ Xem trước Giao diện An toàn (Hộp cát Playwright)</span>
-            <span class="badge badge-muted badge-ellipsis" id="sandboxMetaBadge">Playwright Chromium</span>
+            <span>🖼️ Ảnh Xem trước Website An toàn (Safe Preview)</span>
+            <span class="badge badge-muted badge-ellipsis" id="sandboxMetaBadge">Đang tải ảnh...</span>
           </div>
 
           <div id="botGateBanner" class="bot-gate-banner">
@@ -174,20 +162,46 @@
           </div>
 
           <div class="preview-stage" id="previewStage">
-            <img id="previewImg" class="preview-img" alt="Ảnh chụp giao diện xem trước an toàn từ Hộp cát Playwright" />
+            <img id="previewImg" class="preview-img" alt="Ảnh chụp giao diện xem trước an toàn của website" />
             <div id="blurOverlay" class="blur-overlay">
               <span class="badge badge-dangerous">Ảnh đã làm mờ bảo vệ an toàn</span>
-              <span class="blur-caption">Bấm nút bên dưới để xem rõ ảnh chụp tĩnh an toàn từ Hộp cát</span>
+              <span class="blur-caption">Bấm nút bên dưới để xem rõ ảnh chụp tĩnh an toàn của website</span>
               <button type="button" class="btn btn-secondary" id="revealBlurBtn">Xem ảnh rõ (Chỉ là ảnh tĩnh)</button>
             </div>
             <div id="previewFallbackText" class="preview-fallback" style="display: none;"></div>
           </div>
         </div>
 
-        <!-- ==================== KHU VỰC CHẾ ĐỘ CHUYÊN GIA (ẨN MẶC ĐỊNH — BẬT 1 CHẠM) ==================== -->
+        <!-- KHỐI 3 (LUÔN HIỂN THỊ ĐỂ TĂNG ĐỘ TIN CẬY): GIẢI PHẪU ĐƯỜNG LINK TRỰC QUAN -->
+        <div class="card" id="anatomyCard">
+          <div class="card-title">
+            <span>🔍 Giải phẫu Đường link Trực quan (Visual URL Anatomy)</span>
+            <span class="badge badge-muted" id="level2ScoreBadge">Heuristic Tầng 2: 0/100</span>
+          </div>
+          <div class="anatomy-strip" id="anatomyStrip"></div>
+          <div class="anatomy-notes" id="anatomyNotes"></div>
+        </div>
+
+        <!-- KHỐI 4 (LUÔN HIỂN THỊ ĐỂ TĂNG ĐỘ TIN CẬY): HỒ SƠ KIỂM CHỨNG 3 CỘT (THREAT INTEL · TÊN MIỀN/RDAP · SSL/TLS) -->
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title"><span>🛡️ Tầng 1: Đối chiếu Nguồn Cảnh báo</span></div>
+            <div id="threatSourcesList"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>🌐 Hồ sơ Tên miền, IP &amp; RDAP</span></div>
+            <div class="kv-list" id="domainInfoList"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>🔒 Chứng chỉ Bảo mật HTTPS (SSL/TLS)</span></div>
+            <div class="kv-list" id="sslInfoList"></div>
+          </div>
+        </div>
+
+        <!-- ==================== KHU VỰC CHẾ ĐỘ CHUYÊN GIA (MỞ 1 BẤM — SHAP, MÃ NGUỒN, HAR & 37 ĐẶC TRƯNG) ==================== -->
         <div id="expertPanels" class="expert-panels">
           <div class="expert-divider">
-            <span>🔬 BÁO CÁO KỸ THUẬT CHUYÊN SÂU 5 TẦNG (CHẾ ĐỘ CHUYÊN GIA)</span>
+            <span>🔬 PHÂN TÍCH KỸ THUẬT CHUYÊN SÂU (RISK FUSION · SHAP · MÃ NGUỒN JS · HAR)</span>
             <span class="badge badge-muted" id="scanMetaText"></span>
           </div>
 
@@ -231,16 +245,6 @@
             </div>
             <div id="visionSummaryBox" class="ai-verdict-box"></div>
             <div id="visionPills" class="l2-summary-pills"></div>
-          </div>
-
-          <!-- Giải phẫu URL Trực quan -->
-          <div class="card" id="anatomyCard">
-            <div class="card-title">
-              <span>Tầng 2: Giải phẫu Đường link Trực quan (Visual URL Anatomy)</span>
-              <span class="badge badge-muted" id="level2ScoreBadge">Heuristic Tầng 2: 0/100</span>
-            </div>
-            <div class="anatomy-strip" id="anatomyStrip"></div>
-            <div class="anatomy-notes" id="anatomyNotes"></div>
           </div>
 
           <!-- Tầng 4 Hồ sơ Khám nghiệm Mã nguồn & Hành vi -->
@@ -293,22 +297,6 @@
               <span class="badge badge-muted" id="hopCountBadge">0 bước</span>
             </div>
             <div class="hops-list" id="hopsList"></div>
-          </div>
-
-          <!-- 3 Thẻ kỹ thuật -->
-          <div class="grid-3">
-            <div class="card">
-              <div class="card-title"><span>Tầng 1: Threat Intelligence</span></div>
-              <div id="threatSourcesList"></div>
-            </div>
-            <div class="card">
-              <div class="card-title"><span>Hồ sơ Tên miền &amp; RDAP</span></div>
-              <div class="kv-list" id="domainInfoList"></div>
-            </div>
-            <div class="card">
-              <div class="card-title"><span>Chứng chỉ Bảo mật SSL/TLS</span></div>
-              <div class="kv-list" id="sslInfoList"></div>
-            </div>
           </div>
 
           <!-- Bảng Vector 37 Đặc trưng ML -->
@@ -618,8 +606,24 @@
         <button type="button" class="sub-tab" data-subtab="judge-openapi" data-group="judge">🔌 Open API &amp; Extension</button>
       </div>
 
-      <!-- SUB-TAB 4A: KHOA HỌC & ABLATION M1-M5 -->
+      <!-- SUB-TAB 4A: KHOA HỌC, PHÒNG LAB DEMO & ABLATION M1-M5 -->
       <div id="sub-judge-science" class="sub-panel active" data-group="judge">
+        <div class="card">
+          <div class="card-title">
+            <span>🧪 Phòng Lab Mô phỏng ViSEF (6 Kịch bản Demo An toàn cho Ban Giám khảo)</span>
+            <span class="badge badge-official">Chạy 100% Cô lập · Offline/Online</span>
+          </div>
+          <p class="muted-p">Bấm vào bất kỳ kịch bản nào dưới đây để trình diễn trực tiếp năng lực bắt mã độc Base64/Telegram, Clickjacking, APK, Prompt Injection, Fake CAPTCHA ClickFix và giả mạo Canvas Vision AI:</p>
+          <div class="quick-demos" style="margin-top: 6px;">
+            <button type="button" class="chip chip-lab" data-lab-id="telegram_otp_stealer">Lab 1: Base64 → Telegram</button>
+            <button type="button" class="chip chip-lab" data-lab-id="vneid_clickjack_apk_injection">Lab 2: Clickjack + APK + Prompt Injection</button>
+            <button type="button" class="chip chip-lab" data-lab-id="shopee_delayed_cloaking">Lab 3: Cloaking → Discord</button>
+            <button type="button" class="chip chip-lab" data-lab-id="fake_captcha_clickfix">Lab 5: Fake CAPTCHA (ClickFix)</button>
+            <button type="button" class="chip chip-lab chip-vision" data-lab-id="canvas_bank_impersonation">Lab 6: Giả mạo Canvas (Vision AI)</button>
+            <button type="button" class="chip chip-lab-safe" data-lab-id="clean_stem_portal">Lab 4: Trang STEM sạch đối chứng</button>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-title">
             <span>Thí nghiệm Đối chứng 5 Cấu hình (Ablation Study M1 → M5)</span>

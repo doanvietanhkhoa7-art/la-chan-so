@@ -554,3 +554,126 @@ async def execute_sandbox_probe(
             virtual_html=virtual_html,
             probe_wait_ms=probe_wait_ms,
         )
+
+
+async def _fetch_cloud_screenshot_bytes(target_url: str) -> bytes | None:
+    """
+    Chụp ảnh xem trước Website an toàn phía máy chủ cho môi trường Cloud tiết kiệm RAM (Render Free 512MB):
+    - Ưu tiên `s0.wp.com/mshots` (~500ms) nếu trả JPEG/PNG thật (bỏ qua GIF đang dựng).
+    - Tự động chuyển dự phòng sang `api.microlink.io` hoặc `image.thum.io` để luôn có ảnh sắc nét!
+    - Ảnh được tải & nén thành WebP tĩnh trên máy chủ — trình duyệt người dùng KHÔNG bao giờ chạm thẳng web đích!
+    """
+    from urllib.parse import quote
+
+    import httpx
+
+    encoded = quote(target_url, safe="")
+    headers = {"User-Agent": "LaChanSo-SafePreview/1.1"}
+
+    async def _try_provider(client: httpx.AsyncClient, url: str, timeout_s: float) -> bytes | None:
+        try:
+            resp = await client.get(url, timeout=timeout_s)
+            if resp.status_code != 200:
+                return None
+            ctype = (resp.headers.get("content-type") or "").lower()
+            if ("image/png" in ctype or "image/jpeg" in ctype or "image/webp" in ctype) and len(resp.content) >= 10_000:
+                return resp.content
+        except Exception:
+            return None
+        return None
+
+    async with httpx.AsyncClient(follow_redirects=True, headers=headers) as client:
+        # 1. Thử nhanh mshots trước (thường < 0.6s với các trang phổ biến)
+        mshots_url = f"https://s0.wp.com/mshots/v1/{encoded}?w=1280&h=720"
+        img = await _try_provider(client, mshots_url, timeout_s=4.5)
+        if img:
+            return img
+
+        # 2. Chạy song song Microlink & Thum.io, lấy ảnh đầu tiên hợp lệ!
+        microlink_url = f"https://api.microlink.io/?url={encoded}&screenshot=true&meta=false&embed=screenshot.url"
+        thum_url = f"https://image.thum.io/get/width/1280/crop/720/noanimate/{target_url}"
+        tasks = [
+            asyncio.create_task(_try_provider(client, microlink_url, timeout_s=8.5)),
+            asyncio.create_task(_try_provider(client, thum_url, timeout_s=8.5)),
+        ]
+        try:
+            for coro in asyncio.as_completed(tasks):
+                res = await coro
+                if res:
+                    for t in tasks:
+                        if not t.done():
+                            t.cancel()
+                    return res
+        finally:
+            for t in tasks:
+                if not t.done():
+                    t.cancel()
+    return None
+
+
+async def execute_lightweight_cloud_probe(
+    *,
+    scan_id: str,
+    target_url: str,
+    target_registered_domain: str,
+) -> SandboxCapture:
+    """
+    Bộ trinh sát HTML/JS + Chụp ảnh Xem trước Siêu nhẹ (< 10 MB RAM) cho Cloud Free (Render 512MB):
+    - Kiểm tra chống SSRF trước khi tải HTML tĩnh (tối đa 400 KB) & trích xuất `<title>`, inline `<script>`, HTTP Headers.
+    - Song song chụp ảnh xem trước Desktop 1280×720 nén WebP lưu cục bộ để hiển thị an toàn & chạy Vision AI!
+    """
+    import httpx
+    from bs4 import BeautifulSoup
+
+    started = time.perf_counter()
+    capture = SandboxCapture(
+        final_rendered_url=target_url,
+        browser_engine="cloud_safe_preview",
+    )
+
+    host = (urlsplit(target_url).hostname or "").lower()
+    dns_cache: dict[str, bool] = {}
+    if not await asyncio.to_thread(_is_safe_public_host_cached, host, dns_cache):
+        capture.ssrf_subrequests_blocked += 1
+        capture.error = "Đã chặn truy cập mục tiêu nội bộ (Anti-SSRF)."
+        capture.duration_ms = int((time.perf_counter() - started) * 1000)
+        return capture
+
+    async def _fetch_html() -> None:
+        try:
+            async with httpx.AsyncClient(
+                follow_redirects=False,
+                timeout=6.0,
+                headers={"User-Agent": SANDBOX_USER_AGENT, "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.8"},
+            ) as client:
+                resp = await client.get(target_url)
+                capture.http_status = resp.status_code
+                capture.response_headers = {k.lower(): v[:240] for k, v in resp.headers.items()}
+                ctype = (resp.headers.get("content-type") or "").lower()
+                if "html" in ctype or "xml" in ctype or not ctype:
+                    html = resp.text[:400_000]
+                    capture.html_dom = html
+                    soup = BeautifulSoup(html, "html.parser")
+                    if soup.title:
+                        capture.page_title = soup.title.get_text(" ", strip=True)[:180]
+                    capture.scripts = [
+                        {"source": f"inline_script #{idx}", "content": (sc.string or sc.get_text() or "").strip()[:40_000]}
+                        for idx, sc in enumerate(soup.find_all("script", src=False), start=1)
+                        if (sc.string or sc.get_text() or "").strip()
+                    ][:20]
+                    capture.executed = True
+        except Exception as exc:
+            capture.error = f"Không tải được HTML trực tiếp ({type(exc).__name__})."
+
+    async def _fetch_preview() -> None:
+        raw_img = await _fetch_cloud_screenshot_bytes(target_url)
+        if raw_img:
+            dest = settings.previews_dir / f"{scan_id}_desktop.webp"
+            if _save_webp_screenshot(raw_img, dest):
+                capture.desktop_preview_path = f"/api/previews/{scan_id}/desktop"
+                capture.executed = True
+                cleanup_old_previews()
+
+    await asyncio.gather(_fetch_html(), _fetch_preview())
+    capture.duration_ms = int((time.perf_counter() - started) * 1000)
+    return capture

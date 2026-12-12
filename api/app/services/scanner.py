@@ -40,7 +40,11 @@ from app.services.domain_inspector import inspect_rdap, inspect_ssl
 from app.services.feature_extractor import analyze_url_level2
 from app.services.ml_engine import predict_url_ml
 from app.services.risk_fusion import fuse_five_layers
-from app.services.sandbox_engine import SandboxCapture, execute_sandbox_probe
+from app.services.sandbox_engine import (
+    SandboxCapture,
+    execute_lightweight_cloud_probe,
+    execute_sandbox_probe,
+)
 from app.services.threat_intel import check_threat_intel
 from app.services.url_unshortener import trace_redirects
 from app.services.vision_auditor import run_vision_impersonation_audit
@@ -261,7 +265,8 @@ async def scan_url(
 ) -> ScanResult:
     started = time.perf_counter()
     scan_id = uuid.uuid4().hex[:10]
-    total_steps = 7 if (deep_scan and settings.sandbox_enabled) else 4
+    will_probe = deep_scan and (settings.sandbox_enabled or settings.cloud_preview_enabled)
+    total_steps = 7 if will_probe else 4
 
     await _emit(progress_callback, 1, total_steps, "Chuẩn hóa URL & kích hoạt lá chắn chống SSRF...")
     initial_parsed = normalize_url(raw_url)
@@ -344,19 +349,32 @@ async def scan_url(
     vision_audit: VisionAuditResult | None = None
     vision_factors: list[RiskFactor] = []
 
-    if deep_scan and settings.sandbox_enabled:
+    if will_probe:
         if final_dns_ok and not trace.ssrf_redirect_blocked:
-            await _emit(
-                progress_callback,
-                4,
-                total_steps,
-                "Tầng 3: Khởi tạo Hộp cát Playwright ẩn danh — truy cập, vượt Cloaking & chụp Desktop/Mobile...",
-            )
-            capture = await execute_sandbox_probe(
-                scan_id=scan_id,
-                target_url=final_parsed.normalized_url,
-                target_registered_domain=final_parsed.registered_domain,
-            )
+            if settings.sandbox_enabled:
+                await _emit(
+                    progress_callback,
+                    4,
+                    total_steps,
+                    "Tầng 3: Khởi tạo Hộp cát Playwright ẩn danh — truy cập, vượt Cloaking & chụp Desktop/Mobile...",
+                )
+                capture = await execute_sandbox_probe(
+                    scan_id=scan_id,
+                    target_url=final_parsed.normalized_url,
+                    target_registered_domain=final_parsed.registered_domain,
+                )
+            else:
+                await _emit(
+                    progress_callback,
+                    4,
+                    total_steps,
+                    "Tầng 3: Chụp ảnh xem trước Website an toàn & tải mã nguồn HTML/JS kiểm toán...",
+                )
+                capture = await execute_lightweight_cloud_probe(
+                    scan_id=scan_id,
+                    target_url=final_parsed.normalized_url,
+                    target_registered_domain=final_parsed.registered_domain,
+                )
 
             await _emit(
                 progress_callback,
