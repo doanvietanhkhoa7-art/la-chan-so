@@ -375,16 +375,19 @@
     }
   });
 
-  // ==================== ĐIỀU HƯỚNG 4 TAB & SUB-TABS ====================
+  // ==================== ĐIỀU HƯỚNG 3 TAB CHÍNH & HỒ SƠ BGK (MỞ TỪ HỆ THỐNG / FOOTER / ?mode=judge) ====================
   const navTabs = document.querySelectorAll(".nav-tab");
   const tabPanels = document.querySelectorAll(".tab-panel");
+  const openJudgeFromSysBtn = document.getElementById("openJudgeFromSysBtn");
+  const openJudgeFromFooterBtn = document.getElementById("openJudgeFromFooterBtn");
+  const backToScannerBtn = document.getElementById("backToScannerBtn");
 
   function switchTab(tabId) {
     navTabs.forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === tabId));
     tabPanels.forEach((p) => p.classList.toggle("active", p.id === `tab-${tabId}`));
     if (tabId === "community-hub") {
-      if (!simQuestionsAll.length) loadSimulator();
       loadCommunityRadar();
+      if (!simQuestionsAll.length) loadSimulator();
     }
     if (tabId === "judge-tools") {
       loadScienceDashboard();
@@ -395,6 +398,28 @@
   navTabs.forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
   });
+
+  if (openJudgeFromSysBtn) {
+    openJudgeFromSysBtn.addEventListener("click", () => {
+      closeSystemModal();
+      switchTab("judge-tools");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  if (openJudgeFromFooterBtn) {
+    openJudgeFromFooterBtn.addEventListener("click", () => {
+      switchTab("judge-tools");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  if (backToScannerBtn) {
+    backToScannerBtn.addEventListener("click", () => {
+      switchTab("scanner");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
 
   document.querySelectorAll(".sub-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1861,11 +1886,13 @@
   loadAiStatus();
   loadHistory();
 
-  // Tự động quét khi được mở từ Chrome Extension MV3 hoặc Widget Trường học (`/?scan=...`)
+  // Tự động quét khi được mở từ Chrome Extension MV3 / Widget (`/?scan=...`) hoặc mở thẳng Hồ sơ BGK (`/?mode=judge`)
   const qs = new URLSearchParams(window.location.search);
   const autoScanUrl = qs.get("scan");
   if (autoScanUrl) {
     urlInput.value = autoScanUrl;
     runScan(autoScanUrl);
+  } else if (qs.get("mode") === "judge" || window.location.hash === "#judge") {
+    switchTab("judge-tools");
   }
 })();

@@ -46,11 +46,10 @@
       </div>
     </div>
 
-    <nav class="container nav-tabs" aria-label="4 mục chính Lá Chắn Số">
+    <nav class="container nav-tabs" aria-label="3 mục chính Lá Chắn Số">
       <button type="button" class="nav-tab active" data-tab="scanner">🛡️ Kiểm tra Link</button>
-      <button type="button" class="nav-tab" data-tab="qr-scam">📷 QR &amp; Tin nhắn</button>
-      <button type="button" class="nav-tab" data-tab="community-hub">🎮 Luyện tập &amp; Cộng đồng</button>
-      <button type="button" class="nav-tab" data-tab="judge-tools">📊 Ban Giám khảo</button>
+      <button type="button" class="nav-tab" data-tab="qr-scam">📷 Quét QR &amp; Tin nhắn</button>
+      <button type="button" class="nav-tab" data-tab="community-hub">🚨 Cảnh báo &amp; Báo cáo</button>
     </nav>
   </header>
 
@@ -419,21 +418,21 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 3: LUYỆN TẬP PHẢN XẠ & CỘNG ĐỒNG ==================== -->
+    <!-- ==================== TAB 3: CẢNH BÁO LỪA ĐẢO, BÁO CÁO & THỬ THÁCH PHẢN XẠ ==================== -->
     <div id="tab-community-hub" class="tab-panel">
       <div class="section-intro">
-        <h2>🎮 Luyện tập Phản xạ An toàn số &amp; Cộng đồng Hiệp sĩ</h2>
-        <p>Rèn kỹ năng nhận diện link lừa đảo qua thẻ tình huống thực chiến và chung tay đóng góp cảnh báo cộng đồng có AI kiểm duyệt chống báo cáo oan.</p>
+        <h2>🚨 Cảnh báo Lừa đảo Việt Nam &amp; Báo cáo Link Độc hại</h2>
+        <p>Báo cáo đường link lừa đảo mới để cảnh báo cộng đồng (có AI chống báo cáo oan), theo dõi tên miền giả ngân hàng vừa cấp SSL (Cấp 11) hoặc thử phản xạ tránh bẫy trong 2 phút.</p>
       </div>
 
-      <div class="sub-tabs" role="tablist" aria-label="Chức năng Luyện tập và Cộng đồng">
-        <button type="button" class="sub-tab active" data-subtab="hub-sim" data-group="hub">🎯 Phòng tập Phản xạ</button>
-        <button type="button" class="sub-tab" data-subtab="hub-comm" data-group="hub">📡 Cộng đồng &amp; Radar</button>
-        <button type="button" class="sub-tab" data-subtab="hub-ct" data-group="hub">🛰️ Radar CT Logs (Cấp 11)</button>
+      <div class="sub-tabs" role="tablist" aria-label="Chức năng Cảnh báo và Báo cáo Lừa đảo">
+        <button type="button" class="sub-tab active" data-subtab="hub-comm" data-group="hub">🚨 Báo cáo &amp; Cảnh báo nóng</button>
+        <button type="button" class="sub-tab" data-subtab="hub-ct" data-group="hub">🛰️ Radar SSL Sớm (Cấp 11)</button>
+        <button type="button" class="sub-tab" data-subtab="hub-sim" data-group="hub">🎯 Thử thách 2 phút: Bạn có bị lừa không?</button>
       </div>
 
-      <!-- SUB-TAB 3A: PHÒNG TẬP PHẢN XẠ (FLASHCARD STEPPER 1 CÂU/LẦN) -->
-      <div id="sub-hub-sim" class="sub-panel active" data-group="hub">
+      <!-- SUB-TAB 3A: THỬ THÁCH PHẢN XẠ (FLASHCARD STEPPER 1 CÂU/LẦN) -->
+      <div id="sub-hub-sim" class="sub-panel" data-group="hub">
         <div class="grid-2-wide">
           <div class="card">
             <div class="card-title">
@@ -491,8 +490,8 @@
         </div>
       </div>
 
-      <!-- SUB-TAB 3B: CỘNG ĐỒNG & RADAR -->
-      <div id="sub-hub-comm" class="sub-panel" data-group="hub">
+      <!-- SUB-TAB 3B: CỘNG ĐỒNG & RADAR (MẶC ĐỊNH) -->
+      <div id="sub-hub-comm" class="sub-panel active" data-group="hub">
         <div class="grid-2">
           <div class="card">
             <div class="card-title">
@@ -593,11 +592,14 @@
       </div>
     </div>
 
-    <!-- ==================== TAB 4: BAN GIÁM KHẢO & CÔNG CỤ TÍCH HỢP ==================== -->
+    <!-- ==================== HỒ SƠ BAN GIÁM KHẢO & CÔNG CỤ TÍCH HỢP (MỞ TỪ HỆ THỐNG / FOOTER / ?mode=judge) ==================== -->
     <div id="tab-judge-tools" class="tab-panel">
-      <div class="section-intro">
-        <h2>📊 Hồ sơ Ban Giám khảo ViSEF &amp; Công cụ Tích hợp Mở</h2>
-        <p>Số liệu đối chứng khoa học M1–M5, cổng thu thập khảo sát xã hội (Pre/Post-test + 10 câu chuẩn SUS), Open API v1 và Widget 1 dòng cho trường học.</p>
+      <div class="section-intro judge-intro-bar">
+        <div>
+          <h2>📊 Hồ sơ Ban Giám khảo ViSEF &amp; Công cụ Tích hợp Mở</h2>
+          <p>6 kịch bản Phòng Lab trình diễn an toàn, số liệu đối chứng khoa học M1–M5, khảo sát xã hội (Pre/Post-test + 10 câu SUS), Open API v1 và Widget trường học.</p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="backToScannerBtn">← Quay lại Kiểm tra Link</button>
       </div>
 
       <div class="sub-tabs" role="tablist" aria-label="Công cụ Ban Giám khảo">
@@ -830,6 +832,14 @@
           <div id="geminiTestResult" class="panel-result" aria-live="polite"></div>
         </div>
 
+        <div class="sys-row">
+          <div>
+            <div class="sys-label">Hồ sơ Trình diễn &amp; Chấm giải ViSEF 2027</div>
+            <div class="sys-value">6 Phòng Lab Demo · Ablation M1–M5 · Khảo sát SUS · Open API</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="openJudgeFromSysBtn">📊 Mở Hồ sơ BGK</button>
+        </div>
+
         <div class="sys-links">
           <a href="/widget-demo" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">🛡️ Demo Widget Trường học</a>
           <a href="/docs" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">📘 Swagger API Docs</a>
@@ -839,7 +849,11 @@
   </div>
 
   <footer class="footer container">
-    <div>Dự án STEM ViSEF THPT 2027 · <strong>Lá Chắn Số v1.1</strong> (Cấp 11/100 · Động cơ 5 Tầng AI &amp; Radar CT Logs) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.</div>
+    <div>
+      Dự án STEM ViSEF THPT 2027 · <strong>Lá Chắn Số v1.1</strong> (Cấp 11/100 · Động cơ 5 Tầng AI &amp; Radar CT Logs) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      <span class="footer-sep">·</span>
+      <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
+    </div>
   </footer>
 
   <script src="/static/app.js"></script>

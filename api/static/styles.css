@@ -1587,7 +1587,15 @@ tbody tr:hover {
   flex-wrap: wrap;
 }
 
-/* ==================== FOOTER ==================== */
+/* ==================== FOOTER & JUDGE ENTRY ==================== */
+.judge-intro-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .footer {
   padding: 20px 18px 34px;
   color: var(--text-muted);
@@ -1595,6 +1603,28 @@ tbody tr:hover {
   text-align: center;
   border-top: 1px solid rgba(148, 163, 184, 0.1);
   margin-top: 18px;
+}
+
+.footer-sep {
+  margin: 0 6px;
+  opacity: 0.5;
+}
+
+.footer-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-link-btn:hover {
+  color: #7dd3fc;
 }
 
 /* ==================== SENIOR MODE (WCAG AAA — KHÔNG CHIẾM MÀN HÌNH MOBILE) ==================== */
