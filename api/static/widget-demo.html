@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo Nhúng Widget 1 Dòng Lá Chắn Số trên Cổng Thông tin Trường THPT</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif; background: #f8fafc; color: #0f172a; line-height: 1.65; overflow-x: hidden; }
+    header { background: #1e3a8a; color: #fff; padding: 24px 20px; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 24px 20px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; margin-bottom: 18px; box-shadow: 0 4px 14px rgba(15,23,42,0.05); }
+    pre { background: #0f172a; color: #38bdf8; padding: 14px; border-radius: 10px; overflow-x: auto; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+    .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .demo-code { background: #eff6ff; color: #1e3a8a; padding: 2px 6px; border-radius: 6px; font-size: 0.9em; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="padding: 0;">
+      <span class="badge" style="background: rgba(255,255,255,0.2); color: #fff;">TRANG MINH HỌA TÍCH HỢP CẤP 10</span>
+      <h1 style="margin: 10px 0 4px; font-size: clamp(1.35rem, 4vw, 1.7rem);">Cổng Thông tin Học sinh &amp; CLB STEM Trường THPT</h1>
+      <p style="margin: 0; opacity: 0.92;">Trang web trường học mẫu đang nhúng miễn phí <strong>Widget 1 dòng Lá Chắn Số</strong> (nhìn góc dưới bên phải màn hình!).</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="card">
+      <h2 style="margin-top: 0;">Tích hợp chỉ bằng đúng 1 dòng mã HTML</h2>
+      <p>Mọi website trường học, diễn đàn học sinh hoặc trang CLB đều có thể gắn khiên bảo vệ chống link lừa đảo của <strong>Lá Chắn Số</strong> mà không ảnh hưởng giao diện nhờ công nghệ <code>Shadow DOM</code>:</p>
+      <pre id="embedSnippetPre">&lt;script src="/static/shield-widget.js"&gt;&lt;/script&gt;</pre>
+      <p>Hãy bấm nút màu xanh <strong>"🛡️ Kiểm tra Link · Lá Chắn Số"</strong> ở góc dưới bên phải và thử dán <code class="demo-code">https://v1etcombank-xacthuc-otp.xyz/login</code> hoặc <code class="demo-code">https://vietcombank.com.vn</code>!</p>
+      <a href="/" style="color: #0284c7; font-weight: 700; text-decoration: none;">← Quay lại Giao diện Chính Lá Chắn Số</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const origin = window.location.origin;
+      const pre = document.getElementById("embedSnippetPre");
+      if (pre) {
+        pre.textContent = `<script src="${origin}/static/shield-widget.js" data-api-base="${origin}"><\/script>`;
+      }
+    })();
+  </script>
+  <!-- Nhúng thật Widget 1 dòng Lá Chắn Số! -->
+  <script src="/static/shield-widget.js" data-api-base=""></script>
+</body>
+</html>

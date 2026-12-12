@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Databases & Local Data
+*.db
+*.sqlite
+*.sqlite3
+api/data/lachanso.db*
+
+# Node / Next.js (web & extension)
+node_modules/
+.next/
+out/
+dist/
+build/
+.vercel/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Downloaded local tunnel binaries & deployment staging bundles (auto-generated)
+infra/bin/
+infra/hf_staging/
+infra/render_bundle/
+infra/la-chan-so-render.zip

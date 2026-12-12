@@ -1,0 +1,846 @@
+{
+  "version": "2.0.0",
+  "description": "Từ điển 105+ Thương hiệu, Ngân hàng, Cơ quan Nhà nước, Ví điện tử, TMĐT, Giao vận & Nền tảng trọng yếu tại Việt Nam phục vụ bảo chứng chính chủ và phát hiện giả mạo (Cấp 2).",
+  "brands": [
+    {
+      "id": "vietcombank",
+      "name": "Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)",
+      "category": "bank",
+      "official_domains": ["vietcombank.com.vn", "vcb.com.vn"],
+      "keywords": ["vietcombank", "vcbdigibank", "digibankvcb"],
+      "short_aliases": ["vcb"]
+    },
+    {
+      "id": "bidv",
+      "name": "Ngân hàng TMCP Đầu tư và Phát triển Việt Nam (BIDV)",
+      "category": "bank",
+      "official_domains": ["bidv.com.vn"],
+      "keywords": ["bidvsmartbanking", "smartbankingbidv"],
+      "short_aliases": ["bidv"]
+    },
+    {
+      "id": "vietinbank",
+      "name": "Ngân hàng TMCP Công thương Việt Nam (VietinBank)",
+      "category": "bank",
+      "official_domains": ["vietinbank.vn"],
+      "keywords": ["vietinbank", "vietinbankipay", "ipayvietinbank"],
+      "short_aliases": ["ctg"]
+    },
+    {
+      "id": "agribank",
+      "name": "Ngân hàng Nông nghiệp và Phát triển Nông thôn (Agribank)",
+      "category": "bank",
+      "official_domains": ["agribank.com.vn"],
+      "keywords": ["agribank", "agribankplus"],
+      "short_aliases": []
+    },
+    {
+      "id": "mbbank",
+      "name": "Ngân hàng TMCP Quân đội (MB Bank)",
+      "category": "bank",
+      "official_domains": ["mbbank.com.vn"],
+      "keywords": ["mbbank", "mb-bank", "nganhangquandoi"],
+      "short_aliases": ["mb"]
+    },
+    {
+      "id": "techcombank",
+      "name": "Ngân hàng TMCP Kỹ thương Việt Nam (Techcombank)",
+      "category": "bank",
+      "official_domains": ["techcombank.com", "techcombank.com.vn"],
+      "keywords": ["techcombank", "techcombankmobile"],
+      "short_aliases": ["tcb"]
+    },
+    {
+      "id": "acb",
+      "name": "Ngân hàng TMCP Á Châu (ACB)",
+      "category": "bank",
+      "official_domains": ["acb.com.vn", "acbone.com.vn"],
+      "keywords": ["acbone", "nganhangachau"],
+      "short_aliases": ["acb"]
+    },
+    {
+      "id": "vpbank",
+      "name": "Ngân hàng TMCP Việt Nam Thịnh Vượng (VPBank)",
+      "category": "bank",
+      "official_domains": ["vpbank.com.vn", "vpbankneo.com.vn"],
+      "keywords": ["vpbank", "vpbankneo"],
+      "short_aliases": ["vpb"]
+    },
+    {
+      "id": "tpbank",
+      "name": "Ngân hàng TMCP Tiên Phong (TPBank)",
+      "category": "bank",
+      "official_domains": ["tpb.vn", "tpbank.vn"],
+      "keywords": ["tpbank", "tpbankmobile"],
+      "short_aliases": ["tpb"]
+    },
+    {
+      "id": "sacombank",
+      "name": "Ngân hàng TMCP Sài Gòn Thương Tín (Sacombank)",
+      "category": "bank",
+      "official_domains": ["sacombank.com.vn", "sacombankpay.com.vn"],
+      "keywords": ["sacombank", "sacombankpay"],
+      "short_aliases": ["stb"]
+    },
+    {
+      "id": "vib",
+      "name": "Ngân hàng TMCP Quốc tế Việt Nam (VIB)",
+      "category": "bank",
+      "official_domains": ["vib.com.vn"],
+      "keywords": ["myvib", "vibbank"],
+      "short_aliases": ["vib"]
+    },
+    {
+      "id": "hdbank",
+      "name": "Ngân hàng TMCP Phát triển TP.HCM (HDBank)",
+      "category": "bank",
+      "official_domains": ["hdbank.com.vn"],
+      "keywords": ["hdbank"],
+      "short_aliases": []
+    },
+    {
+      "id": "shb",
+      "name": "Ngân hàng TMCP Sài Gòn - Hà Nội (SHB)",
+      "category": "bank",
+      "official_domains": ["shb.com.vn"],
+      "keywords": ["shbbank", "shbmobile"],
+      "short_aliases": ["shb"]
+    },
+    {
+      "id": "msb",
+      "name": "Ngân hàng TMCP Hàng Hải Việt Nam (MSB)",
+      "category": "bank",
+      "official_domains": ["msb.com.vn"],
+      "keywords": ["msbbank", "maritimebank"],
+      "short_aliases": ["msb"]
+    },
+    {
+      "id": "ocb",
+      "name": "Ngân hàng TMCP Phương Đông (OCB)",
+      "category": "bank",
+      "official_domains": ["ocb.com.vn"],
+      "keywords": ["ocbomni", "ocbbank"],
+      "short_aliases": ["ocb"]
+    },
+    {
+      "id": "seabank",
+      "name": "Ngân hàng TMCP Đông Nam Á (SeABank)",
+      "category": "bank",
+      "official_domains": ["seabank.com.vn"],
+      "keywords": ["seabank", "seamobile"],
+      "short_aliases": []
+    },
+    {
+      "id": "eximbank",
+      "name": "Ngân hàng TMCP Xuất Nhập khẩu Việt Nam (Eximbank)",
+      "category": "bank",
+      "official_domains": ["eximbank.com.vn"],
+      "keywords": ["eximbank", "eximbankedigi"],
+      "short_aliases": []
+    },
+    {
+      "id": "lpbank",
+      "name": "Ngân hàng TMCP Lộc Phát Việt Nam (LPBank)",
+      "category": "bank",
+      "official_domains": ["lpbank.com.vn", "lienvietpostbank.com.vn"],
+      "keywords": ["lpbank", "lienvietpostbank"],
+      "short_aliases": []
+    },
+    {
+      "id": "namabank",
+      "name": "Ngân hàng TMCP Nam Á (Nam A Bank)",
+      "category": "bank",
+      "official_domains": ["namabank.com.vn"],
+      "keywords": ["namabank", "openbankingnamabank"],
+      "short_aliases": []
+    },
+    {
+      "id": "bacabank",
+      "name": "Ngân hàng TMCP Bắc Á (Bac A Bank)",
+      "category": "bank",
+      "official_domains": ["baca-bank.vn"],
+      "keywords": ["bacabank"],
+      "short_aliases": []
+    },
+    {
+      "id": "abbank",
+      "name": "Ngân hàng TMCP An Bình (ABBANK)",
+      "category": "bank",
+      "official_domains": ["abbank.vn"],
+      "keywords": ["abbank"],
+      "short_aliases": []
+    },
+    {
+      "id": "pvcombank",
+      "name": "Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)",
+      "category": "bank",
+      "official_domains": ["pvcombank.com.vn"],
+      "keywords": ["pvcombank"],
+      "short_aliases": []
+    },
+    {
+      "id": "kienlongbank",
+      "name": "Ngân hàng TMCP Kiên Long (KienlongBank)",
+      "category": "bank",
+      "official_domains": ["kienlongbank.com"],
+      "keywords": ["kienlongbank"],
+      "short_aliases": []
+    },
+    {
+      "id": "vietabank",
+      "name": "Ngân hàng TMCP Việt Á (VietABank)",
+      "category": "bank",
+      "official_domains": ["vietabank.com.vn"],
+      "keywords": ["vietabank"],
+      "short_aliases": []
+    },
+    {
+      "id": "ncb",
+      "name": "Ngân hàng TMCP Quốc Dân (NCB)",
+      "category": "bank",
+      "official_domains": ["ncb-bank.vn"],
+      "keywords": ["ncbbank", "ncbizimobile"],
+      "short_aliases": ["ncb"]
+    },
+    {
+      "id": "bvbank",
+      "name": "Ngân hàng TMCP Bản Việt (BVBank)",
+      "category": "bank",
+      "official_domains": ["bvbank.net.vn", "vietcapitalbank.com.vn"],
+      "keywords": ["bvbank", "vietcapitalbank"],
+      "short_aliases": []
+    },
+    {
+      "id": "saigonbank",
+      "name": "Ngân hàng TMCP Sài Gòn Công Thương (Saigonbank)",
+      "category": "bank",
+      "official_domains": ["saigonbank.com.vn"],
+      "keywords": ["saigonbank"],
+      "short_aliases": []
+    },
+    {
+      "id": "pgbank",
+      "name": "Ngân hàng TMCP Thịnh vượng và Phát triển (PGBank)",
+      "category": "bank",
+      "official_domains": ["pgbank.com.vn"],
+      "keywords": ["pgbank"],
+      "short_aliases": []
+    },
+    {
+      "id": "vietbank",
+      "name": "Ngân hàng TMCP Việt Nam Thương Tín (Vietbank)",
+      "category": "bank",
+      "official_domains": ["vietbank.com.vn"],
+      "keywords": ["vietbank"],
+      "short_aliases": []
+    },
+    {
+      "id": "vikki",
+      "name": "Ngân hàng Số Vikki / Đông Á Bank",
+      "category": "bank",
+      "official_domains": ["vikkibank.vn", "dongabank.com.vn"],
+      "keywords": ["vikkibank", "dongabank"],
+      "short_aliases": []
+    },
+    {
+      "id": "cake",
+      "name": "Ngân hàng Số CAKE by VPBank",
+      "category": "bank",
+      "official_domains": ["cake.vn"],
+      "keywords": ["cakebank", "cakevpbank"],
+      "short_aliases": []
+    },
+    {
+      "id": "timo",
+      "name": "Ngân hàng Số Timo",
+      "category": "bank",
+      "official_domains": ["timo.vn"],
+      "keywords": ["timobank"],
+      "short_aliases": []
+    },
+    {
+      "id": "shinhan",
+      "name": "Ngân hàng Shinhan Việt Nam",
+      "category": "bank",
+      "official_domains": ["shinhan.com.vn"],
+      "keywords": ["shinhanbank", "shinhanvn"],
+      "short_aliases": ["shinhan"]
+    },
+    {
+      "id": "hsbc",
+      "name": "Ngân hàng HSBC Việt Nam",
+      "category": "bank",
+      "official_domains": ["hsbc.com.vn", "hsbc.com"],
+      "keywords": ["hsbcvn", "hsbcbank"],
+      "short_aliases": ["hsbc"]
+    },
+    {
+      "id": "standardchartered",
+      "name": "Ngân hàng Standard Chartered Việt Nam",
+      "category": "bank",
+      "official_domains": ["sc.com"],
+      "keywords": ["standardchartered"],
+      "short_aliases": []
+    },
+    {
+      "id": "momo",
+      "name": "Ví điện tử MoMo",
+      "category": "fintech",
+      "official_domains": ["momo.vn"],
+      "keywords": ["vimomo", "momowallet", "momovn"],
+      "short_aliases": ["momo"]
+    },
+    {
+      "id": "zalopay",
+      "name": "Ví điện tử ZaloPay",
+      "category": "fintech",
+      "official_domains": ["zalopay.vn"],
+      "keywords": ["zalopay"],
+      "short_aliases": []
+    },
+    {
+      "id": "vnpay",
+      "name": "Cổng thanh toán VNPAY",
+      "category": "fintech",
+      "official_domains": ["vnpay.vn", "vnpayment.vn"],
+      "keywords": ["vnpay", "vnpayment", "vnpayqr"],
+      "short_aliases": []
+    },
+    {
+      "id": "viettelmoney",
+      "name": "Hệ sinh thái Tài chính số Viettel Money",
+      "category": "fintech",
+      "official_domains": ["viettelmoney.vn", "viettelpay.vn"],
+      "keywords": ["viettelmoney", "viettelpay"],
+      "short_aliases": []
+    },
+    {
+      "id": "vnptmoney",
+      "name": "Ví điện tử VNPT Money",
+      "category": "fintech",
+      "official_domains": ["vnptmoney.vn", "vnptpay.vn"],
+      "keywords": ["vnptmoney", "vnptpay"],
+      "short_aliases": []
+    },
+    {
+      "id": "shopeepay",
+      "name": "Ví điện tử ShopeePay",
+      "category": "fintech",
+      "official_domains": ["shopeepay.vn"],
+      "keywords": ["shopeepay"],
+      "short_aliases": []
+    },
+    {
+      "id": "napas",
+      "name": "Công ty Cổ phần Thanh toán Quốc gia Việt Nam (NAPAS)",
+      "category": "fintech",
+      "official_domains": ["napas.com.vn", "vietqr.net"],
+      "keywords": ["napas", "vietqr"],
+      "short_aliases": []
+    },
+    {
+      "id": "payoo",
+      "name": "Nền tảng Thanh toán Payoo",
+      "category": "fintech",
+      "official_domains": ["payoo.vn"],
+      "keywords": ["payoo"],
+      "short_aliases": []
+    },
+    {
+      "id": "fecredit",
+      "name": "Tài chính tiêu dùng FE CREDIT",
+      "category": "fintech",
+      "official_domains": ["fecredit.com.vn"],
+      "keywords": ["fecredit"],
+      "short_aliases": []
+    },
+    {
+      "id": "homecredit",
+      "name": "Tài chính Home Credit Việt Nam",
+      "category": "fintech",
+      "official_domains": ["homecredit.vn"],
+      "keywords": ["homecredit"],
+      "short_aliases": []
+    },
+    {
+      "id": "vneid",
+      "name": "Ứng dụng Định danh Điện tử Quốc gia (VNeID)",
+      "category": "government",
+      "official_domains": ["vneid.gov.vn"],
+      "keywords": ["vneid", "dinhdanhdientu"],
+      "short_aliases": []
+    },
+    {
+      "id": "dichvucong",
+      "name": "Cổng Dịch vụ công Quốc gia",
+      "category": "government",
+      "official_domains": ["dichvucong.gov.vn"],
+      "keywords": ["dichvucong", "congdichvucong"],
+      "short_aliases": ["dvcqg"]
+    },
+    {
+      "id": "bocongan",
+      "name": "Cổng thông tin điện tử Bộ Công an",
+      "category": "government",
+      "official_domains": ["bocongan.gov.vn", "mps.gov.vn", "dancuquocgia.gov.vn"],
+      "keywords": ["bocongan", "dancuquocgia", "canhsat"],
+      "short_aliases": []
+    },
+    {
+      "id": "tongcucthue",
+      "name": "Tổng cục Thuế Việt Nam (eTax)",
+      "category": "government",
+      "official_domains": ["gdt.gov.vn", "etax.gdt.gov.vn"],
+      "keywords": ["tongcucthue", "thuedientu", "etaxmobile", "hoanthue"],
+      "short_aliases": ["etax"]
+    },
+    {
+      "id": "baohiemxahoi",
+      "name": "Bảo hiểm Xã hội Việt Nam (VssID)",
+      "category": "government",
+      "official_domains": ["baohiemxahoi.gov.vn"],
+      "keywords": ["baohiemxahoi", "vssid"],
+      "short_aliases": ["bhxh"]
+    },
+    {
+      "id": "chinhphu",
+      "name": "Cổng thông tin điện tử Chính phủ",
+      "category": "government",
+      "official_domains": ["chinhphu.vn", "baochinhphu.vn"],
+      "keywords": ["chinhphu", "baochinhphu"],
+      "short_aliases": []
+    },
+    {
+      "id": "moet",
+      "name": "Bộ Giáo dục và Đào tạo",
+      "category": "government",
+      "official_domains": ["moet.gov.vn"],
+      "keywords": ["bogiaoduc"],
+      "short_aliases": ["moet"]
+    },
+    {
+      "id": "ncsc",
+      "name": "Trung tâm Giám sát An toàn Không gian mạng Quốc gia (NCSC)",
+      "category": "government",
+      "official_domains": ["ncsc.gov.vn", "khonggianmang.vn", "tinnhiemmang.vn"],
+      "keywords": ["khonggianmang", "tinnhiemmang"],
+      "short_aliases": ["ncsc"]
+    },
+    {
+      "id": "csgt",
+      "name": "Cục Cảnh sát Giao thông",
+      "category": "government",
+      "official_domains": ["csgt.vn"],
+      "keywords": ["canhsatgiaothong", "phatnguoi"],
+      "short_aliases": ["csgt"]
+    },
+    {
+      "id": "evn",
+      "name": "Tập đoàn Điện lực Việt Nam (EVN)",
+      "category": "government",
+      "official_domains": ["evn.com.vn", "evnhanoi.vn", "evnhcmc.vn", "evnspc.vn", "evncpc.vn", "evnnpc.com.vn"],
+      "keywords": ["evnhanoi", "evnhcmc", "dienlucvietnam", "cskhevn"],
+      "short_aliases": ["evn"]
+    },
+    {
+      "id": "haiquan",
+      "name": "Tổng cục Hải quan Việt Nam",
+      "category": "government",
+      "official_domains": ["customs.gov.vn"],
+      "keywords": ["haiquanvietnam"],
+      "short_aliases": []
+    },
+    {
+      "id": "mic",
+      "name": "Bộ Thông tin và Truyền thông",
+      "category": "government",
+      "official_domains": ["mic.gov.vn"],
+      "keywords": ["bothongtintruyenthong"],
+      "short_aliases": []
+    },
+    {
+      "id": "moh",
+      "name": "Bộ Y tế Việt Nam",
+      "category": "government",
+      "official_domains": ["moh.gov.vn"],
+      "keywords": ["boytevietnam"],
+      "short_aliases": []
+    },
+    {
+      "id": "chongluadao",
+      "name": "Dự án Cộng đồng Chống Lừa Đảo",
+      "category": "government",
+      "official_domains": ["chongluadao.vn"],
+      "keywords": ["chongluadao"],
+      "short_aliases": []
+    },
+    {
+      "id": "shopee",
+      "name": "Sàn TMĐT Shopee Việt Nam",
+      "category": "ecommerce",
+      "official_domains": ["shopee.vn", "shopee.com", "shopeefood.vn"],
+      "keywords": ["shopee"],
+      "short_aliases": []
+    },
+    {
+      "id": "lazada",
+      "name": "Sàn TMĐT Lazada Việt Nam",
+      "category": "ecommerce",
+      "official_domains": ["lazada.vn", "lazada.com"],
+      "keywords": ["lazada"],
+      "short_aliases": []
+    },
+    {
+      "id": "tiki",
+      "name": "Sàn TMĐT Tiki",
+      "category": "ecommerce",
+      "official_domains": ["tiki.vn"],
+      "keywords": ["tikivn", "tikishop"],
+      "short_aliases": ["tiki"]
+    },
+    {
+      "id": "sendo",
+      "name": "Sàn TMĐT Sendo",
+      "category": "ecommerce",
+      "official_domains": ["sendo.vn"],
+      "keywords": ["sendo"],
+      "short_aliases": []
+    },
+    {
+      "id": "thegioididong",
+      "name": "Thế Giới Di Động",
+      "category": "ecommerce",
+      "official_domains": ["thegioididong.com"],
+      "keywords": ["thegioididong"],
+      "short_aliases": ["tgdd"]
+    },
+    {
+      "id": "dienmayxanh",
+      "name": "Điện Máy Xanh",
+      "category": "ecommerce",
+      "official_domains": ["dienmayxanh.com"],
+      "keywords": ["dienmayxanh"],
+      "short_aliases": ["dmx"]
+    },
+    {
+      "id": "fptshop",
+      "name": "FPT Shop",
+      "category": "ecommerce",
+      "official_domains": ["fptshop.com.vn"],
+      "keywords": ["fptshop"],
+      "short_aliases": []
+    },
+    {
+      "id": "cellphones",
+      "name": "CellphoneS",
+      "category": "ecommerce",
+      "official_domains": ["cellphones.com.vn"],
+      "keywords": ["cellphones"],
+      "short_aliases": []
+    },
+    {
+      "id": "bachhoaxanh",
+      "name": "Bách Hóa Xanh",
+      "category": "ecommerce",
+      "official_domains": ["bachhoaxanh.com"],
+      "keywords": ["bachhoaxanh"],
+      "short_aliases": []
+    },
+    {
+      "id": "viettelpost",
+      "name": "Tổng Công ty Bưu chính Viettel (Viettel Post)",
+      "category": "logistics",
+      "official_domains": ["viettelpost.com.vn", "viettelpost.vn"],
+      "keywords": ["viettelpost"],
+      "short_aliases": []
+    },
+    {
+      "id": "ghn",
+      "name": "Giao Hàng Nhanh (GHN)",
+      "category": "logistics",
+      "official_domains": ["ghn.vn"],
+      "keywords": ["giaohangnhanh"],
+      "short_aliases": ["ghn"]
+    },
+    {
+      "id": "ghtk",
+      "name": "Giao Hàng Tiết Kiệm (GHTK)",
+      "category": "logistics",
+      "official_domains": ["ghtk.vn", "giaohangtietkiem.vn"],
+      "keywords": ["giaohangtietkiem"],
+      "short_aliases": ["ghtk"]
+    },
+    {
+      "id": "jtexpress",
+      "name": "J&T Express Việt Nam",
+      "category": "logistics",
+      "official_domains": ["jtexpress.vn"],
+      "keywords": ["jtexpress"],
+      "short_aliases": []
+    },
+    {
+      "id": "vnpost",
+      "name": "Bưu điện Việt Nam (Vietnam Post)",
+      "category": "logistics",
+      "official_domains": ["vnpost.vn"],
+      "keywords": ["vnpost", "vietnampost", "buudienvietnam"],
+      "short_aliases": []
+    },
+    {
+      "id": "spx",
+      "name": "Shopee Express (SPX)",
+      "category": "logistics",
+      "official_domains": ["spx.vn"],
+      "keywords": ["shopeeexpress"],
+      "short_aliases": ["spx"]
+    },
+    {
+      "id": "grab",
+      "name": "Ứng dụng Grab Việt Nam",
+      "category": "logistics",
+      "official_domains": ["grab.com"],
+      "keywords": ["grabvn", "grabpay", "grabfood"],
+      "short_aliases": ["grab"]
+    },
+    {
+      "id": "xanhsm",
+      "name": "Taxi Điện Xanh SM",
+      "category": "logistics",
+      "official_domains": ["xanhsm.com"],
+      "keywords": ["xanhsm"],
+      "short_aliases": []
+    },
+    {
+      "id": "vietnamairlines",
+      "name": "Hãng Hàng không Quốc gia Vietnam Airlines",
+      "category": "logistics",
+      "official_domains": ["vietnamairlines.com"],
+      "keywords": ["vietnamairlines"],
+      "short_aliases": []
+    },
+    {
+      "id": "vietjetair",
+      "name": "Hãng Hàng không Vietjet Air",
+      "category": "logistics",
+      "official_domains": ["vietjetair.com"],
+      "keywords": ["vietjetair", "vietjet"],
+      "short_aliases": []
+    },
+    {
+      "id": "viettel",
+      "name": "Tập đoàn Công nghiệp - Viễn thông Quân đội (Viettel)",
+      "category": "telco",
+      "official_domains": ["viettel.vn", "vietteltelecom.vn"],
+      "keywords": ["viettel", "myviettel", "vietteltelecom"],
+      "short_aliases": []
+    },
+    {
+      "id": "vnpt",
+      "name": "Tập đoàn Bưu chính Viễn thông Việt Nam (VNPT / VinaPhone)",
+      "category": "telco",
+      "official_domains": ["vnpt.com.vn", "vnpt.vn", "vinaphone.com.vn"],
+      "keywords": ["vinaphone", "myvnpt"],
+      "short_aliases": ["vnpt"]
+    },
+    {
+      "id": "mobifone",
+      "name": "Tổng Công ty Viễn thông MobiFone",
+      "category": "telco",
+      "official_domains": ["mobifone.vn"],
+      "keywords": ["mobifone", "mymobifone"],
+      "short_aliases": []
+    },
+    {
+      "id": "fpt",
+      "name": "Tập đoàn FPT & FPT Telecom",
+      "category": "telco",
+      "official_domains": ["fpt.vn", "fpt.com.vn", "fptplay.vn"],
+      "keywords": ["fpttelecom", "fptplay"],
+      "short_aliases": []
+    },
+    {
+      "id": "vnexpress",
+      "name": "Báo điện tử VnExpress",
+      "category": "media",
+      "official_domains": ["vnexpress.net"],
+      "keywords": ["vnexpress"],
+      "short_aliases": []
+    },
+    {
+      "id": "tuoitre",
+      "name": "Báo Tuổi Trẻ",
+      "category": "media",
+      "official_domains": ["tuoitre.vn"],
+      "keywords": ["tuoitre"],
+      "short_aliases": []
+    },
+    {
+      "id": "thanhnien",
+      "name": "Báo Thanh Niên",
+      "category": "media",
+      "official_domains": ["thanhnien.vn"],
+      "keywords": ["thanhnien"],
+      "short_aliases": []
+    },
+    {
+      "id": "vietnamnet",
+      "name": "Báo VietNamNet",
+      "category": "media",
+      "official_domains": ["vietnamnet.vn"],
+      "keywords": ["vietnamnet"],
+      "short_aliases": []
+    },
+    {
+      "id": "dantri",
+      "name": "Báo Dân Trí",
+      "category": "media",
+      "official_domains": ["dantri.com.vn"],
+      "keywords": ["dantri"],
+      "short_aliases": []
+    },
+    {
+      "id": "vtv",
+      "name": "Đài Truyền hình Việt Nam (VTV)",
+      "category": "media",
+      "official_domains": ["vtv.vn", "vtvgo.vn"],
+      "keywords": ["vtvgo"],
+      "short_aliases": []
+    },
+    {
+      "id": "zalo",
+      "name": "Nền tảng Nhắn tin Zalo",
+      "category": "bigtech",
+      "official_domains": ["zalo.me", "zalo.vn", "zaloapp.com", "chat.zalo.me"],
+      "keywords": ["zaloapp", "zalochat", "zaloweb"],
+      "short_aliases": ["zalo"]
+    },
+    {
+      "id": "facebook",
+      "name": "Facebook / Meta",
+      "category": "bigtech",
+      "official_domains": ["facebook.com", "fb.com", "messenger.com", "meta.com"],
+      "keywords": ["facebook", "messenger", "metabusiness"],
+      "short_aliases": []
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram (Meta)",
+      "category": "bigtech",
+      "official_domains": ["instagram.com"],
+      "keywords": ["instagram"],
+      "short_aliases": []
+    },
+    {
+      "id": "tiktok",
+      "name": "TikTok & TikTok Shop",
+      "category": "bigtech",
+      "official_domains": ["tiktok.com"],
+      "keywords": ["tiktok", "tiktokshop"],
+      "short_aliases": []
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "category": "bigtech",
+      "official_domains": ["google.com", "google.com.vn", "gmail.com", "googleapis.com"],
+      "keywords": ["google", "gmail"],
+      "short_aliases": []
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "category": "bigtech",
+      "official_domains": ["youtube.com", "youtu.be"],
+      "keywords": ["youtube"],
+      "short_aliases": []
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft / Office 365",
+      "category": "bigtech",
+      "official_domains": ["microsoft.com", "live.com", "office.com", "outlook.com"],
+      "keywords": ["microsoft", "office365", "onedrive", "outlook"],
+      "short_aliases": []
+    },
+    {
+      "id": "apple",
+      "name": "Apple / iCloud",
+      "category": "bigtech",
+      "official_domains": ["apple.com", "icloud.com"],
+      "keywords": ["appleid", "icloud"],
+      "short_aliases": ["apple"]
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "category": "bigtech",
+      "official_domains": ["github.com"],
+      "keywords": ["github"],
+      "short_aliases": []
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "category": "bigtech",
+      "official_domains": ["telegram.org", "t.me"],
+      "keywords": ["telegram"],
+      "short_aliases": []
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "category": "bigtech",
+      "official_domains": ["netflix.com"],
+      "keywords": ["netflix"],
+      "short_aliases": []
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "category": "fintech",
+      "official_domains": ["paypal.com"],
+      "keywords": ["paypal"],
+      "short_aliases": []
+    },
+    {
+      "id": "binance",
+      "name": "Sàn Giao dịch Binance",
+      "category": "crypto",
+      "official_domains": ["binance.com"],
+      "keywords": ["binance"],
+      "short_aliases": []
+    },
+    {
+      "id": "garena",
+      "name": "Garena Việt Nam",
+      "category": "bigtech",
+      "official_domains": ["garena.vn", "garena.com", "napthe.vn"],
+      "keywords": ["garena", "napthegarena", "lienquan"],
+      "short_aliases": []
+    },
+    {
+      "id": "vng",
+      "name": "Tập đoàn Công nghệ VNG (Zing / ZingPay)",
+      "category": "bigtech",
+      "official_domains": ["vng.com.vn", "zing.vn", "zingmp3.vn", "pay.zing.vn"],
+      "keywords": ["zingpay", "vnggames"],
+      "short_aliases": []
+    },
+    {
+      "id": "steam",
+      "name": "Steam (Valve)",
+      "category": "bigtech",
+      "official_domains": ["steampowered.com", "steamcommunity.com"],
+      "keywords": ["steamcommunity", "steampowered"],
+      "short_aliases": []
+    },
+    {
+      "id": "wikipedia",
+      "name": "Wikipedia",
+      "category": "media",
+      "official_domains": ["wikipedia.org"],
+      "keywords": ["wikipedia"],
+      "short_aliases": []
+    }
+  ]
+}

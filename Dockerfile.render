@@ -1,0 +1,51 @@
+# ==============================================================================
+# Lá Chắn Số v1.0 — Dockerfile Siêu Nhẹ Tối ưu Cho Render.com Free (0đ · 512 MB RAM)
+# - Không cài Chromium (~1.2 GB) để build siêu tốc (~60 giây) và tiêu thụ < 280 MB RAM
+# - Vẫn chạy trọn vẹn 100%: 151k+ Threat Intel, 105 Thương hiệu VN, XGBoost + SHAP,
+#   6 Phòng Lab (Phân tích mã nguồn HTML/JS + Gemini 4), Quét QR/VietQR,
+#   12 Kịch bản Tin nhắn Lừa đảo, Phòng tập Phản xạ, Cộng đồng, Ablation & Widget!
+# ==============================================================================
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    APP_ENV=production \
+    SANDBOX_ENABLED=false \
+    AUTO_SYNC_ON_STARTUP=true \
+    AI_TIER=free \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1
+
+WORKDIR /app
+
+# Cài thư viện hệ thống tối thiểu cho OpenCV Headless & XGBoost (libgomp1)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libgomp1 libglib2.0-0 && \
+    rm -rf /var/lib/apt/lists/*
+
+# Tạo tài khoản không đặc quyền
+RUN useradd -m -u 1000 appuser
+
+COPY infra/render/requirements-render.txt /app/requirements-render.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r /app/requirements-render.txt
+
+# Sao chép đúng cấu trúc dự án (/app/api + /app/testbed + /app/ml/reports)
+COPY --chown=appuser:appuser api/app /app/api/app
+COPY --chown=appuser:appuser api/static /app/api/static
+COPY --chown=appuser:appuser api/data /app/api/data
+COPY --chown=appuser:appuser testbed /app/testbed
+COPY --chown=appuser:appuser ml/reports /app/ml/reports
+
+# Bảo đảm không bao giờ tồn tại file .env hay DB cục bộ cũ; cấp quyền ghi thư mục data
+RUN rm -f /app/api/.env /app/api/data/*.db* && \
+    mkdir -p /app/api/data/previews && \
+    chown -R appuser:appuser /app/api/data
+
+USER appuser
+
+EXPOSE 10000
+
+# Render tự cấp biến môi trường $PORT (mặc định 10000)
+CMD ["sh", "-c", "uvicorn app.main:app --app-dir /app/api --host 0.0.0.0 --port ${PORT:-10000} --workers 1 --proxy-headers --forwarded-allow-ips '*'"]

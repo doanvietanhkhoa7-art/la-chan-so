@@ -1,0 +1,98 @@
+{
+  "total_samples": 680,
+  "benign_samples": 320,
+  "malicious_samples": 360,
+  "cohorts": {
+    "A_zeroday_url_test": 600,
+    "B_neutral_domain_malicious_code": 30,
+    "C_neutral_domain_canvas_visual_impersonation": 30,
+    "D_official_clean_controls": 20
+  },
+  "configurations": [
+    {
+      "config": "M1: Chỉ dùng Blacklist (Tầng 1)",
+      "accuracy": 0.7471,
+      "precision": 1.0,
+      "recall": 0.5222,
+      "f1_score": 0.6861,
+      "f1_ci_95": [
+        0.6378,
+        0.7263
+      ],
+      "fpr": 0.0,
+      "tn": 320,
+      "fp": 0,
+      "fn": 172,
+      "tp": 188,
+      "latency_ms_avg": 3.5
+    },
+    {
+      "config": "M2: Chỉ dùng ML Đặc trưng URL (Tầng 2)",
+      "accuracy": 0.9074,
+      "precision": 1.0,
+      "recall": 0.825,
+      "f1_score": 0.9041,
+      "f1_ci_95": [
+        0.8788,
+        0.9263
+      ],
+      "fpr": 0.0,
+      "tn": 320,
+      "fp": 0,
+      "fn": 63,
+      "tp": 297,
+      "latency_ms_avg": 13.0
+    },
+    {
+      "config": "M3: Blacklist + ML URL (Tầng 1 + 2)",
+      "accuracy": 0.9132,
+      "precision": 1.0,
+      "recall": 0.8361,
+      "f1_score": 0.9107,
+      "f1_ci_95": [
+        0.8861,
+        0.9337
+      ],
+      "fpr": 0.0,
+      "tn": 320,
+      "fp": 0,
+      "fn": 59,
+      "tp": 301,
+      "latency_ms_avg": 16.5
+    },
+    {
+      "config": "M4: Tầng 1 + 2 + AI Trinh sát Mã nguồn (Tầng 3–4)",
+      "accuracy": 0.9574,
+      "precision": 1.0,
+      "recall": 0.9194,
+      "f1_score": 0.958,
+      "f1_ci_95": [
+        0.9416,
+        0.9724
+      ],
+      "fpr": 0.0,
+      "tn": 320,
+      "fp": 0,
+      "fn": 29,
+      "tp": 331,
+      "latency_ms_avg": 21.4
+    },
+    {
+      "config": "M5: Lá Chắn Số Full 5 Tầng (+ Vision AI & Risk Fusion)",
+      "accuracy": 0.9971,
+      "precision": 1.0,
+      "recall": 0.9944,
+      "f1_score": 0.9972,
+      "f1_ci_95": [
+        0.9927,
+        1.0
+      ],
+      "fpr": 0.0,
+      "tn": 320,
+      "fp": 0,
+      "fn": 2,
+      "tp": 358,
+      "latency_ms_avg": 92.9
+    }
+  ]
+}

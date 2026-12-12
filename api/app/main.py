@@ -1,0 +1,632 @@
+"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.0 (Hoàn thiện trọn vẹn Cấp 1 → Cấp 10 | Giai đoạn I ViSEF 2027)."""
+
+from __future__ import annotations
+
+import asyncio
+import ipaddress
+import json
+import re
+import sys
+import time
+from collections import Counter
+from contextlib import asynccontextmanager
+from typing import Literal
+
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.core.ai_router import get_ai_runtime_status
+from app.core.config import settings
+from app.core.gemini_client import ping_gemini_connection
+from app.core.metrics import metrics
+from app.core.rate_limit import api_rate_limiter
+from app.core.security import InvalidUrlError, UnsafeTargetError, defang_url, normalize_url
+from app.db.database import get_feed_summary, get_recent_scans, get_scan_by_id, init_db
+from app.models.schemas import (
+    ApiKeyIssueRequest,
+    BrandRegistrySummary,
+    CommunityRadarResponse,
+    CommunityReportRequest,
+    CommunityReportResponse,
+    FeedStatusResponse,
+    HealthResponse,
+    LabScenarioSummary,
+    Level2AnalysisResult,
+    QrScanResult,
+    QuickCheckRequest,
+    ScamAnalysisResult,
+    ScamAnalyzeRequest,
+    ScanHistoryItem,
+    ScanRequest,
+    ScanResult,
+    SimulatorSubmitRequest,
+    SurveySubmitRequest,
+)
+from app.services.brand_detector import get_official_domain_map, load_brands_registry
+from app.services.community_service import get_scam_radar, submit_community_report
+from app.services.feature_extractor import FEATURE_NAMES, analyze_url_level2
+from app.services.ml_engine import is_ml_model_ready
+from app.services.open_api import (
+    get_offline_demo_pack,
+    issue_api_key,
+    list_api_keys_meta,
+    run_quick_check,
+)
+from app.services.qr_scanner import analyze_qr_payload, scan_qr_image_bytes
+from app.services.scam_analyzer import analyze_scam_message_or_image
+from app.services.scanner import detonate_lab_scenario, scan_url
+from app.services.simulator_service import (
+    evaluate_simulator_submission,
+    get_simulator_leaderboard,
+    get_simulator_questions_public,
+)
+from app.services.survey_service import get_survey_statistics, submit_survey_response
+from app.services.threat_intel import (
+    get_feeds_status,
+    needs_feed_sync,
+    seed_demo_threats,
+    sync_remote_feeds,
+)
+from app.services.vision_auditor import load_brand_vault
+
+if str(settings.repo_root) not in sys.path:
+    sys.path.insert(0, str(settings.repo_root))
+
+SCAN_ID_RE = re.compile(r"^[a-f0-9]{10}$")
+MAX_UPLOAD_BYTES = 6 * 1024 * 1024  # 6 MB giới hạn an toàn chống DoS bộ nhớ
+
+
+async def _background_startup_sync() -> None:
+    try:
+        if needs_feed_sync():
+            await sync_remote_feeds()
+    except Exception:
+        pass
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    seed_demo_threats()
+    settings.previews_dir.mkdir(parents=True, exist_ok=True)
+    # Làm nóng Brand Vault & ML Model vào RAM ngay khi khởi động
+    load_brand_vault()
+    is_ml_model_ready()
+    sync_task = None
+    if settings.auto_sync_on_startup:
+        sync_task = asyncio.create_task(_background_startup_sync())
+    try:
+        yield
+    finally:
+        if sync_task and not sync_task.done():
+            sync_task.cancel()
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description=(
+        "Hệ thống Phòng vệ & Trinh sát Đường dẫn Đa tầng Ứng dụng AI (Dự án STEM / ViSEF THPT 2027 — Hoàn thành Cấp 1 → Cấp 10). "
+        "Động cơ 5 Tầng: Tầng 1 Threat Intel (151k+) + Tầng 2 37 Đặc trưng, 105 Thương hiệu VN & ML Zero-Day (XGBoost + SHAP) + "
+        "Tầng 3 Hộp cát Playwright (Desktop/Mobile Preview + Minh bạch CAPTCHA) + Tầng 4 AI Trinh sát Mã nguồn & Vision AI (57 Brand Vault) + "
+        "Tầng 5 Risk Fusion & Explainable AI Giọng nói, Quét QR, Tin nhắn Lừa đảo, Chrome Extension MV3, Cộng đồng, Phòng tập Phản xạ & Open API/Widget."
+    ),
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Cho phép Chrome Extension MV3 & Widget nhúng trường học gọi Open API công khai
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def _is_trusted_proxy(host: str) -> bool:
+    """Cho phép tin cậy CF-Connecting-IP / X-Forwarded-For khi đi qua Cloudflare Tunnel / Reverse Proxy nội bộ."""
+    if not host or host in {"127.0.0.1", "::1", "localhost", "testclient"}:
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+        return ip.is_loopback or ip.is_private
+    except ValueError:
+        return False
+
+
+def _extract_client_ip(request: Request) -> str:
+    peer = request.client.host if request.client else "unknown"
+    if _is_trusted_proxy(peer):
+        cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
+        if cf_ip and len(cf_ip) <= 64:
+            return cf_ip
+        xff = (request.headers.get("x-forwarded-for") or "").strip()
+        if xff:
+            first = xff.split(",")[0].strip()
+            if first and len(first) <= 64:
+                return first
+    return peer
+
+
+@app.middleware("http")
+async def observability_and_rate_limit_middleware(request: Request, call_next):
+    t0 = time.perf_counter()
+    path = request.url.path
+
+    if settings.rate_limit_enabled and path.startswith("/api/"):
+        client_ip = _extract_client_ip(request)
+        allowed, remaining, reset_s = api_rate_limiter.check(client_ip)
+        if not allowed:
+            metrics.inc("rate_limited_total")
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "detail": {
+                        "error_code": "RATE_LIMITED",
+                        "message": f"Bạn gửi yêu cầu quá nhanh. Vui lòng thử lại sau {reset_s} giây.",
+                    }
+                },
+                headers={
+                    "Retry-After": str(reset_s),
+                    "X-RateLimit-Limit": str(api_rate_limiter.max_requests),
+                    "X-RateLimit-Remaining": "0",
+                },
+            )
+    else:
+        remaining = api_rate_limiter.max_requests
+
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    metrics.record_request(elapsed_ms)
+    if path.startswith("/api/"):
+        response.headers["X-RateLimit-Limit"] = str(api_rate_limiter.max_requests)
+        response.headers["X-RateLimit-Remaining"] = str(remaining)
+        response.headers["X-Response-Time-Ms"] = f"{elapsed_ms:.1f}"
+    return response
+
+
+if settings.static_dir.exists():
+    app.mount("/static", StaticFiles(directory=str(settings.static_dir)), name="static")
+
+
+def _sse_pack(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+@app.get("/", include_in_schema=False)
+async def serve_web_mvp():
+    index_path = settings.static_dir / "index.html"
+    if not index_path.exists():
+        return {"message": "Lá Chắn Số API đang hoạt động. Truy cập /docs để xem Swagger UI."}
+    return FileResponse(str(index_path))
+
+
+@app.get("/sw.js", include_in_schema=False)
+async def serve_service_worker():
+    sw_path = settings.static_dir / "sw.js"
+    if not sw_path.exists():
+        raise HTTPException(status_code=404, detail="Service Worker không tồn tại.")
+    return FileResponse(str(sw_path), media_type="application/javascript")
+
+
+@app.get("/widget-demo", include_in_schema=False)
+async def serve_widget_demo():
+    demo_path = settings.static_dir / "widget-demo.html"
+    if not demo_path.exists():
+        raise HTTPException(status_code=404, detail="Trang demo Widget không tồn tại.")
+    return FileResponse(str(demo_path))
+
+
+# ======================== SYSTEM & OBSERVABILITY ========================
+
+
+@app.get("/api/health", response_model=HealthResponse, tags=["System"])
+async def health_check() -> HealthResponse:
+    total, _ = get_feed_summary()
+    brands = load_brands_registry()
+    vault = load_brand_vault()
+    return HealthResponse(
+        status="ok",
+        app_name=settings.app_name,
+        version=settings.app_version,
+        level="Cấp 10 / 100 — Lá Chắn Số v1.0 (Full 5 Tầng AI · Vision · ML SHAP · QR/Tin nhắn · Extension · Open API)",
+        threat_entries_loaded=total,
+        brands_protected=len(brands),
+        features_extracted=len(FEATURE_NAMES),
+        vision_vault_brands=len(vault),
+        ml_model_loaded=is_ml_model_ready(),
+    )
+
+
+@app.get("/api/metrics", tags=["Level 9 - Production & Monitoring"])
+async def read_runtime_metrics() -> dict:
+    """Chỉ số vận hành Production thời gian thực (Uptime, RPS, P50/P95 Latency, SSRF Blocked, ML/Vision status)."""
+    snap = metrics.snapshot()
+    snap["ml_model_loaded"] = is_ml_model_ready()
+    snap["vision_vault_brands"] = len(load_brand_vault())
+    snap["ai_tier"] = settings.ai_tier
+    return snap
+
+
+@app.get("/api/ai/status", tags=["System"])
+async def read_ai_status() -> dict:
+    return get_ai_runtime_status()
+
+
+@app.post("/api/ai/test", tags=["System"])
+async def test_ai_connection() -> dict:
+    """Kiểm tra nhanh kết nối `GEMINI_API_KEY` (Free hoặc Paid) ngay từ giao diện Web UI."""
+    return await ping_gemini_connection()
+
+
+@app.get("/api/vision/vault/summary", tags=["Level 5 - Vision AI"])
+async def read_vision_vault_summary() -> dict:
+    vault = load_brand_vault()
+    cats = Counter(v.category for v in vault)
+    return {
+        "total_brands": len(vault),
+        "categories": dict(cats),
+        "sample_brands": [
+            {"brand_id": v.brand_id, "brand_name": v.brand_name, "primary_hex": v.primary_hex, "official_domains": list(v.official_domains)}
+            for v in vault[:12]
+        ],
+    }
+
+
+@app.get("/api/ml/status", tags=["Level 6 - Machine Learning & SHAP"])
+async def read_ml_status() -> dict:
+    metrics_path = settings.repo_root / "ml" / "reports" / "training_metrics.json"
+    ablation_path = settings.repo_root / "ml" / "reports" / "ablation_metrics.json"
+    out: dict = {"ml_model_loaded": is_ml_model_ready()}
+    if metrics_path.exists():
+        out["training_metrics"] = json.loads(metrics_path.read_text(encoding="utf-8"))
+    if ablation_path.exists():
+        out["ablation_summary"] = json.loads(ablation_path.read_text(encoding="utf-8"))
+    return out
+
+
+# ======================== CORE 5-LAYER SCANNER (CẤP 1–6) ========================
+
+
+@app.get("/api/brands/summary", response_model=BrandRegistrySummary, tags=["Level 2 - Brand Protection"])
+async def read_brands_summary() -> BrandRegistrySummary:
+    brands = load_brands_registry()
+    domain_map = get_official_domain_map()
+    cats = Counter(b.category for b in brands)
+    return BrandRegistrySummary(
+        total_brands=len(brands),
+        total_official_domains=len(domain_map),
+        categories=dict(cats),
+    )
+
+
+@app.post("/api/analyze/features", response_model=Level2AnalysisResult, tags=["Level 2 - Brand Protection"])
+async def analyze_features_only(payload: ScanRequest) -> Level2AnalysisResult:
+    try:
+        parsed = normalize_url(payload.url)
+        return analyze_url_level2(parsed).analysis
+    except UnsafeTargetError as exc:
+        metrics.inc("ssrf_blocked_total")
+        raise HTTPException(status_code=400, detail={"error_code": "SSRF_BLOCKED", "message": str(exc)}) from exc
+    except InvalidUrlError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "INVALID_URL", "message": str(exc)}) from exc
+
+
+@app.post("/api/scan", response_model=ScanResult, tags=["Scanner"])
+async def create_scan(payload: ScanRequest) -> ScanResult:
+    metrics.inc("scans_total")
+    try:
+        return await scan_url(payload.url, deep_scan=payload.deep_scan)
+    except UnsafeTargetError as exc:
+        metrics.inc("ssrf_blocked_total")
+        raise HTTPException(status_code=400, detail={"error_code": "SSRF_BLOCKED", "message": str(exc)}) from exc
+    except InvalidUrlError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "INVALID_URL", "message": str(exc)}) from exc
+
+
+@app.get("/api/scan/stream", tags=["Scanner"])
+async def stream_scan(
+    url: str = Query(..., min_length=3, max_length=2048),
+    deep_scan: bool = Query(default=True),
+):
+    metrics.inc("scans_total")
+    queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+    async def on_progress(step: int, total: int, message: str) -> None:
+        await queue.put(
+            _sse_pack(
+                "progress",
+                {"step": step, "total": total, "percent": int(step / max(total, 1) * 100), "message": message},
+            )
+        )
+
+    async def runner() -> None:
+        try:
+            result = await scan_url(url, deep_scan=deep_scan, progress_callback=on_progress)
+            await queue.put(_sse_pack("result", result.model_dump()))
+        except UnsafeTargetError as exc:
+            metrics.inc("ssrf_blocked_total")
+            await queue.put(_sse_pack("scan_error", {"error_code": "SSRF_BLOCKED", "message": str(exc)}))
+        except InvalidUrlError as exc:
+            await queue.put(_sse_pack("scan_error", {"error_code": "INVALID_URL", "message": str(exc)}))
+        except Exception as exc:
+            await queue.put(_sse_pack("scan_error", {"error_code": "INTERNAL_ERROR", "message": str(exc)}))
+        finally:
+            await queue.put(None)
+
+    async def event_generator():
+        task = asyncio.create_task(runner())
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                yield item
+        finally:
+            if not task.done():
+                task.cancel()
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/previews/{scan_id}/{viewport}", tags=["Level 3 - Safe Preview"])
+async def get_safe_preview_image(scan_id: str, viewport: Literal["desktop", "mobile"]):
+    if not SCAN_ID_RE.match(scan_id):
+        raise HTTPException(status_code=400, detail="Mã báo cáo không hợp lệ.")
+    img_path = settings.previews_dir / f"{scan_id}_{viewport}.webp"
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail="Không tìm thấy ảnh xem trước cho lượt quét này.")
+    return FileResponse(str(img_path), media_type="image/webp")
+
+
+@app.get("/api/lab/scenarios", response_model=list[LabScenarioSummary], tags=["Level 4–5 - Safe STEM Lab"])
+async def get_lab_scenarios() -> list[LabScenarioSummary]:
+    from testbed.scenarios import list_scenarios
+
+    return [
+        LabScenarioSummary(
+            id=s.id,
+            title=s.title,
+            short_label=s.short_label,
+            defanged_url=defang_url(s.virtual_url),
+            expected_verdict=s.expected_verdict,
+            description=s.description,
+        )
+        for s in list_scenarios()
+    ]
+
+
+@app.post("/api/lab/detonate/{scenario_id}", response_model=ScanResult, tags=["Level 4–5 - Safe STEM Lab"])
+async def run_lab_scenario(scenario_id: str) -> ScanResult:
+    try:
+        return await detonate_lab_scenario(scenario_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/lab/stream/{scenario_id}", tags=["Level 4–5 - Safe STEM Lab"])
+async def stream_lab_scenario(scenario_id: str):
+    queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+    async def on_progress(step: int, total: int, message: str) -> None:
+        await queue.put(
+            _sse_pack(
+                "progress",
+                {"step": step, "total": total, "percent": int(step / max(total, 1) * 100), "message": message},
+            )
+        )
+
+    async def runner() -> None:
+        try:
+            result = await detonate_lab_scenario(scenario_id, progress_callback=on_progress)
+            await queue.put(_sse_pack("result", result.model_dump()))
+        except ValueError as exc:
+            await queue.put(_sse_pack("scan_error", {"error_code": "NOT_FOUND", "message": str(exc)}))
+        except Exception as exc:
+            await queue.put(_sse_pack("scan_error", {"error_code": "INTERNAL_ERROR", "message": str(exc)}))
+        finally:
+            await queue.put(None)
+
+    async def event_generator():
+        task = asyncio.create_task(runner())
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                yield item
+        finally:
+            if not task.done():
+                task.cancel()
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/scans/{scan_id}", response_model=ScanResult, tags=["Scanner"])
+async def read_scan(scan_id: str) -> ScanResult:
+    data = get_scan_by_id(scan_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo quét này.")
+    return ScanResult(**data)
+
+
+@app.get("/api/history", response_model=list[ScanHistoryItem], tags=["Scanner"])
+async def list_history(limit: int = Query(default=15, ge=1, le=50)) -> list[ScanHistoryItem]:
+    rows = get_recent_scans(limit=limit)
+    return [ScanHistoryItem(**r) for r in rows]
+
+
+@app.get("/api/feeds/status", response_model=FeedStatusResponse, tags=["Threat Intelligence"])
+async def read_feeds_status() -> FeedStatusResponse:
+    return get_feeds_status()
+
+
+@app.post("/api/feeds/sync", response_model=FeedStatusResponse, tags=["Threat Intelligence"])
+async def trigger_feeds_sync() -> FeedStatusResponse:
+    return await sync_remote_feeds()
+
+
+# ======================== CẤP 7: QR AN TOÀN & PHÂN TÍCH TIN NHẮN / ẢNH ========================
+
+
+@app.post("/api/scan/qr", response_model=QrScanResult, tags=["Level 7 - Safe QR & Scam Shield"])
+async def scan_qr_endpoint(
+    file: UploadFile | None = File(default=None),
+    raw_payload: str = Form(default=""),
+    deep_scan: bool = Form(default=False),
+) -> QrScanResult:
+    """Quét ảnh mã QR (OpenCV đa lớp) hoặc chuỗi nội dung QR trực tiếp; phân biệt VietQR vs URL lừa đảo."""
+    metrics.inc("qr_scans_total")
+    if file is not None:
+        raw = await file.read()
+        if len(raw) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Ảnh mã QR vượt quá giới hạn 6 MB.")
+        return await scan_qr_image_bytes(raw, deep_scan=deep_scan)
+    if raw_payload.strip():
+        return await analyze_qr_payload(raw_payload.strip(), deep_scan=deep_scan)
+    raise HTTPException(status_code=400, detail="Vui lòng tải ảnh mã QR hoặc cung cấp nội dung QR.")
+
+
+@app.post("/api/analyze/scam", response_model=ScamAnalysisResult, tags=["Level 7 - Safe QR & Scam Shield"])
+async def analyze_scam_text_endpoint(payload: ScamAnalyzeRequest) -> ScamAnalysisResult:
+    """Phân tích tin nhắn Zalo/SMS/Facebook phát hiện 12 kịch bản thao túng tâm lý VN & tách link tự động."""
+    metrics.inc("scam_analyses_total")
+    if not payload.text.strip():
+        raise HTTPException(status_code=400, detail="Vui lòng nhập nội dung tin nhắn cần kiểm tra.")
+    return await analyze_scam_message_or_image(text=payload.text)
+
+
+@app.post("/api/analyze/scam/upload", response_model=ScamAnalysisResult, tags=["Level 7 - Safe QR & Scam Shield"])
+async def analyze_scam_upload_endpoint(
+    text: str = Form(default=""),
+    file: UploadFile | None = File(default=None),
+) -> ScamAnalysisResult:
+    """Phân tích ảnh chụp màn hình tin nhắn lừa đảo (kèm tự quét QR ẩn & Gemini Multimodal OCR nếu gắn key)."""
+    metrics.inc("scam_analyses_total")
+    img_bytes: bytes | None = None
+    mime = "image/png"
+    if file is not None:
+        img_bytes = await file.read()
+        if len(img_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Ảnh chụp màn hình vượt quá giới hạn 6 MB.")
+        mime = file.content_type or "image/png"
+    if not text.strip() and not img_bytes:
+        raise HTTPException(status_code=400, detail="Vui lòng dán tin nhắn hoặc tải ảnh chụp màn hình.")
+    return await analyze_scam_message_or_image(text=text, image_bytes=img_bytes, image_mime=mime)
+
+
+# ======================== CẤP 8: CỘNG ĐỒNG HIỆP SĨ & PHÒNG TẬP PHẢN XẠ ========================
+
+
+@app.post("/api/community/report", response_model=CommunityReportResponse, tags=["Level 8 - Community & Education"])
+async def create_community_report(payload: CommunityReportRequest) -> CommunityReportResponse:
+    """Gửi báo cáo link lừa đảo với cơ chế AI kiểm duyệt tự động chống báo cáo oan vào trang sạch."""
+    try:
+        return submit_community_report(
+            raw_url=payload.url,
+            category=payload.category,
+            reporter_alias=payload.reporter_alias,
+            note=payload.note,
+        )
+    except UnsafeTargetError as exc:
+        metrics.inc("ssrf_blocked_total")
+        raise HTTPException(status_code=400, detail={"error_code": "SSRF_BLOCKED", "message": str(exc)}) from exc
+    except InvalidUrlError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "INVALID_URL", "message": str(exc)}) from exc
+
+
+@app.get("/api/community/radar", response_model=CommunityRadarResponse, tags=["Level 8 - Community & Education"])
+async def read_community_radar(limit: int = Query(default=12, ge=1, le=50)) -> CommunityRadarResponse:
+    """Bản đồ Radar Xu hướng Lừa đảo Cộng đồng (chỉ hiển thị báo cáo đã qua AI xác minh & Defanged)."""
+    return get_scam_radar(limit=limit)
+
+
+@app.get("/api/simulator/questions", tags=["Level 8 - Community & Education"])
+async def read_simulator_questions() -> list[dict]:
+    """Lấy 18 tình huống thực chiến của Phòng tập Phản xạ An toàn số."""
+    return get_simulator_questions_public()
+
+
+@app.post("/api/simulator/submit", tags=["Level 8 - Community & Education"])
+async def submit_simulator_quiz(payload: SimulatorSubmitRequest) -> dict:
+    """Chấm điểm Phòng tập Phản xạ An toàn số, giải thích chi tiết từng tình huống & cấp huy hiệu."""
+    return evaluate_simulator_submission(
+        player_name=payload.player_name,
+        school_or_class=payload.school_or_class,
+        answers=payload.answers,
+        mode=payload.mode,
+    )
+
+
+@app.get("/api/simulator/leaderboard", tags=["Level 8 - Community & Education"])
+async def read_simulator_leaderboard(limit: int = Query(default=15, ge=1, le=50)) -> list[dict]:
+    return get_simulator_leaderboard(limit=limit)
+
+
+# ======================== CẤP 9: KHẢO SÁT THỰC NGHIỆM XÃ HỘI ========================
+
+
+@app.post("/api/survey/submit", tags=["Level 9 - Production & Monitoring"])
+async def submit_user_study_survey(payload: SurveySubmitRequest) -> dict:
+    """Ghi nhận ẩn danh 1 phiếu Khảo sát Thực nghiệm Xã hội (Pre-test / Post-test + Thang đo SUS 10 câu)."""
+    return submit_survey_response(
+        participant_group=payload.participant_group,
+        pre_test_score=payload.pre_test_score,
+        post_test_score=payload.post_test_score,
+        sus_answers=payload.sus_answers,
+        xai_clarity_rating=payload.xai_clarity_rating,
+        feedback_note=payload.feedback_note,
+    )
+
+
+@app.get("/api/survey/stats", tags=["Level 9 - Production & Monitoring"])
+async def read_user_study_stats() -> dict:
+    """Thống kê trực tiếp Khảo sát Xã hội kèm kiểm định Paired t-test, Wilcoxon & điểm SUS."""
+    return get_survey_statistics()
+
+
+# ======================== CẤP 10: OPEN API v1, API KEYS & DEMO DỰ PHÒNG ========================
+
+
+@app.post("/api/v1/keys/issue", tags=["Level 10 - Open API & School Widget"])
+async def issue_open_api_key(payload: ApiKeyIssueRequest) -> dict:
+    """Cấp khóa Open API miễn phí cho Website trường học / CLB STEM (chỉ lưu hash SHA-256 trong DB)."""
+    return issue_api_key(owner_name=payload.owner_name, organization=payload.organization)
+
+
+@app.get("/api/v1/keys", tags=["Level 10 - Open API & School Widget"])
+async def list_open_api_keys() -> list[dict]:
+    """Liệt kê danh sách metadata khóa Open API đã cấp (không bao giờ lộ khóa gốc)."""
+    return list_api_keys_meta()
+
+
+@app.post("/api/v1/quick-check", tags=["Level 10 - Open API & School Widget"])
+async def open_api_quick_check(
+    payload: QuickCheckRequest,
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> dict:
+    """Open API v1 siêu tốc (< 25ms) dùng cho Chrome Extension MV3, Widget Trường học & lập trình viên."""
+    metrics.inc("quick_checks_total")
+    try:
+        return run_quick_check(payload.url, api_key=x_api_key)
+    except UnsafeTargetError as exc:
+        metrics.inc("ssrf_blocked_total")
+        raise HTTPException(status_code=400, detail={"error_code": "SSRF_BLOCKED", "message": str(exc)}) from exc
+    except InvalidUrlError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "INVALID_URL", "message": str(exc)}) from exc
+
+
+@app.get("/api/demo/pack", tags=["Level 10 - Open API & School Widget"])
+async def read_offline_demo_pack() -> dict:
+    """Thông tin Gói Demo Dự phòng Ngoại tuyến (Offline Fail-Safe) cho ngày chấm giải ViSEF."""
+    return get_offline_demo_pack()

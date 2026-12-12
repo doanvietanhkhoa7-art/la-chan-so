@@ -1,0 +1,19 @@
+{
+  "name": "Lá Chắn Số — Bảo vệ An toàn Đường link & Chống Lừa đảo AI",
+  "short_name": "Lá Chắn Số",
+  "description": "Hệ thống Phòng vệ 5 Tầng ứng dụng AI Trinh sát, Vision AI, Học máy Zero-Day, Quét mã QR & Chế độ Người cao tuổi đọc giọng nói.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070d19",
+  "theme_color": "#0ea5e9",
+  "lang": "vi",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/icon-shield.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

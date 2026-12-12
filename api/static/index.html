@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>Lá Chắn Số — Kiểm tra Link An toàn 5 Tầng AI</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/static/icon-shield.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- ==================== HEADER SIÊU GỌN (1 DÒNG + 4 MỤC CHÍNH) ==================== -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">
+            <span>LÁ CHẮN SỐ</span>
+            <span class="level-pill">v1.0</span>
+          </div>
+          <div class="brand-sub">An toàn trước khi chạm</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-chip-toggle" id="expertModeBtn" aria-pressed="false" title="Bật/tắt chế độ xem toàn bộ bảng phân tích kỹ thuật 5 tầng, SHAP và mã nguồn">
+          🔬 <span class="btn-label-text">Chuyên gia</span>
+        </button>
+        <button type="button" class="btn btn-senior" id="seniorModeBtn" aria-pressed="false" title="Bật chữ siêu to, tương phản cao và tự động đọc cảnh báo bằng giọng nói tiếng Việt">
+          👵 <span class="btn-label-text">Người cao tuổi</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-system" id="openSystemModalBtn" aria-haspopup="dialog" title="Trạng thái CSDL, Gemini AI Free/Paid và công cụ hệ thống">
+          <span class="pulse-dot" id="systemStatusDot"></span>
+          <span>⚙️ <span class="btn-label-text">Hệ thống</span></span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="container nav-tabs" aria-label="4 mục chính Lá Chắn Số">
+      <button type="button" class="nav-tab active" data-tab="scanner">🛡️ Kiểm tra Link</button>
+      <button type="button" class="nav-tab" data-tab="qr-scam">📷 QR &amp; Tin nhắn</button>
+      <button type="button" class="nav-tab" data-tab="community-hub">🎮 Luyện tập &amp; Cộng đồng</button>
+      <button type="button" class="nav-tab" data-tab="judge-tools">📊 Ban Giám khảo</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: KIỂM TRA LINK (ĐƠN GIẢN MẶC ĐỊNH ↔ CHUYÊN GIA 1 BẤM) ==================== -->
+    <div id="tab-scanner" class="tab-panel active">
+      <section class="hero">
+        <h1>Kiểm tra độ an toàn mọi đường link trước khi bấm</h1>
+        <p class="hero-lead">
+          Dán đường link nhận từ Zalo, SMS hoặc Email — <strong>Lá Chắn Số</strong> tự động kiểm tra qua 5 tầng AI, xem trước ảnh giao diện an toàn và giải thích rõ bằng tiếng Việt.
+        </p>
+
+        <div class="scanner-box">
+          <form id="scanForm" class="scan-form" autocomplete="off" novalidate>
+            <label for="urlInput" class="sr-only">Đường link cần kiểm tra</label>
+            <input
+              type="text"
+              id="urlInput"
+              class="url-input"
+              placeholder="Dán đường link cần kiểm tra... (vd: https://vietcombank.com.vn)"
+              aria-label="Đường link cần kiểm tra"
+            />
+            <button type="submit" class="btn btn-primary" id="scanBtn">
+              Quét ngay
+            </button>
+          </form>
+
+          <div class="scan-options-row">
+            <label class="toggle-label">
+              <input type="checkbox" id="deepScanToggle" checked />
+              <span><strong>Quét sâu an toàn</strong> (Chụp ảnh xem trước giao diện &amp; Soi mã nguồn AI)</span>
+            </label>
+            <span class="scan-trust-note">Chống SSRF · Tôn trọng CAPTCHA</span>
+          </div>
+
+          <div class="quick-demos">
+            <span class="quick-label">Thử nhanh:</span>
+            <button type="button" class="chip" data-demo-url="https://vietcombank.com.vn">Vietcombank thật</button>
+            <button type="button" class="chip chip-danger" data-demo-url="https://v1etcombank-xacthuc-otp.xyz/login">Link giả mạo (Zero-day)</button>
+            <button type="button" class="chip chip-ssrf" data-demo-url="http://127.0.0.1:8000/admin">Test chống SSRF</button>
+          </div>
+
+          <details class="lab-drawer">
+            <summary>🧪 Phòng Lab Mô phỏng ViSEF (6 kịch bản chạy offline/online cho Ban Giám khảo)</summary>
+            <div class="quick-demos lab-drawer-body">
+              <button type="button" class="chip chip-lab" data-lab-id="telegram_otp_stealer">Lab 1: Base64 → Telegram</button>
+              <button type="button" class="chip chip-lab" data-lab-id="vneid_clickjack_apk_injection">Lab 2: Clickjack + APK + Prompt Injection</button>
+              <button type="button" class="chip chip-lab" data-lab-id="shopee_delayed_cloaking">Lab 3: Cloaking → Discord</button>
+              <button type="button" class="chip chip-lab" data-lab-id="fake_captcha_clickfix">Lab 5: Fake CAPTCHA (ClickFix)</button>
+              <button type="button" class="chip chip-lab chip-vision" data-lab-id="canvas_bank_impersonation">Lab 6: Giả mạo Canvas (Vision AI)</button>
+              <button type="button" class="chip chip-lab-safe" data-lab-id="clean_stem_portal">Lab 4: Trang STEM sạch đối chứng</button>
+            </div>
+          </details>
+
+          <div id="alertBox" class="alert" role="alert"></div>
+        </div>
+
+        <div id="loadingPanel" class="loading-panel" aria-live="polite">
+          <div class="spinner"></div>
+          <div id="loadingMessage" class="loading-title">Đang khởi tạo tiến trình kiểm tra 5 tầng...</div>
+          <div class="progress-track">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+          <div class="loading-sub">Đang phân tích Threat Intel, ML Zero-Day, Hộp cát Playwright, Mã nguồn JS &amp; Vision AI</div>
+        </div>
+      </section>
+
+      <section id="resultSection" class="result-section" aria-live="polite">
+        <!-- KHỐI 1 (CHẾ ĐỘ ĐƠN GIẢN — LUÔN HIỂN THỊ): KẾT LUẬN THỐNG NHẤT + GIẢI THÍCH ĐỜI THƯỜNG -->
+        <div class="card verdict-unified-card" id="simpleVerdictCard">
+          <div class="verdict-hero">
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="gauge-track" cx="60" cy="60" r="50"></circle>
+                <circle class="gauge-fill" id="gaugeFill" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+              </svg>
+              <div class="gauge-center">
+                <div class="gauge-score" id="scoreNumber">0</div>
+                <div class="gauge-caption">RỦI RO / 100</div>
+              </div>
+            </div>
+
+            <div class="verdict-main">
+              <div class="verdict-badges" id="verdictBadges"></div>
+              <div class="xai-headline" id="xaiHeadline"></div>
+              <div class="defanged-box" id="defangedBox" title="Đường link đã được vô hiệu hóa để ngăn bấm nhầm"></div>
+              <ul class="xai-bullets" id="xaiBullets"></ul>
+              <div class="simple-official-box" id="simpleOfficialBox" style="display: none;"></div>
+              <div class="xai-action" id="xaiAction"></div>
+
+              <div class="verdict-action-bar">
+                <button type="button" class="btn btn-voice" id="speakAlertBtn">🔊 Nghe đọc</button>
+                <button type="button" class="btn btn-secondary" id="stopSpeakBtn" style="display: none;">⏹️ Dừng đọc</button>
+                <button type="button" class="btn btn-family" id="shareFamilyBtn">👨‍👩‍👧 Gửi hỏi Con/Cháu</button>
+                <button type="button" class="btn btn-expert-inline" id="toggleExpertInlineBtn">🔬 Xem Báo cáo Kỹ thuật 5 Tầng</button>
+              </div>
+              <div id="familyShareFeedback" class="family-feedback"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KHỐI 2 (CHẾ ĐỘ ĐƠN GIẢN — HIỂN THỊ KHI CÓ ẢNH CHỤP AN TOÀN): XEM TRƯỚC GIAO DIỆN -->
+        <div class="card" id="previewCard" style="display: none;">
+          <div class="card-title">
+            <span>🖼️ Xem trước Giao diện An toàn (Hộp cát Playwright)</span>
+            <span class="badge badge-muted badge-ellipsis" id="sandboxMetaBadge">Playwright Chromium</span>
+          </div>
+
+          <div id="botGateBanner" class="bot-gate-banner">
+            <div class="bot-gate-title" id="botGateTitle">Trang web đang bật cổng chống bot hợp pháp</div>
+            <div id="botGateText"></div>
+            <div id="coverageStrip" class="coverage-strip"></div>
+          </div>
+
+          <div class="preview-toolbar">
+            <div class="tab-group">
+              <button type="button" class="tab-btn active" id="tabDesktopBtn">Máy tính (1280×720)</button>
+              <button type="button" class="tab-btn" id="tabMobileBtn">Điện thoại (390×844)</button>
+            </div>
+            <button type="button" class="btn btn-secondary" id="toggleBlurBtn">Làm mờ bảo vệ</button>
+          </div>
+
+          <div class="preview-stage" id="previewStage">
+            <img id="previewImg" class="preview-img" alt="Ảnh chụp giao diện xem trước an toàn từ Hộp cát Playwright" />
+            <div id="blurOverlay" class="blur-overlay">
+              <span class="badge badge-dangerous">Ảnh đã làm mờ bảo vệ an toàn</span>
+              <span class="blur-caption">Bấm nút bên dưới để xem rõ ảnh chụp tĩnh an toàn từ Hộp cát</span>
+              <button type="button" class="btn btn-secondary" id="revealBlurBtn">Xem ảnh rõ (Chỉ là ảnh tĩnh)</button>
+            </div>
+            <div id="previewFallbackText" class="preview-fallback" style="display: none;"></div>
+          </div>
+        </div>
+
+        <!-- ==================== KHU VỰC CHẾ ĐỘ CHUYÊN GIA (ẨN MẶC ĐỊNH — BẬT 1 CHẠM) ==================== -->
+        <div id="expertPanels" class="expert-panels">
+          <div class="expert-divider">
+            <span>🔬 BÁO CÁO KỸ THUẬT CHUYÊN SÂU 5 TẦNG (CHẾ ĐỘ CHUYÊN GIA)</span>
+            <span class="badge badge-muted" id="scanMetaText"></span>
+          </div>
+
+          <!-- Cảnh báo Giả mạo Thương hiệu chi tiết -->
+          <div id="brandAlertCard" class="brand-alert-card">
+            <div class="brand-alert-header">
+              <div class="brand-alert-title" id="brandAlertTitle">PHÁT HIỆN GIẢ MẠO THƯƠNG HIỆU VIỆT NAM</div>
+              <span class="badge badge-dangerous" id="brandAlertConfidence">Độ tin cậy 0%</span>
+            </div>
+            <div id="brandAlertDesc" class="brand-alert-desc"></div>
+            <div class="brand-alert-official" id="brandAlertOfficial"></div>
+          </div>
+
+          <!-- Risk Fusion & ML Zero-Day SHAP -->
+          <div class="grid-2" id="mlFusionRow" style="display: none;">
+            <div class="card" id="fusionCard">
+              <div class="card-title">
+                <span>Hợp nhất Trọng số Động 5 Tầng (Risk Fusion)</span>
+                <span class="badge badge-muted" id="fusionVetoBadge">Trọng số động</span>
+              </div>
+              <div id="fusionBars" class="fusion-bars"></div>
+              <div id="fusionVetoNote" class="fusion-veto-note"></div>
+            </div>
+
+            <div class="card" id="mlCard">
+              <div class="card-title">
+                <span>Tầng 2: Học máy Zero-Day &amp; Giải thích SHAP</span>
+                <span class="badge badge-muted" id="mlModelBadge">XGBoost</span>
+              </div>
+              <div id="mlProbHeader" class="ml-prob-header"></div>
+              <div id="shapBars" class="shap-bars"></div>
+              <div id="mlMetaNote" class="meta-note"></div>
+            </div>
+          </div>
+
+          <!-- Tầng 4 Vision AI -->
+          <div class="card" id="visionCard" style="display: none;">
+            <div class="card-title">
+              <span>Tầng 4: Thị giác Máy tính Vision AI (Kho 57 Thương hiệu)</span>
+              <span class="badge badge-muted" id="visionStatusBadge">Vision AI</span>
+            </div>
+            <div id="visionSummaryBox" class="ai-verdict-box"></div>
+            <div id="visionPills" class="l2-summary-pills"></div>
+          </div>
+
+          <!-- Giải phẫu URL Trực quan -->
+          <div class="card" id="anatomyCard">
+            <div class="card-title">
+              <span>Tầng 2: Giải phẫu Đường link Trực quan (Visual URL Anatomy)</span>
+              <span class="badge badge-muted" id="level2ScoreBadge">Heuristic Tầng 2: 0/100</span>
+            </div>
+            <div class="anatomy-strip" id="anatomyStrip"></div>
+            <div class="anatomy-notes" id="anatomyNotes"></div>
+          </div>
+
+          <!-- Tầng 4 Hồ sơ Khám nghiệm Mã nguồn & Hành vi -->
+          <div class="card" id="codeAuditCard" style="display: none;">
+            <div class="card-title">
+              <span>Tầng 4: Khám nghiệm Mã nguồn HTML/JS &amp; Hành vi</span>
+              <span class="badge badge-muted" id="codeRiskBadge">Điểm mã nguồn: 0/100</span>
+            </div>
+
+            <div id="aiVerdictBox" class="ai-verdict-box">
+              <div class="ai-verdict-title" id="aiVerdictTitle">Nhận định AI Code Security Auditor</div>
+              <div id="aiVerdictSummary" class="ai-verdict-summary"></div>
+              <ul id="aiNotesList" class="ai-notes-list"></ul>
+            </div>
+
+            <div class="l2-summary-pills" id="sandboxPills"></div>
+            <div id="codeEvidencesList" class="evidence-list"></div>
+
+            <details class="feature-details" style="margin-top: 14px;" id="networkDetails">
+              <summary id="networkSummaryLabel">Xem Nhật ký Gói tin Mạng (Network Telemetry / HAR)</summary>
+              <div class="table-scroll" style="margin-top: 8px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Phương thức</th>
+                      <th>Đích đến (Defanged)</th>
+                      <th>Loại</th>
+                      <th>Trạng thái</th>
+                      <th>Ghi chú</th>
+                    </tr>
+                  </thead>
+                  <tbody id="networkTableBody"></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+
+          <!-- Các yếu tố giải thích chi tiết -->
+          <div class="card">
+            <div class="card-title">
+              <span>Chi tiết Các yếu tố Tính điểm Rủi ro</span>
+            </div>
+            <div class="factors-list" id="factorsList"></div>
+          </div>
+
+          <!-- Chuỗi chuyển hướng -->
+          <div class="card">
+            <div class="card-title">
+              <span>Chuỗi giải nén &amp; Chuyển hướng (Redirect Chain)</span>
+              <span class="badge badge-muted" id="hopCountBadge">0 bước</span>
+            </div>
+            <div class="hops-list" id="hopsList"></div>
+          </div>
+
+          <!-- 3 Thẻ kỹ thuật -->
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-title"><span>Tầng 1: Threat Intelligence</span></div>
+              <div id="threatSourcesList"></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Hồ sơ Tên miền &amp; RDAP</span></div>
+              <div class="kv-list" id="domainInfoList"></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>Chứng chỉ Bảo mật SSL/TLS</span></div>
+              <div class="kv-list" id="sslInfoList"></div>
+            </div>
+          </div>
+
+          <!-- Bảng Vector 37 Đặc trưng ML -->
+          <div class="card" id="featuresCard">
+            <div class="card-title">
+              <span>Vector 37 Đặc trưng Kỹ thuật URL (Đầu vào ML)</span>
+              <span class="badge badge-muted" id="featureCountBadge">37 đặc trưng</span>
+            </div>
+            <div class="l2-summary-pills" id="l2SummaryPills"></div>
+            <details class="feature-details">
+              <summary>Xem đầy đủ 37 chỉ số đặc trưng số học</summary>
+              <div class="feature-grid" id="featureGrid"></div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lịch sử kiểm tra gần đây -->
+      <section class="card" style="margin-top: 12px;">
+        <div class="card-title">
+          <span>Lịch sử kiểm tra gần đây</span>
+          <span class="badge badge-muted" id="historyCountBadge">0 lượt</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Đường link (đã vô hiệu hóa)</th>
+                <th>Tên miền gốc</th>
+                <th>Điểm</th>
+                <th>Đánh giá</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr>
+                <td colspan="5" class="table-empty">
+                  Chưa có lượt quét nào. Hãy thử dán một đường link ở phía trên!
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 2: QUÉT MÃ QR & PHÂN TÍCH TIN NHẮN / ẢNH ==================== -->
+    <div id="tab-qr-scam" class="tab-panel">
+      <div class="section-intro">
+        <h2>📷 Quét Mã QR An toàn &amp; Phân tích Tin nhắn Lừa đảo</h2>
+        <p>Giải mã QR không cần mở link, phân biệt mã chuyển khoản VietQR chuẩn với QR lừa đảo, và nhận diện 12 kịch bản thao túng tâm lý Zalo/SMS phổ biến tại Việt Nam.</p>
+      </div>
+
+      <div class="grid-2">
+        <!-- Quét mã QR -->
+        <div class="card">
+          <div class="card-title">
+            <span>Quét Mã QR An toàn</span>
+            <span class="badge badge-official">OpenCV + 5 Tầng AI</span>
+          </div>
+          <p class="muted-p">Chọn ảnh chứa mã QR hoặc bật Camera để kiểm tra trước khi quét bằng ứng dụng ngân hàng:</p>
+          <form id="qrForm" class="stack-form" novalidate>
+            <label for="qrFileInput" class="upload-dropzone" id="qrDropzone">
+              <span class="upload-icon" aria-hidden="true">🖼️</span>
+              <span class="upload-title" id="qrFileLabel">Bấm để chọn ảnh mã QR (PNG, JPG, WebP)</span>
+              <span class="upload-hint">Dung lượng tối đa 6 MB · Giải mã trực tiếp trên máy chủ an toàn</span>
+              <input type="file" id="qrFileInput" accept="image/*" class="sr-only" />
+            </label>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="qrScanBtn">Quét ảnh mã QR</button>
+              <button type="button" class="btn btn-secondary" id="startCameraBtn">🎥 Bật Camera</button>
+              <button type="button" class="btn btn-secondary" id="stopCameraBtn" style="display: none;">Tắt Camera</button>
+            </div>
+          </form>
+          <div id="cameraBox" class="camera-box" style="display: none;">
+            <video id="qrVideo" autoplay playsinline class="qr-video"></video>
+            <div style="margin-top: 8px;">
+              <button type="button" class="btn btn-primary" id="captureQrBtn">Chụp &amp; Quét QR từ Camera</button>
+            </div>
+          </div>
+          <div class="quick-demos">
+            <span class="quick-label">Thử nhanh QR:</span>
+            <button type="button" class="chip" id="demoVietQrBtn">VietQR Vietcombank chuẩn</button>
+            <button type="button" class="chip chip-danger" id="demoPhishQrBtn">QR giả mạo VNeID</button>
+          </div>
+          <div id="qrResultBox" class="panel-result" aria-live="polite"></div>
+        </div>
+
+        <!-- Phân tích Tin nhắn & Ảnh chụp màn hình -->
+        <div class="card">
+          <div class="card-title">
+            <span>Phân tích Tin nhắn &amp; Ảnh Chụp màn hình</span>
+            <span class="badge badge-official">12 Kịch bản VN</span>
+          </div>
+          <p class="muted-p">Dán đoạn tin nhắn Zalo/SMS/Facebook hoặc tải ảnh chụp màn hình khả nghi lên để AI phát hiện chiêu trò:</p>
+          <form id="scamForm" class="stack-form" novalidate>
+            <label for="scamTextInput" class="field-lbl">
+              <span>Nội dung tin nhắn cần kiểm tra</span>
+              <textarea id="scamTextInput" rows="4" class="textarea-input" placeholder="Dán tin nhắn Zalo, SMS hoặc Email nghi ngờ lừa đảo vào đây..."></textarea>
+            </label>
+            <label for="scamImageInput" class="upload-dropzone upload-dropzone-sm" id="scamDropzone">
+              <span class="upload-icon" aria-hidden="true">📎</span>
+              <span class="upload-title" id="scamFileLabel">Hoặc tải ảnh chụp màn hình tin nhắn (tùy chọn)</span>
+              <input type="file" id="scamImageInput" accept="image/*" class="sr-only" />
+            </label>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="scamAnalyzeBtn">Phân tích ngay</button>
+              <button type="button" class="btn btn-voice" id="speakScamBtn" style="display: none;">🔊 Đọc kết quả</button>
+              <button type="button" class="btn btn-secondary" id="stopScamSpeakBtn" style="display: none;">⏹️ Dừng đọc</button>
+            </div>
+          </form>
+          <div class="quick-demos">
+            <span class="quick-label">Kịch bản mẫu:</span>
+            <button type="button" class="chip chip-danger" data-scam-demo="police">Giả Công an</button>
+            <button type="button" class="chip chip-danger" data-scam-demo="vneid">Giả VNeID APK</button>
+            <button type="button" class="chip chip-danger" data-scam-demo="job">Việc nhẹ lương cao</button>
+          </div>
+          <div id="scamResultBox" class="panel-result" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: LUYỆN TẬP PHẢN XẠ & CỘNG ĐỒNG ==================== -->
+    <div id="tab-community-hub" class="tab-panel">
+      <div class="section-intro">
+        <h2>🎮 Luyện tập Phản xạ An toàn số &amp; Cộng đồng Hiệp sĩ</h2>
+        <p>Rèn kỹ năng nhận diện link lừa đảo qua thẻ tình huống thực chiến và chung tay đóng góp cảnh báo cộng đồng có AI kiểm duyệt chống báo cáo oan.</p>
+      </div>
+
+      <div class="sub-tabs" role="tablist" aria-label="Chức năng Luyện tập và Cộng đồng">
+        <button type="button" class="sub-tab active" data-subtab="hub-sim" data-group="hub">🎯 Phòng tập Phản xạ</button>
+        <button type="button" class="sub-tab" data-subtab="hub-comm" data-group="hub">📡 Cộng đồng &amp; Radar</button>
+      </div>
+
+      <!-- SUB-TAB 3A: PHÒNG TẬP PHẢN XẠ (FLASHCARD STEPPER 1 CÂU/LẦN) -->
+      <div id="sub-hub-sim" class="sub-panel active" data-group="hub">
+        <div class="grid-2-wide">
+          <div class="card">
+            <div class="card-title">
+              <span>Thử thách Nhận diện Lừa đảo</span>
+              <span class="badge badge-official" id="simProgressBadge">Đã chọn: 0 / 6</span>
+            </div>
+
+            <div class="sim-mode-bar">
+              <button type="button" class="sim-mode-btn active" data-sim-mode="quick6">⚡ Thử thách nhanh (6 câu)</button>
+              <button type="button" class="sim-mode-btn" data-sim-mode="full18">🏆 Đầy đủ (18 câu)</button>
+            </div>
+
+            <div class="inline-inputs" style="margin-bottom: 14px;">
+              <label for="simPlayerName" class="field-lbl">
+                <span>Tên hoặc biệt danh</span>
+                <input type="text" id="simPlayerName" class="url-input" placeholder="vd: Minh Khôi" value="Học sinh STEM" />
+              </label>
+              <label for="simSchoolName" class="field-lbl">
+                <span>Lớp / Trường THPT</span>
+                <input type="text" id="simSchoolName" class="url-input" placeholder="vd: 11A1 THPT Chuyên" value="THPT Chuyên STEM" />
+              </label>
+            </div>
+
+            <div class="sim-stepper-progress">
+              <div class="progress-track" style="max-width: 100%; margin: 0 0 10px;">
+                <div class="progress-bar" id="simProgressFill" style="width: 0%;"></div>
+              </div>
+              <div id="simDots" class="sim-dots" aria-label="Chuyển nhanh giữa các câu hỏi"></div>
+            </div>
+
+            <div id="simCardStage" class="sim-card-stage"></div>
+
+            <div class="sim-nav-row">
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="simPrevBtn">← Câu trước</button>
+                <button type="button" class="btn btn-secondary" id="simNextBtn">Câu tiếp →</button>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="submitSimBtn">Chấm điểm &amp; Nhận Huy hiệu</button>
+                <button type="button" class="btn btn-secondary" id="resetSimBtn">Làm lại</button>
+              </div>
+            </div>
+
+            <div id="simResultBox" class="panel-result" aria-live="polite"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>🏆 Bảng Xếp hạng Hiệp sĩ</span>
+              <button type="button" class="btn btn-secondary" id="refreshLbBtn">Tải lại</button>
+            </div>
+            <p class="muted-p">Hoàn thành đủ toàn bộ câu của chế độ <strong>Nhanh (6 câu)</strong> hoặc <strong>Đầy đủ (18 câu)</strong> để ghi danh lên bảng xếp hạng!</p>
+            <div id="simLeaderboard" class="kv-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 3B: CỘNG ĐỒNG & RADAR -->
+      <div id="sub-hub-comm" class="sub-panel" data-group="hub">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>Báo cáo Đường link Lừa đảo Mới</span>
+              <span class="badge badge-official">AI Chống Báo cáo Oan</span>
+            </div>
+            <p class="muted-p">Mọi báo cáo đều được AI xác minh tự động — bác bỏ báo cáo sai vào trang uy tín và chỉ công bố link độc hại (đã vô hiệu hóa).</p>
+            <form id="communityReportForm" class="stack-form" novalidate>
+              <label for="commUrlInput" class="field-lbl">
+                <span>Đường link nghi ngờ lừa đảo</span>
+                <input type="text" id="commUrlInput" class="url-input" placeholder="Dán đường link nghi ngờ..." />
+              </label>
+              <div class="inline-inputs">
+                <label for="commCategoryInput" class="field-lbl">
+                  <span>Phân loại lừa đảo</span>
+                  <select id="commCategoryInput" class="url-input">
+                    <option value="bank_phishing">Giả mạo Ngân hàng / OTP</option>
+                    <option value="vneid_gov">Giả mạo VNeID / Cơ quan Nhà nước</option>
+                    <option value="ecommerce_scam">Giả mạo TMĐT / Việc nhẹ lương cao</option>
+                    <option value="malware_apk">Phát tán tệp độc hại (.apk / .exe)</option>
+                    <option value="other_scam">Lừa đảo khác</option>
+                  </select>
+                </label>
+                <label for="commAliasInput" class="field-lbl">
+                  <span>Biệt danh người báo cáo</span>
+                  <input type="text" id="commAliasInput" class="url-input" placeholder="Biệt danh Hiệp sĩ" value="Hiệp sĩ THPT" />
+                </label>
+              </div>
+              <label for="commNoteInput" class="field-lbl">
+                <span>Mô tả ngắn (tùy chọn)</span>
+                <input type="text" id="commNoteInput" class="url-input" placeholder="Ví dụ: nhận qua tin nhắn Zalo lạ..." />
+              </label>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary">Gửi AI Xác minh</button>
+                <button type="button" class="chip" id="testFalseReportBtn">Test chống báo cáo oan (vnexpress.net)</button>
+              </div>
+            </form>
+            <div id="commReportResult" class="panel-result" aria-live="polite"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>🔥 Radar Lừa đảo Việt Nam</span>
+              <button type="button" class="btn btn-secondary" id="refreshRadarBtn">Cập nhật</button>
+            </div>
+            <div id="radarStatsPills" class="l2-summary-pills"></div>
+            <div id="radarBrandsList" class="kv-list" style="margin-top: 10px;"></div>
+            <div id="radarRecentList" class="evidence-list" style="margin-top: 12px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: BAN GIÁM KHẢO & CÔNG CỤ TÍCH HỢP ==================== -->
+    <div id="tab-judge-tools" class="tab-panel">
+      <div class="section-intro">
+        <h2>📊 Hồ sơ Ban Giám khảo ViSEF &amp; Công cụ Tích hợp Mở</h2>
+        <p>Số liệu đối chứng khoa học M1–M5, cổng thu thập khảo sát xã hội (Pre/Post-test + 10 câu chuẩn SUS), Open API v1 và Widget 1 dòng cho trường học.</p>
+      </div>
+
+      <div class="sub-tabs" role="tablist" aria-label="Công cụ Ban Giám khảo">
+        <button type="button" class="sub-tab active" data-subtab="judge-science" data-group="judge">🔬 Khoa học &amp; Ablation</button>
+        <button type="button" class="sub-tab" data-subtab="judge-survey" data-group="judge">📝 Khảo sát Xã hội (SUS)</button>
+        <button type="button" class="sub-tab" data-subtab="judge-openapi" data-group="judge">🔌 Open API &amp; Extension</button>
+      </div>
+
+      <!-- SUB-TAB 4A: KHOA HỌC & ABLATION M1-M5 -->
+      <div id="sub-judge-science" class="sub-panel active" data-group="judge">
+        <div class="card">
+          <div class="card-title">
+            <span>Thí nghiệm Đối chứng 5 Cấu hình (Ablation Study M1 → M5)</span>
+            <span class="badge badge-safe" id="ablationMetaBadge">Đang tải số liệu...</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cấu hình thử nghiệm</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score (95% CI)</th>
+                  <th>FPR</th>
+                  <th>Latency lõi</th>
+                </tr>
+              </thead>
+              <tbody id="ablationTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>So sánh 4 Mô hình ML (VN-SafeURL-10K)</span>
+              <span class="badge badge-official" id="mlBestBadge">XGBoost</span>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mô hình</th>
+                    <th>F1-Score</th>
+                    <th>ROC-AUC</th>
+                    <th>FPR</th>
+                    <th>Tốc độ</th>
+                  </tr>
+                </thead>
+                <tbody id="mlCompareBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Chỉ số Vận hành Máy chủ Thực tế</span>
+              <span class="badge badge-safe">Trực tuyến</span>
+            </div>
+            <div id="metricsKvList" class="kv-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 4B: KHẢO SÁT XÃ HỘI (PRE/POST + 10 CÂU BROOKE SUS) -->
+      <div id="sub-judge-survey" class="sub-panel" data-group="judge">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>Phiếu Khảo sát Thực nghiệm Xã hội (10 câu SUS chuẩn)</span>
+              <span class="badge badge-muted" id="surveyCountBadge">0 phiếu</span>
+            </div>
+            <form id="surveyForm" class="stack-form" novalidate>
+              <label for="surveyGroup" class="field-lbl">
+                <span>Nhóm đối tượng tham gia</span>
+                <select id="surveyGroup" class="url-input">
+                  <option value="hoc_sinh">Học sinh THPT</option>
+                  <option value="phu_huynh_gv">Phụ huynh / Giáo viên</option>
+                  <option value="nguoi_cao_tuoi">Người cao tuổi (≥ 60 tuổi)</option>
+                </select>
+              </label>
+
+              <div class="inline-inputs">
+                <label for="surveyPre" class="field-lbl">
+                  <span>Điểm Pre-test (0–10)</span>
+                  <input type="number" id="surveyPre" min="0" max="10" value="6" class="url-input" />
+                </label>
+                <label for="surveyPost" class="field-lbl">
+                  <span>Điểm Post-test (0–10)</span>
+                  <input type="number" id="surveyPost" min="0" max="10" value="9" class="url-input" />
+                </label>
+              </div>
+
+              <label for="surveyXai" class="field-lbl">
+                <span>Độ dễ hiểu lời giải thích AI (1 = Khó hiểu → 5 = Rất dễ hiểu)</span>
+                <select id="surveyXai" class="url-input">
+                  <option value="5" selected>5 — Rất dễ hiểu</option>
+                  <option value="4">4 — Dễ hiểu</option>
+                  <option value="3">3 — Bình thường</option>
+                  <option value="2">2 — Hơi khó hiểu</option>
+                  <option value="1">1 — Khó hiểu</option>
+                </select>
+              </label>
+
+              <details class="feature-details sus-drawer" open>
+                <summary>Thang đo Hữu dụng SUS chuẩn Brooke (1996) — 10 câu (1: Hoàn toàn không đồng ý → 5: Hoàn toàn đồng ý)</summary>
+                <div id="susItemsGrid" class="sus-grid"></div>
+              </details>
+
+              <label for="surveyNote" class="field-lbl">
+                <span>Góp ý thực tế của người tham gia (tùy chọn)</span>
+                <input type="text" id="surveyNote" class="url-input" placeholder="Cảm nhận sau khi trải nghiệm Lá Chắn Số..." />
+              </label>
+              <button type="submit" class="btn btn-primary" id="surveySubmitBtn">Lưu Phiếu &amp; Tính Kiểm định Thống kê</button>
+            </form>
+            <div id="surveySaveToast" class="panel-result" aria-live="polite"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Thống kê Kiểm định (Paired t-test &amp; SUS)</span>
+              <span class="badge badge-official">Tự động cập nhật</span>
+            </div>
+            <p class="muted-p">Số liệu thật 100% do người tham gia nộp (không tạo số liệu giả). Hệ thống tự động tính điểm trung bình Pre/Post-test, SUS chuẩn Brooke (0–100), Paired t-test và Wilcoxon signed-rank khi đủ mẫu.</p>
+            <div id="surveyStatsBox" class="panel-result show">Đang tải thống kê khảo sát...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 4C: OPEN API, WIDGET TRƯỜNG HỌC & CHROME EXTENSION -->
+      <div id="sub-judge-openapi" class="sub-panel" data-group="judge">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>Cấp khóa Open API v1 Miễn phí</span>
+              <span class="badge badge-safe">SHA-256 · Siêu tốc</span>
+            </div>
+            <form id="apiKeyForm" class="stack-form" novalidate>
+              <label for="keyOwnerInput" class="field-lbl">
+                <span>Tên người đăng ký / CLB</span>
+                <input type="text" id="keyOwnerInput" class="url-input" placeholder="vd: CLB Tin học THPT" />
+              </label>
+              <label for="keyOrgInput" class="field-lbl">
+                <span>Trường học / Tổ chức</span>
+                <input type="text" id="keyOrgInput" class="url-input" placeholder="Trường THPT" value="Trường THPT" />
+              </label>
+              <button type="submit" class="btn btn-primary">Tạo API Key ngay</button>
+            </form>
+            <div id="apiKeyResultBox" class="panel-result" aria-live="polite"></div>
+
+            <div style="margin-top: 16px;">
+              <div class="sub-heading">Mã nhúng Widget 1 dòng cho Website Trường học:</div>
+              <pre class="code-block code-block-cyan" id="widgetEmbedCode"></pre>
+              <div class="btn-row" style="margin-top: 8px;">
+                <button type="button" class="btn btn-secondary" id="copyWidgetCodeBtn">📋 Sao chép mã nhúng</button>
+                <a href="/widget-demo" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Mở Trang Demo Widget →</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>🧩 Chrome / Edge Extension &amp; Demo Dự phòng</span>
+              <span class="badge badge-official">100% Offline Fail-Safe</span>
+            </div>
+            <p class="muted-p"><strong>Cài Tiện ích trình duyệt trong 30 giây:</strong> Mở <code>chrome://extensions</code> hoặc <code>edge://extensions</code> → bật <em>Developer mode</em> → bấm <em>Load unpacked</em> → chọn thư mục <code>extension/</code> của dự án.</p>
+            <div id="offlinePackBox" class="ai-verdict-box" style="margin-top: 12px;">
+              <div class="ai-verdict-title">Gói Demo Dự phòng Hội trường Thi ViSEF 2027</div>
+              <div id="offlinePackSummary" class="muted-p" style="margin-bottom: 6px;">Đang kiểm tra năng lực chạy ngoại tuyến...</div>
+              <ul id="offlinePackList" class="ai-notes-list"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL TRẠNG THÁI HỆ THỐNG & GEMINI API FREE ==================== -->
+  <div id="systemModalBackdrop" class="modal-backdrop" hidden>
+    <div id="systemModal" class="system-modal" role="dialog" aria-modal="true" aria-labelledby="systemModalTitle">
+      <div class="modal-header">
+        <h2 id="systemModalTitle">⚙️ Trạng thái Hệ thống &amp; Gemini API</h2>
+        <button type="button" class="modal-close" id="closeSystemModalBtn" aria-label="Đóng hộp thoại">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="sys-row">
+          <div>
+            <div class="sys-label">Cơ sở dữ liệu Tầng 1 (Threat Intel)</div>
+            <div class="sys-value" id="feedCountText">Đang tải CSDL...</div>
+          </div>
+          <button type="button" class="btn btn-secondary" id="syncFeedsBtn">🔄 Cập nhật Feed</button>
+        </div>
+
+        <div class="sys-row">
+          <div>
+            <div class="sys-label">Động cơ Bảo vệ Thương hiệu, Vision AI &amp; Học máy</div>
+            <div class="sys-value" id="brandCountText">105 Thương hiệu · 57 Vision Vault · ML</div>
+          </div>
+        </div>
+
+        <div class="sys-row sys-row-col">
+          <div class="sys-ai-head">
+            <div>
+              <div class="sys-label">Trí tuệ Nhân tạo Gemini API (Free 0đ / Paid Đi thi)</div>
+              <div class="feed-badge" id="aiTierBadge" style="margin-top: 6px;">
+                <span id="aiTierText">AI: Đang kiểm tra...</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="testGeminiBtn">⚡ Kiểm tra kết nối Gemini</button>
+          </div>
+          <div id="aiModelDetails" class="sys-subnote"></div>
+          <div id="geminiTestResult" class="panel-result" aria-live="polite"></div>
+        </div>
+
+        <div class="sys-links">
+          <a href="/widget-demo" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">🛡️ Demo Widget Trường học</a>
+          <a href="/docs" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">📘 Swagger API Docs</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer container">
+    <div>Dự án STEM ViSEF THPT 2027 · <strong>Lá Chắn Số v1.0</strong> (Cấp 10/100 · Động cơ 5 Tầng AI) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.</div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

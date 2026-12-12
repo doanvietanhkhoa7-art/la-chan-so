@@ -1,0 +1,23 @@
+{
+  "description": "Mẫu URL giả lập an toàn dùng đuôi .invalid (RFC 2606 — không tồn tại trên Internet thật) để kiểm thử cơ chế cảnh báo Veto Đỏ mà không gây rủi ro.",
+  "entries": [
+    {
+      "url": "https://vietcombank-xacthuc-otp.invalid/login",
+      "hostname": "vietcombank-xacthuc-otp.invalid",
+      "category": "phishing_demo",
+      "note": "[Mẫu mô phỏng STEM an toàn] Kịch bản giả mạo trang đăng nhập ngân hàng yêu cầu mã OTP."
+    },
+    {
+      "url": "https://vneid-capnhat-dinhdanh.invalid/download-apk",
+      "hostname": "vneid-capnhat-dinhdanh.invalid",
+      "category": "malware_demo",
+      "note": "[Mẫu mô phỏng STEM an toàn] Kịch bản giả mạo cập nhật VNeID dụ tải tệp APK độc hại."
+    },
+    {
+      "url": "https://nhan-thuong-shopee-vip.invalid/claim",
+      "hostname": "nhan-thuong-shopee-vip.invalid",
+      "category": "scam_demo",
+      "note": "[Mẫu mô phỏng STEM an toàn] Kịch bản lừa đảo trúng thưởng giả mạo sàn thương mại điện tử."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# ==============================================================================
+# Render.com Blueprint — Lá Chắn Số v1.0 (Gói Free 0đ · Không cần thẻ ngân hàng)
+# - Tự động xây dựng từ `Dockerfile.render` (Python 3.12-slim siêu nhẹ < 280 MB RAM)
+# - Chạy 24/7 (tắt máy tính cá nhân vẫn vào được), có HTTPS cố định `.onrender.com`
+# - Bật trọn vẹn: Tầng 1 (151k+ URL), Tầng 2 (105 Thương hiệu + XGBoost SHAP),
+#   Tầng 4 (AI Mã nguồn + Gemini Free), Tầng 5 (XAI, QR, 12 Kịch bản Scam,
+#   Phòng tập Flashcard, Cộng đồng, Khảo sát 10 câu SUS, Open API & Widget 1 dòng)
+# ==============================================================================
+services:
+  - type: web
+    name: la-chan-so
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: AI_TIER
+        value: free
+      - key: SANDBOX_ENABLED
+        value: "false"
+      - key: AUTO_SYNC_ON_STARTUP
+        value: "true"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false

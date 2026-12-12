@@ -1,0 +1,24 @@
+# Loại trừ tuyệt đối bí mật, môi trường cục bộ & tệp nặng khỏi Docker build context
+.git/
+.venv/
+api/.venv/
+api/.env
+api/.env.*
+.env
+.env.*
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+api/data/*.db
+api/data/*.db-*
+api/data/previews/
+infra/bin/
+infra/hf_staging/
+infra/render_bundle/
+infra/*.zip
+ml/data/
+docs/
+extension/
+*.log
+Thumbs.db
+.DS_Store

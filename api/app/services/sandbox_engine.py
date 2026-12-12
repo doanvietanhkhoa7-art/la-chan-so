@@ -1,0 +1,556 @@
+"""
+Hộp cát Trình duyệt Playwright Cách ly — Tầng 3 & Tầng 4 (Cấp 3–4):
+- Chạy trình duyệt Chromium ẩn danh trong context cô lập dùng một lần, giải phóng 100% RAM trong khối `finally`
+- Chống tấn công SSRF đa lớp trên TỪNG sub-request bên trong trang web (`context.route`)
+- Chủ động tương tác an toàn vượt Cloaking (cuộn trang, chờ JS hẹn giờ, so sánh biến đổi DOM trước/sau)
+- Thu thập đầy đủ: HTML DOM sau render, tất cả mã nguồn JS (inline + external), nhật ký gói tin mạng (HAR-lite),
+  sự kiện ép tải tệp tin, và ảnh chụp màn hình an toàn Desktop (1280x720) + Mobile (390x844) nén WebP
+- Hỗ trợ chế độ Phòng Lab Mô phỏng An toàn (`virtual_html`) chạy thực thi JS thật trong Chromium mà không mở kết nối ra ngoài
+"""
+
+from __future__ import annotations
+
+import asyncio
+import io
+import socket
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+import tldextract
+from PIL import Image
+
+try:
+    from playwright.sync_api import Browser, Playwright, Route, sync_playwright
+except ImportError:  # Chế độ máy chủ nhẹ (Render Free 512MB) không cài Playwright
+    Browser = Any  # type: ignore[assignment,misc]
+    Playwright = Any  # type: ignore[assignment,misc]
+    Route = Any  # type: ignore[assignment,misc]
+    sync_playwright = None  # type: ignore[assignment]
+
+from app.core.config import settings
+from app.core.security import (
+    BLOCKED_HOSTNAME_SUFFIXES,
+    BLOCKED_HOSTNAMES,
+    defang_url,
+    is_public_ip,
+)
+from app.services.code_auditor import DISCORD_WEBHOOK_RE, TELEGRAM_EXFIL_RE
+
+_TLD_EXTRACTOR = tldextract.TLDExtract(suffix_list_urls=())
+_SANDBOX_SEMAPHORE = asyncio.Semaphore(2)
+
+SANDBOX_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
+
+CHROMIUM_HARDENED_ARGS = [
+    "--disable-gpu",
+    "--disable-dev-shm-usage",
+    "--disable-extensions",
+    "--disable-background-networking",
+    "--disable-sync",
+    "--mute-audio",
+    "--no-first-run",
+    "--disable-default-apps",
+    "--disable-features=TranslateUI",
+]
+
+
+@dataclass
+class SandboxCapture:
+    executed: bool = False
+    duration_ms: int = 0
+    browser_engine: str = "chromium"
+    final_rendered_url: str = ""
+    page_title: str = ""
+    http_status: int | None = None
+    response_headers: dict[str, str] = field(default_factory=dict)
+    desktop_preview_path: str | None = None
+    mobile_preview_path: str | None = None
+    html_dom: str = ""
+    scripts: list[dict[str, str]] = field(default_factory=list)
+    network_requests: list[dict[str, Any]] = field(default_factory=list)
+    blocked_downloads: list[dict[str, str]] = field(default_factory=list)
+    ssrf_subrequests_blocked: int = 0
+    cloaking_detected: bool = False
+    cloaking_summary: str | None = None
+    dom_mutation_delta: dict[str, int] = field(default_factory=dict)
+    error: str | None = None
+
+
+def _reg_domain(url: str) -> str:
+    host = (urlsplit(url).hostname or "").lower()
+    if not host:
+        return ""
+    ext = _TLD_EXTRACTOR(host)
+    if ext.domain and ext.suffix:
+        return f"{ext.domain}.{ext.suffix}"
+    return host
+
+
+def _is_safe_public_host_cached(host: str, cache: dict[str, bool]) -> bool:
+    h = host.lower().strip().rstrip(".")
+    if not h:
+        return False
+    if h in cache:
+        return cache[h]
+
+    if h in BLOCKED_HOSTNAMES or any(h.endswith(s) for s in BLOCKED_HOSTNAME_SUFFIXES):
+        cache[h] = False
+        return False
+
+    # Kiểm tra IP trực tiếp
+    if is_public_ip(h):
+        cache[h] = True
+        return True
+    try:
+        import ipaddress
+
+        ipaddress.ip_address(h.strip("[]"))
+        # Là IP nhưng không public => chặn SSRF
+        cache[h] = False
+        return False
+    except ValueError:
+        pass
+
+    try:
+        infos = socket.getaddrinfo(h, None, proto=socket.IPPROTO_TCP)
+        if not infos:
+            cache[h] = False
+            return False
+        for item in infos:
+            if not is_public_ip(item[4][0]):
+                cache[h] = False
+                return False
+        cache[h] = True
+        return True
+    except OSError:
+        cache[h] = False
+        return False
+
+
+def _save_webp_screenshot(png_bytes: bytes, dest: Path, quality: int = 75) -> str | None:
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with Image.open(io.BytesIO(png_bytes)) as img:
+            rgb = img.convert("RGB")
+            rgb.save(dest, format="WEBP", quality=quality, method=1)
+        return str(dest)
+    except Exception:
+        return None
+
+
+def cleanup_old_previews(max_files: int = 120) -> None:
+    """Tự động dọn ảnh preview cũ nhất để không bao giờ đầy ổ đĩa VPS."""
+    preview_dir = settings.previews_dir
+    if not preview_dir.exists():
+        return
+    files = sorted(
+        preview_dir.glob("*.webp"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for stale in files[max_files:]:
+        try:
+            stale.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def _launch_hardened_browser(p: Playwright) -> tuple[Browser, str]:
+    """Tự động khởi chạy trình duyệt Chromium sẵn có (Chrome -> Edge -> Playwright bundled Chromium)."""
+    attempts: list[tuple[str, dict[str, Any]]] = [
+        ("chrome", {"channel": "chrome", "headless": True, "args": CHROMIUM_HARDENED_ARGS}),
+        ("msedge", {"channel": "msedge", "headless": True, "args": CHROMIUM_HARDENED_ARGS}),
+        ("chromium", {"headless": True, "args": CHROMIUM_HARDENED_ARGS + ["--no-sandbox"]}),
+    ]
+    last_err: Exception | None = None
+    for engine_name, kwargs in attempts:
+        try:
+            browser = p.chromium.launch(**kwargs)
+            return browser, engine_name
+        except Exception as exc:
+            last_err = exc
+            continue
+    raise RuntimeError(f"Không thể khởi chạy trình duyệt Hộp cát Playwright: {last_err}")
+
+
+def _run_sandbox_sync(
+    *,
+    scan_id: str,
+    target_url: str,
+    target_registered_domain: str,
+    virtual_html: str | None = None,
+    probe_wait_ms: int = 1400,
+) -> SandboxCapture:
+    started = time.perf_counter()
+    capture = SandboxCapture(final_rendered_url=target_url)
+    if sync_playwright is None:
+        capture.browser_engine = "disabled_low_ram"
+        capture.error = (
+            "Hộp cát Playwright đang tắt để tối ưu RAM máy chủ đám mây (gói 512MB) — "
+            "hệ thống vẫn bảo vệ đầy đủ bằng Tầng 1, Học máy Zero-Day Tầng 2, AI Mã nguồn & XAI."
+        )
+        return capture
+    dns_cache: dict[str, bool] = {}
+
+    browser: Browser | None = None
+    context = None
+    page = None
+
+    try:
+        with sync_playwright() as p:
+            browser, engine_name = _launch_hardened_browser(p)
+            capture.browser_engine = engine_name
+
+            context = browser.new_context(
+                viewport={"width": 1280, "height": 720},
+                user_agent=SANDBOX_USER_AGENT,
+                locale="vi-VN",
+                timezone_id="Asia/Ho_Chi_Minh",
+                accept_downloads=False,
+                ignore_https_errors=False,
+                java_script_enabled=True,
+            )
+            page = context.new_page()
+            page.set_default_timeout(settings.sandbox_timeout_ms)
+            page.set_default_navigation_timeout(settings.sandbox_timeout_ms)
+
+            # Nhật ký mạng (giới hạn 45 yêu cầu nổi bật) & danh sách URL JS ngoài để kiểm toán an toàn
+            net_logs: list[dict[str, Any]] = []
+            external_script_urls: list[str] = []
+            seen_req_urls: set[str] = set()
+            cross_origin_subreqs = 0
+            external_hosts_seen: set[str] = set()
+
+            def _record_request(method: str, url: str, rtype: str, status: int | None = None, blocked: bool = False) -> None:
+                if len(net_logs) >= 45:
+                    return
+                if not url.startswith(("http://", "https://")):
+                    return
+                key = f"{method}:{url}"
+                if key in seen_req_urls and status is None:
+                    return
+                seen_req_urls.add(key)
+
+                req_dom = _reg_domain(url)
+                cross_origin = bool(req_dom and target_registered_domain and req_dom != target_registered_domain)
+                is_exfil = bool(TELEGRAM_EXFIL_RE.search(url) or DISCORD_WEBHOOK_RE.search(url))
+                net_logs.append(
+                    {
+                        "method": method,
+                        "raw_url": url[:320],
+                        "defanged_url": defang_url(url[:220]),
+                        "domain": req_dom,
+                        "resource_type": rtype,
+                        "status": status,
+                        "is_cross_origin": cross_origin,
+                        "is_suspicious": is_exfil or blocked,
+                        "blocked": blocked,
+                    }
+                )
+
+            def handle_route(route: Route) -> None:
+                req = route.request
+                req_url = req.url
+                rtype = req.resource_type
+
+                # Chế độ Phòng Lab Mô phỏng An toàn (không bao giờ gửi gói tin ra ngoài Internet!)
+                if virtual_html is not None:
+                    if req_url.rstrip("/") == target_url.rstrip("/"):
+                        _record_request(req.method, req_url, rtype, status=200)
+                        route.fulfill(
+                            status=200,
+                            content_type="text/html; charset=utf-8",
+                            body=virtual_html,
+                        )
+                        return
+                    if req_url.startswith(("data:", "blob:", "about:")):
+                        route.continue_()
+                        return
+                    # Mọi request gọi ra ngoài từ trang Lab (vd: Telegram Bot / Discord Webhook / APK) đều được ghi nhận và CHẶN TẠI CHỖ!
+                    _record_request(req.method, req_url, rtype, status=None, blocked=True)
+                    if any(ext in req_url.lower() for ext in (".apk", ".exe", ".msi")):
+                        capture.blocked_downloads.append(
+                            {"filename": req_url.split("/")[-1], "url": req_url}
+                        )
+                    route.abort("blockedbyclient")
+                    return
+
+                # Chế độ Quét Website Thật — Kiểm tra chống SSRF trên TỪNG sub-request!
+                if req_url.startswith(("data:", "blob:", "about:")):
+                    route.continue_()
+                    return
+
+                if not req_url.startswith(("http://", "https://")):
+                    capture.ssrf_subrequests_blocked += 1
+                    route.abort("blockedbyclient")
+                    return
+
+                parts = urlsplit(req_url)
+                host = (parts.hostname or "").lower()
+                # Chặn stream video/âm thanh/websocket/font nặng để giữ thời gian quét 4–10s
+                if rtype in ("media", "websocket", "eventsource", "font"):
+                    route.abort("blockedbyclient")
+                    return
+
+                # Chặn tự động tải tệp thực thi nguy hiểm
+                lower_path = (parts.path or "").lower()
+                if any(lower_path.endswith(ext) for ext in (".apk", ".exe", ".msi", ".scr", ".bat", ".iso")):
+                    capture.blocked_downloads.append(
+                        {"filename": lower_path.split("/")[-1], "url": req_url}
+                    )
+                    _record_request(req.method, req_url, rtype, status=None, blocked=True)
+                    route.abort("blockedbyclient")
+                    return
+
+                # Luôn bắt sớm gói tin nghi vấn gửi Telegram/Discord trước mọi tối ưu tốc độ
+                is_exfil_target = bool(TELEGRAM_EXFIL_RE.search(req_url) or DISCORD_WEBHOOK_RE.search(req_url))
+
+                # Giới hạn yêu cầu quảng cáo/tracking chéo miền trên các trang báo cực nặng TRƯỚC khi tra cứu DNS tốn thời gian
+                nonlocal cross_origin_subreqs
+                req_dom = _reg_domain(req_url)
+                is_cross = bool(req_dom and target_registered_domain and req_dom != target_registered_domain)
+                if is_cross and not is_exfil_target:
+                    cross_origin_subreqs += 1
+                    external_hosts_seen.add(host)
+                    elapsed_s = time.perf_counter() - started
+                    if (
+                        (cross_origin_subreqs > 18 or len(external_hosts_seen) > 10 or elapsed_s > 6.5)
+                        and rtype in ("image", "script", "fetch", "xhr", "other", "stylesheet")
+                    ):
+                        _record_request(req.method, req_url, rtype, status=None, blocked=False)
+                        route.abort("blockedbyclient")
+                        return
+
+                if not _is_safe_public_host_cached(host, dns_cache):
+                    capture.ssrf_subrequests_blocked += 1
+                    _record_request(req.method, req_url, rtype, status=None, blocked=True)
+                    route.abort("blockedbyclient")
+                    return
+
+                _record_request(req.method, req_url, rtype)
+                route.continue_()
+
+            def handle_response(response) -> None:
+                # KHÔNG gọi response.text() bên trong callback đồng bộ để tránh deadlock Playwright!
+                try:
+                    req = response.request
+                    r_url = response.url
+                    status = response.status
+                    for entry in reversed(net_logs):
+                        if entry["raw_url"] == r_url[:320] and entry["status"] is None:
+                            entry["status"] = status
+                            break
+
+                    cd = (response.headers.get("content-disposition") or "").lower()
+                    if "attachment" in cd and any(
+                        ext in cd for ext in (".apk", ".exe", ".msi", ".zip", ".scr")
+                    ):
+                        capture.blocked_downloads.append({"filename": cd[:120], "url": r_url})
+
+                    if (
+                        req.resource_type == "script"
+                        and status == 200
+                        and len(external_script_urls) < 4
+                        and r_url.startswith(("http://", "https://"))
+                        and r_url not in external_script_urls
+                    ):
+                        external_script_urls.append(r_url)
+                except Exception:
+                    pass
+
+            def handle_download(download) -> None:
+                try:
+                    capture.blocked_downloads.append(
+                        {
+                            "filename": download.suggested_filename or "unknown_file",
+                            "url": download.url,
+                        }
+                    )
+                    download.cancel()
+                except Exception:
+                    pass
+
+            context.route("**/*", handle_route)
+            page.on("response", handle_response)
+            page.on("download", handle_download)
+
+            # 1. Truy cập trang mục tiêu
+            resp = page.goto(
+                target_url,
+                wait_until="domcontentloaded",
+                timeout=settings.sandbox_timeout_ms,
+            )
+            if resp is not None:
+                capture.http_status = resp.status
+                try:
+                    capture.response_headers = {
+                        str(k).lower(): str(v) for k, v in (resp.headers or {}).items()
+                    }
+                except Exception:
+                    capture.response_headers = {}
+
+            # 2. Chụp trạng thái DOM ban đầu (trước khi tương tác vượt Cloaking)
+            def _snapshot_metrics() -> dict[str, Any]:
+                return page.evaluate(
+                    """() => ({
+                        textLen: (document.body && document.body.innerText ? document.body.innerText.trim().length : 0),
+                        formCount: document.querySelectorAll('form').length,
+                        pwInputs: document.querySelectorAll('input[type="password"], input[name*="otp" i], input[id*="otp" i], input[placeholder*="otp" i]').length,
+                        iframeCount: document.querySelectorAll('iframe').length,
+                        url: window.location.href
+                    })"""
+                )
+
+            initial_snap = _snapshot_metrics()
+
+            # 3. Kịch bản Tương tác Tự nhiên An toàn (Active Behavioral Probing — vượt Cloaking trễ)
+            try:
+                page.evaluate("() => window.scrollTo(0, 500)")
+                page.wait_for_timeout(max(400, probe_wait_ms // 2))
+                page.evaluate("() => window.scrollTo(0, 0)")
+                page.wait_for_timeout(max(400, probe_wait_ms // 2))
+            except Exception:
+                pass
+
+            post_snap = _snapshot_metrics()
+            capture.final_rendered_url = str(post_snap.get("url") or page.url or target_url)
+            capture.page_title = (page.title() or "").strip()[:180]
+
+            pw_delta = int(post_snap["pwInputs"]) - int(initial_snap["pwInputs"])
+            form_delta = int(post_snap["formCount"]) - int(initial_snap["formCount"])
+            text_delta = int(post_snap["textLen"]) - int(initial_snap["textLen"])
+            capture.dom_mutation_delta = {
+                "password_or_otp_inputs_added": pw_delta,
+                "forms_added": form_delta,
+                "text_chars_added": text_delta,
+            }
+
+            if pw_delta > 0:
+                capture.cloaking_detected = True
+                capture.cloaking_summary = (
+                    f"Phát hiện tiêm động {pw_delta} ô nhập Mật khẩu/OTP sau {probe_wait_ms}ms "
+                    "(kỹ thuật JS Cloaking nhằm che mắt bộ quét tĩnh)."
+                )
+            elif (
+                str(post_snap.get("url") or "").rstrip("/")
+                != str(initial_snap.get("url") or "").rstrip("/")
+                and _reg_domain(str(post_snap.get("url") or ""))
+                != _reg_domain(str(initial_snap.get("url") or ""))
+            ):
+                capture.cloaking_detected = True
+                capture.cloaking_summary = (
+                    f"Trang tự động chuyển hướng trễ bằng JavaScript sang tên miền khác "
+                    f"('{_reg_domain(str(post_snap.get('url') or ''))}')."
+                )
+
+            # 4. Thu thập toàn bộ HTML DOM sau render & toàn bộ inline <script> (ưu tiên hoàn thành trước ảnh)
+            try:
+                capture.html_dom = (page.content() or "")[:400_000]
+            except Exception:
+                capture.html_dom = ""
+
+            try:
+                inline_scripts: list[str] = page.evaluate(
+                    """() => Array.from(document.querySelectorAll('script:not([src])'))
+                        .map(s => (s.textContent || '').trim())
+                        .filter(Boolean)
+                        .slice(0, 20)
+                        .map(s => s.slice(0, 40000))"""
+                )
+            except Exception:
+                inline_scripts = []
+
+            scripts_collected: list[dict[str, str]] = [
+                {"source": f"inline_script #{idx}", "content": code}
+                for idx, code in enumerate(inline_scripts, start=1)
+            ]
+            # Ghi nhận thêm tham chiếu URL JS ngoài (tải bất đồng bộ ngoài vòng Playwright nếu cần)
+            if external_script_urls and virtual_html is None:
+                import httpx as _httpx
+
+                with _httpx.Client(timeout=2.0, follow_redirects=False) as js_client:
+                    for js_url in external_script_urls[:3]:
+                        try:
+                            js_host = (urlsplit(js_url).hostname or "").lower()
+                            if not _is_safe_public_host_cached(js_host, dns_cache):
+                                capture.ssrf_subrequests_blocked += 1
+                                continue
+                            jr = js_client.get(js_url)
+                            if jr.status_code == 200 and len(jr.text) <= 80_000:
+                                scripts_collected.append(
+                                    {
+                                        "source": f"external_js: {defang_url(js_url[:140])}",
+                                        "content": jr.text[:60_000],
+                                    }
+                                )
+                        except Exception:
+                            continue
+            capture.scripts = scripts_collected
+            capture.network_requests = net_logs
+            capture.executed = True
+
+            # 5. Chụp ảnh giao diện Desktop (1280x720) nén WebP an toàn (tắt animation tránh treo font/ads)
+            try:
+                desktop_png = page.screenshot(
+                    type="png", full_page=False, animations="disabled", timeout=5500
+                )
+                desktop_dest = settings.previews_dir / f"{scan_id}_desktop.webp"
+                if _save_webp_screenshot(desktop_png, desktop_dest):
+                    capture.desktop_preview_path = f"/api/previews/{scan_id}/desktop"
+            except Exception:
+                pass
+
+            # 6. Chuyển Viewport sang Mobile VN (390x844) & chụp ảnh Mobile nén WebP
+            try:
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.wait_for_timeout(200)
+                mobile_png = page.screenshot(
+                    type="png", full_page=False, animations="disabled", timeout=5000
+                )
+                mobile_dest = settings.previews_dir / f"{scan_id}_mobile.webp"
+                if _save_webp_screenshot(mobile_png, mobile_dest):
+                    capture.mobile_preview_path = f"/api/previews/{scan_id}/mobile"
+            except Exception:
+                pass
+
+            cleanup_old_previews()
+    except Exception as exc:
+        capture.error = f"Hộp cát không thể hoàn tất tải trang ({type(exc).__name__}: {str(exc)[:180]})."
+    finally:
+        # Đảm bảo giải phóng 100% tài nguyên trình duyệt & RAM sau mỗi phiên quét
+        for obj in (page, context, browser):
+            if obj is not None:
+                try:
+                    obj.close()
+                except Exception:
+                    pass
+        capture.duration_ms = int((time.perf_counter() - started) * 1000)
+
+    return capture
+
+
+async def execute_sandbox_probe(
+    *,
+    scan_id: str,
+    target_url: str,
+    target_registered_domain: str,
+    virtual_html: str | None = None,
+    probe_wait_ms: int = 1400,
+) -> SandboxCapture:
+    """Thực thi Hộp cát Playwright bất đồng bộ với Semaphore giới hạn đồng thời."""
+    async with _SANDBOX_SEMAPHORE:
+        return await asyncio.to_thread(
+            _run_sandbox_sync,
+            scan_id=scan_id,
+            target_url=target_url,
+            target_registered_domain=target_registered_domain,
+            virtual_html=virtual_html,
+            probe_wait_ms=probe_wait_ms,
+        )
