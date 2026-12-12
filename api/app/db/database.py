@@ -129,6 +129,37 @@ def init_db(db_path: Path | None = None) -> None:
                 requests_count INTEGER NOT NULL DEFAULT 0,
                 is_active INTEGER NOT NULL DEFAULT 1
             );
+
+            CREATE TABLE IF NOT EXISTS ct_alerts (
+                alert_id TEXT PRIMARY KEY,
+                detected_at TEXT NOT NULL,
+                cert_issued_at TEXT NOT NULL,
+                detection_delay_seconds REAL NOT NULL,
+                hostname TEXT UNIQUE NOT NULL,
+                defanged_hostname TEXT NOT NULL,
+                registered_domain TEXT NOT NULL,
+                issuer TEXT NOT NULL,
+                source TEXT NOT NULL,
+                matched_brand_id TEXT,
+                matched_brand_name TEXT,
+                technique TEXT,
+                technique_label_vi TEXT,
+                risk_score INTEGER NOT NULL,
+                ml_probability REAL,
+                verdict TEXT NOT NULL,
+                official_domains_json TEXT NOT NULL DEFAULT '[]',
+                cert_fingerprint TEXT DEFAULT '',
+                note_vi TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_ct_alerts_detected
+                ON ct_alerts (detected_at DESC);
+
+            CREATE INDEX IF NOT EXISTS idx_ct_alerts_host_lower
+                ON ct_alerts (LOWER(hostname));
+
+            CREATE INDEX IF NOT EXISTS idx_ct_alerts_reg_lower
+                ON ct_alerts (LOWER(registered_domain));
             """
         )
 
@@ -297,3 +328,167 @@ def get_feed_summary(db_path: Path | None = None) -> tuple[int, list[dict[str, A
             "SELECT source, entry_count, last_synced_at, status, detail FROM feed_meta ORDER BY source"
         ).fetchall()
         return total, [dict(r) for r in rows]
+
+
+def upsert_ct_alert(
+    alert: dict[str, Any], *, max_keep: int = 500, db_path: Path | None = None
+) -> None:
+    """Lưu hoặc cập nhật 1 cảnh báo sớm từ Certificate Transparency Logs (Cấp 11) và giới hạn dung lượng bảng."""
+    with _connect(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO ct_alerts (
+                alert_id, detected_at, cert_issued_at, detection_delay_seconds,
+                hostname, defanged_hostname, registered_domain, issuer, source,
+                matched_brand_id, matched_brand_name, technique, technique_label_vi,
+                risk_score, ml_probability, verdict, official_domains_json,
+                cert_fingerprint, note_vi
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(hostname) DO UPDATE SET
+                detected_at = excluded.detected_at,
+                cert_issued_at = excluded.cert_issued_at,
+                detection_delay_seconds = MIN(ct_alerts.detection_delay_seconds, excluded.detection_delay_seconds),
+                issuer = excluded.issuer,
+                source = excluded.source,
+                matched_brand_id = excluded.matched_brand_id,
+                matched_brand_name = excluded.matched_brand_name,
+                technique = excluded.technique,
+                technique_label_vi = excluded.technique_label_vi,
+                risk_score = MAX(ct_alerts.risk_score, excluded.risk_score),
+                ml_probability = excluded.ml_probability,
+                verdict = excluded.verdict,
+                official_domains_json = excluded.official_domains_json,
+                cert_fingerprint = excluded.cert_fingerprint,
+                note_vi = excluded.note_vi
+            """,
+            (
+                alert["alert_id"],
+                alert["detected_at"],
+                alert["cert_issued_at"],
+                float(alert["detection_delay_seconds"]),
+                alert["hostname"].lower(),
+                alert["defanged_hostname"],
+                alert["registered_domain"].lower(),
+                alert["issuer"],
+                alert["source"],
+                alert.get("matched_brand_id"),
+                alert.get("matched_brand_name"),
+                alert.get("technique"),
+                alert.get("technique_label_vi"),
+                int(alert["risk_score"]),
+                alert.get("ml_probability"),
+                alert["verdict"],
+                json.dumps(alert.get("official_domains") or [], ensure_ascii=False),
+                alert.get("cert_fingerprint") or "",
+                alert["note_vi"],
+            ),
+        )
+        # Giữ tối đa `max_keep` bản ghi mới nhất để bảo vệ RAM/đĩa trên Cloud Free
+        conn.execute(
+            """
+            DELETE FROM ct_alerts
+            WHERE alert_id NOT IN (
+                SELECT alert_id FROM ct_alerts ORDER BY detected_at DESC LIMIT ?
+            )
+            """,
+            (max(50, int(max_keep)),),
+        )
+
+
+def list_ct_alerts(
+    *,
+    limit: int = 30,
+    brand_id: str | None = None,
+    source: str | None = None,
+    db_path: Path | None = None,
+) -> list[dict[str, Any]]:
+    clauses: list[str] = []
+    params: list[Any] = []
+    if brand_id:
+        clauses.append("matched_brand_id = ?")
+        params.append(brand_id.strip().lower())
+    if source:
+        clauses.append("source = ?")
+        params.append(source.strip().lower())
+    where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    params.append(max(1, min(100, int(limit))))
+
+    with _connect(db_path) as conn:
+        rows = conn.execute(
+            f"""
+            SELECT alert_id, detected_at, cert_issued_at, detection_delay_seconds,
+                   hostname, defanged_hostname, registered_domain, issuer, source,
+                   matched_brand_id, matched_brand_name, technique, technique_label_vi,
+                   risk_score, ml_probability, verdict, official_domains_json,
+                   cert_fingerprint, note_vi
+            FROM ct_alerts
+            {where_sql}
+            ORDER BY detected_at DESC
+            LIMIT ?
+            """,
+            params,
+        ).fetchall()
+
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        item = dict(r)
+        try:
+            item["official_domains"] = json.loads(item.pop("official_domains_json", "[]"))
+        except json.JSONDecodeError:
+            item["official_domains"] = []
+        item["within_60s_kpi"] = float(item["detection_delay_seconds"]) <= 60.0
+        out.append(item)
+    return out
+
+
+def query_ct_alert_match(
+    hostnames: list[str], db_path: Path | None = None
+) -> dict[str, Any] | None:
+    """Tra cứu siêu tốc `< 1ms` xem tên miền có nằm trong Hàng đợi Cảnh báo sớm CT Logs (Cấp 11) không."""
+    clean = list({h.strip().lower() for h in hostnames if h and h.strip()})
+    if not clean:
+        return None
+    placeholders = ",".join("?" for _ in clean)
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            f"""
+            SELECT alert_id, detected_at, cert_issued_at, detection_delay_seconds,
+                   hostname, defanged_hostname, registered_domain, issuer, source,
+                   matched_brand_name, technique_label_vi, risk_score, note_vi
+            FROM ct_alerts
+            WHERE LOWER(hostname) IN ({placeholders})
+               OR LOWER(registered_domain) IN ({placeholders})
+            ORDER BY risk_score DESC, detected_at DESC
+            LIMIT 1
+            """,
+            clean + clean,
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def get_ct_alerts_summary(db_path: Path | None = None) -> dict[str, Any]:
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT COUNT(*) AS total,
+                   AVG(detection_delay_seconds) AS avg_delay,
+                   SUM(CASE WHEN detection_delay_seconds <= 60.0 THEN 1 ELSE 0 END) AS within_60s
+            FROM ct_alerts
+            """
+        ).fetchone()
+        brands_rows = conn.execute(
+            """
+            SELECT matched_brand_name AS brand, COUNT(*) AS cnt
+            FROM ct_alerts
+            WHERE matched_brand_name IS NOT NULL AND matched_brand_name != ''
+            GROUP BY matched_brand_name
+            ORDER BY cnt DESC
+            LIMIT 6
+            """
+        ).fetchall()
+    return {
+        "stored_alerts_total": int(row["total"] or 0) if row else 0,
+        "within_60s_count": int(row["within_60s"] or 0) if row else 0,
+        "avg_detection_delay_seconds": round(float(row["avg_delay"]), 2) if (row and row["avg_delay"] is not None) else 0.0,
+        "top_targeted_brands": [{"brand": r["brand"], "count": int(r["cnt"])} for r in brands_rows],
+    }

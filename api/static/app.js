@@ -403,6 +403,7 @@
       document.querySelectorAll(`.sub-tab[data-group="${group}"]`).forEach((b) => b.classList.toggle("active", b === btn));
       document.querySelectorAll(`.sub-panel[data-group="${group}"]`).forEach((p) => p.classList.toggle("active", p.id === `sub-${targetId}`));
       if (targetId === "hub-comm") loadCommunityRadar();
+      if (targetId === "hub-ct") loadCtRadar();
       if (targetId === "judge-survey") loadSurveyStatsOnly();
       if (targetId === "judge-openapi") loadOfflineDemoPack();
     });
@@ -1399,6 +1400,164 @@
     commForm.dispatchEvent(new Event("submit"));
   });
   document.getElementById("refreshRadarBtn").addEventListener("click", loadCommunityRadar);
+
+  // ==================== TAB 3C: RADAR GIÁM SÁT CT LOGS THỜI GIAN THỰC (CẤP 11) ====================
+  const ctWorkerBadge = document.getElementById("ctWorkerBadge");
+  const ctStatsPills = document.getElementById("ctStatsPills");
+  const ctActionFeedback = document.getElementById("ctActionFeedback");
+  const ctAlertsBody = document.getElementById("ctAlertsBody");
+  const ctDemoBurstBtn = document.getElementById("ctDemoBurstBtn");
+  const ctPollCrtshBtn = document.getElementById("ctPollCrtshBtn");
+  const ctToggleWorkerBtn = document.getElementById("ctToggleWorkerBtn");
+  const ctRefreshBtn = document.getElementById("ctRefreshBtn");
+  let ctWorkerRunning = false;
+
+  function renderCtWorkerState(w) {
+    ctWorkerRunning = Boolean(w && w.worker_running);
+    const st = (w && w.worker_state) || "stopped";
+    if (st === "streaming") {
+      ctWorkerBadge.className = "badge badge-safe";
+      ctWorkerBadge.textContent = "🟢 CertStream: Đang lắng nghe trực tuyến";
+    } else if (st === "connecting" || st === "reconnecting") {
+      ctWorkerBadge.className = "badge badge-suspicious";
+      ctWorkerBadge.textContent = `🟡 CertStream: ${st === "connecting" ? "Đang kết nối..." : "Đang kết nối lại..."}`;
+    } else {
+      ctWorkerBadge.className = "badge badge-muted";
+      ctWorkerBadge.textContent = "CertStream: Đang tắt";
+    }
+    if (ctToggleWorkerBtn) {
+      ctToggleWorkerBtn.textContent = ctWorkerRunning
+        ? "⏹️ Tắt Luồng CertStream"
+        : "🔴 Bật Luồng CertStream Trực tuyến";
+    }
+  }
+
+  async function loadCtRadar() {
+    const [stRes, alRes] = await Promise.all([
+      safeFetchJson("/api/ct/status"),
+      safeFetchJson("/api/ct/alerts?limit=25"),
+    ]);
+
+    if (stRes.ok && stRes.data) {
+      const d = stRes.data;
+      renderCtWorkerState(d.worker);
+      const rt = d.runtime || {};
+      const db = d.database || {};
+      ctStatsPills.innerHTML = "";
+      ctStatsPills.appendChild(createEl("span", "badge badge-muted", `Chứng chỉ đã lọc: ${rt.certs_inspected_total || 0}`));
+      ctStatsPills.appendChild(createEl("span", "badge badge-dangerous", `Cảnh báo sớm lưu kho: ${db.stored_alerts_total || 0}`));
+      ctStatsPills.appendChild(createEl("span", "badge badge-safe", `Bỏ qua chính chủ: ${rt.official_skipped_total || 0} (0% FP)`));
+      ctStatsPills.appendChild(createEl("span", "badge badge-official", `Đạt KPI < 60s: ${db.within_60s_count || 0}`));
+      ctStatsPills.appendChild(createEl("span", "badge badge-muted", `Lọc TB: ${rt.avg_filter_ms || 0} ms`));
+    }
+
+    if (alRes.ok && Array.isArray(alRes.data)) {
+      const rows = alRes.data;
+      ctAlertsBody.innerHTML = "";
+      if (!rows.length) {
+        const tr = createEl("tr");
+        const td = createEl("td", "table-empty", "Chưa có cảnh báo sớm nào — bấm Mô phỏng Phát hiện < 60s hoặc Quét CT Logs Thật (crt.sh) phía trên!");
+        td.colSpan = 7;
+        tr.appendChild(td);
+        ctAlertsBody.appendChild(tr);
+        return;
+      }
+      rows.forEach((a) => {
+        const tr = createEl("tr");
+        tr.style.cursor = "default";
+        tr.appendChild(createEl("td", "", formatLocalTime(a.detected_at)));
+        tr.appendChild(createEl("td", "mono", a.defanged_hostname));
+        tr.appendChild(createEl("td", "", a.matched_brand_name ? `${a.matched_brand_name} (${a.technique_label_vi || ""})` : (a.technique_label_vi || "Zero-Day ML")));
+
+        const delayTd = createEl("td");
+        const delayVal = Number(a.detection_delay_seconds || 0);
+        const delayTxt = delayVal <= 60 ? `${delayVal.toFixed(1)}s (<60s ✓)` : `${Math.round(delayVal)}s`;
+        delayTd.appendChild(createEl("span", `badge ${delayVal <= 60 ? "badge-safe" : "badge-muted"}`, delayTxt));
+        tr.appendChild(delayTd);
+
+        const scoreTd = createEl("td");
+        scoreTd.appendChild(createEl("span", `badge badge-${a.verdict || "dangerous"}`, `${a.risk_score}/100`));
+        tr.appendChild(scoreTd);
+
+        const srcLabel = a.source === "certstream_ws" ? "CertStream" : a.source === "crt_sh" ? "crt.sh" : "Lab CT";
+        tr.appendChild(createEl("td", "", srcLabel));
+
+        const actTd = createEl("td");
+        const scanLinkBtn = createEl("button", "btn btn-secondary", "🔍 Quét");
+        scanLinkBtn.type = "button";
+        scanLinkBtn.addEventListener("click", () => {
+          switchTab("scanner");
+          urlInput.value = `https://${a.hostname}`;
+          runScan(`https://${a.hostname}`);
+        });
+        actTd.appendChild(scanLinkBtn);
+        tr.appendChild(actTd);
+        ctAlertsBody.appendChild(tr);
+      });
+    }
+  }
+
+  if (ctDemoBurstBtn) {
+    ctDemoBurstBtn.addEventListener("click", async () => {
+      ctDemoBurstBtn.disabled = true;
+      ctActionFeedback.className = "panel-result show";
+      ctActionFeedback.textContent = "Đang chạy mô phỏng 9 chứng chỉ SSL mới phát hành qua động cơ lọc 105 thương hiệu VN + XGBoost ML...";
+      const res = await safeFetchJson("/api/ct/demo-burst", { method: "POST" });
+      ctDemoBurstBtn.disabled = false;
+      if (!res.ok) {
+        ctActionFeedback.className = "panel-result show dangerous";
+        ctActionFeedback.textContent = res.error;
+        return;
+      }
+      ctActionFeedback.className = "panel-result show safe";
+      ctActionFeedback.textContent = res.data.message_vi;
+      loadCtRadar();
+    });
+  }
+
+  if (ctPollCrtshBtn) {
+    ctPollCrtshBtn.addEventListener("click", async () => {
+      ctPollCrtshBtn.disabled = true;
+      ctActionFeedback.className = "panel-result show";
+      ctActionFeedback.textContent = "Đang truy vấn CT Logs công khai thật từ crt.sh (Vietcombank, VNeID, MBBank, MoMo)...";
+      const res = await safeFetchJson("/api/ct/poll-crtsh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keywords: ["vietcombank", "vneid", "mbbank", "momo"] }),
+      });
+      ctPollCrtshBtn.disabled = false;
+      if (!res.ok) {
+        ctActionFeedback.className = "panel-result show dangerous";
+        ctActionFeedback.textContent = res.error;
+        return;
+      }
+      ctActionFeedback.className = `panel-result show ${res.data.ok ? "safe" : "suspicious"}`;
+      ctActionFeedback.textContent = res.data.message_vi;
+      loadCtRadar();
+    });
+  }
+
+  if (ctToggleWorkerBtn) {
+    ctToggleWorkerBtn.addEventListener("click", async () => {
+      ctToggleWorkerBtn.disabled = true;
+      const ep = ctWorkerRunning ? "/api/ct/worker/stop" : "/api/ct/worker/start";
+      const res = await safeFetchJson(ep, { method: "POST" });
+      ctToggleWorkerBtn.disabled = false;
+      if (!res.ok) {
+        ctActionFeedback.className = "panel-result show dangerous";
+        ctActionFeedback.textContent = res.error;
+        return;
+      }
+      renderCtWorkerState(res.data);
+      ctActionFeedback.className = "panel-result show safe";
+      ctActionFeedback.textContent = ctWorkerRunning
+        ? "Đã bật worker lắng nghe luồng chứng chỉ SSL toàn cầu CertStream WebSocket! Bấm '↻ Tải lại' sau vài giây để xem thống kê."
+        : "Đã dừng worker lắng nghe CertStream WebSocket.";
+      loadCtRadar();
+    });
+  }
+
+  if (ctRefreshBtn) ctRefreshBtn.addEventListener("click", loadCtRadar);
 
   // ==================== TAB 4: BAN GIÁM KHẢO (KHOA HỌC, 10-ITEM SUS, OPEN API) ====================
   const SUS_QUESTIONS_VI = [

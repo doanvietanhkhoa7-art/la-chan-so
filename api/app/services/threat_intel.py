@@ -20,6 +20,7 @@ import httpx
 from app.core.config import settings
 from app.db.database import (
     get_feed_summary,
+    query_ct_alert_match,
     query_threat_matches,
     replace_feed_entries,
     update_feed_error,
@@ -369,6 +370,27 @@ async def check_threat_intel(
                     detail="Không trùng khớp trong cơ sở dữ liệu cảnh báo.",
                 )
             )
+
+    # Cấp 11: Tra cứu Hàng đợi Cảnh báo sớm Certificate Transparency Logs (CT Logs)
+    ct_match = None if is_whitelisted else query_ct_alert_match(hostnames)
+    ct_source_label = "CT Logs Early-Warning (Cấp 11)"
+    if ct_match:
+        matched_sources.append(ct_source_label)
+        sources_checked.append(
+            ThreatSourceStatus(
+                source=ct_source_label,
+                status="malicious",
+                detail=ct_match["note_vi"],
+            )
+        )
+    else:
+        sources_checked.append(
+            ThreatSourceStatus(
+                source=ct_source_label,
+                status="clean",
+                detail="Chưa ghi nhận trong hàng đợi cảnh báo sớm CT Logs (SSL mới phát hành).",
+            )
+        )
 
     # Kiểm tra thêm các API tùy chọn (nếu người dùng cấu hình key)
     gsb_status = await _check_google_safe_browsing(urls)

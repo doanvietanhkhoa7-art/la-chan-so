@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.core.security import normalize_url
-from app.db.database import _connect, query_threat_matches
+from app.db.database import _connect, query_ct_alert_match, query_threat_matches
 from app.services.brand_detector import get_official_domain_map
 from app.services.feature_extractor import analyze_url_level2
 from app.services.ml_engine import predict_url_ml
@@ -102,6 +102,7 @@ def run_quick_check(raw_url: str, *, api_key: str | None = None) -> dict[str, An
     is_trusted_inst = bool(l2_eval.analysis.feature_vector.get("is_trusted_vn_institutional_tld"))
     ml_res = predict_url_ml(l2_eval.analysis.feature_vector)
     db_matches = query_threat_matches([parsed.normalized_url], [parsed.ascii_host, reg_dom])
+    ct_match = None if (is_official or is_trusted_inst) else query_ct_alert_match([parsed.ascii_host, reg_dom])
 
     score = l2_eval.heuristic_score
     if ml_res.executed:
@@ -112,6 +113,8 @@ def run_quick_check(raw_url: str, *, api_key: str | None = None) -> dict[str, An
     imp = l2_eval.analysis.brand_impersonation
     if imp.detected and imp.confidence >= 0.85:
         score = max(score, 85)
+    if ct_match:
+        score = max(score, max(90, int(ct_match.get("risk_score", 90))))
     if db_matches:
         score = max(score, 94)
     if (is_official or is_trusted_inst) and not db_matches:
@@ -122,6 +125,8 @@ def run_quick_check(raw_url: str, *, api_key: str | None = None) -> dict[str, An
         verdict, label = "dangerous", "Nguy hiểm cao"
         if db_matches:
             reason = f"Trùng khớp trực tiếp danh sách cảnh báo độc hại ({db_matches[0]['source']})."
+        elif ct_match:
+            reason = f"Cảnh báo sớm CT Logs (Cấp 11): {ct_match['note_vi']}"
         elif imp.detected:
             off = ", ".join(imp.official_domains[:2])
             reason = f"Giả mạo {imp.brand_name} ({imp.technique_label_vi}). Trang thật: {off}."
@@ -150,6 +155,7 @@ def run_quick_check(raw_url: str, *, api_key: str | None = None) -> dict[str, An
         "is_official_whitelisted": is_official,
         "official_brand_name": official_brand,
         "threat_intel_match": bool(db_matches),
+        "ct_early_warning_match": bool(ct_match),
         "ml_probability": ml_res.phishing_probability if ml_res.executed else None,
         "ml_model": ml_res.model_name if ml_res.executed else None,
         "top_shap": [s.model_dump() for s in ml_res.top_shap_factors[:3]],

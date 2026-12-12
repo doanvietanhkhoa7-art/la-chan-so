@@ -8,9 +8,14 @@ API_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     app_name: str = "Lá Chắn Số API"
-    app_version: str = "10.0.0-visef-v1"
+    app_version: str = "11.0.0-visef-v1.1"
     app_env: str = "development"
     rate_limit_enabled: bool = True
+
+    # Cấp 11: Giám sát Certificate Transparency Logs (CT Logs / CertStream)
+    ct_auto_start_worker: bool = False
+    ct_certstream_url: str = "wss://certstream.calidog.io/"
+    ct_max_alerts_stored: int = 500
 
     database_path: str = "data/lachanso.db"
     feed_sync_stale_minutes: int = 180

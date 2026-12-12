@@ -407,3 +407,19 @@ class ApiKeyIssueRequest(BaseModel):
 
 class QuickCheckRequest(BaseModel):
     url: str = Field(..., min_length=3, max_length=2048)
+
+
+class CtIngestRequest(BaseModel):
+    domains: list[str] = Field(..., min_length=1, max_length=30, description="Danh sách SAN domain trong chứng chỉ SSL")
+    issuer: str = Field(default="Let's Encrypt", max_length=120)
+    issued_at: str | float | int | None = Field(default=None, description="Mốc thời gian cấp SSL (ISO-8601 hoặc UNIX epoch)")
+    fingerprint: str = Field(default="", max_length=64)
+    source: str = Field(default="ct_ingest", max_length=32)
+
+
+class CtPollRequest(BaseModel):
+    keywords: list[str] = Field(
+        default_factory=lambda: ["vietcombank", "vneid", "mbbank", "momo"],
+        max_length=6,
+        description="Danh sách từ khóa thương hiệu cần quét trên CT Logs công khai crt.sh",
+    )

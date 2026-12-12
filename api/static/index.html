@@ -26,7 +26,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.0</span>
+            <span class="level-pill">v1.1</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -441,6 +441,7 @@
       <div class="sub-tabs" role="tablist" aria-label="Chức năng Luyện tập và Cộng đồng">
         <button type="button" class="sub-tab active" data-subtab="hub-sim" data-group="hub">🎯 Phòng tập Phản xạ</button>
         <button type="button" class="sub-tab" data-subtab="hub-comm" data-group="hub">📡 Cộng đồng &amp; Radar</button>
+        <button type="button" class="sub-tab" data-subtab="hub-ct" data-group="hub">🛰️ Radar CT Logs (Cấp 11)</button>
       </div>
 
       <!-- SUB-TAB 3A: PHÒNG TẬP PHẢN XẠ (FLASHCARD STEPPER 1 CÂU/LẦN) -->
@@ -552,6 +553,53 @@
             <div id="radarStatsPills" class="l2-summary-pills"></div>
             <div id="radarBrandsList" class="kv-list" style="margin-top: 10px;"></div>
             <div id="radarRecentList" class="evidence-list" style="margin-top: 12px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 3C: RADAR GIÁM SÁT CERTIFICATE TRANSPARENCY LOGS THỜI GIAN THỰC (CẤP 11) -->
+      <div id="sub-hub-ct" class="sub-panel" data-group="hub">
+        <div class="card">
+          <div class="card-title">
+            <span>🛰️ Radar Giám sát Chứng chỉ SSL Toàn cầu (CT Logs · Cấp 11)</span>
+            <span class="badge badge-muted" id="ctWorkerBadge">CertStream: Đang tắt</span>
+          </div>
+          <p class="muted-p">
+            Tự động lắng nghe luồng cấp chứng chỉ SSL (<code>CertStream</code> / <code>crt.sh</code>) và đối chiếu <strong>105 thương hiệu VN + XGBoost ML</strong> để phát hiện tên miền giả mạo ngân hàng/VNeID ngay trong <strong>60 giây đầu tiên</strong> (0% báo nhầm chính chủ), đồng thời tự nạp vào lá chắn Tầng 1!
+          </p>
+
+          <div id="ctStatsPills" class="l2-summary-pills"></div>
+
+          <div class="btn-row" style="margin-bottom: 12px;">
+            <button type="button" class="btn btn-primary btn-sm" id="ctDemoBurstBtn">⚡ Mô phỏng Phát hiện &lt; 60s (Demo ViSEF)</button>
+            <button type="button" class="btn btn-secondary" id="ctPollCrtshBtn">🌐 Quét CT Logs Thật (crt.sh)</button>
+            <button type="button" class="btn btn-secondary" id="ctToggleWorkerBtn">🔴 Bật Luồng CertStream Trực tuyến</button>
+            <button type="button" class="btn btn-secondary" id="ctRefreshBtn">↻ Tải lại</button>
+          </div>
+
+          <div id="ctActionFeedback" class="panel-result" aria-live="polite"></div>
+
+          <div class="table-scroll" style="margin-top: 14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Phát hiện</th>
+                  <th>Tên miền mới cấp SSL (Defanged)</th>
+                  <th>Thương hiệu bị nhái</th>
+                  <th>Độ trễ SSL</th>
+                  <th>Điểm</th>
+                  <th>Nguồn</th>
+                  <th>Kiểm tra</th>
+                </tr>
+              </thead>
+              <tbody id="ctAlertsBody">
+                <tr>
+                  <td colspan="7" class="table-empty">
+                    Chưa có cảnh báo sớm nào trong phiên này — bấm <strong>Mô phỏng Phát hiện &lt; 60s</strong> hoặc <strong>Quét CT Logs Thật (crt.sh)</strong> ở phía trên!
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -787,7 +835,7 @@
   </div>
 
   <footer class="footer container">
-    <div>Dự án STEM ViSEF THPT 2027 · <strong>Lá Chắn Số v1.0</strong> (Cấp 10/100 · Động cơ 5 Tầng AI) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.</div>
+    <div>Dự án STEM ViSEF THPT 2027 · <strong>Lá Chắn Số v1.1</strong> (Cấp 11/100 · Động cơ 5 Tầng AI &amp; Radar CT Logs) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.</div>
   </footer>
 
   <script src="/static/app.js"></script>

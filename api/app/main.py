@@ -30,6 +30,8 @@ from app.models.schemas import (
     CommunityRadarResponse,
     CommunityReportRequest,
     CommunityReportResponse,
+    CtIngestRequest,
+    CtPollRequest,
     FeedStatusResponse,
     HealthResponse,
     LabScenarioSummary,
@@ -46,6 +48,14 @@ from app.models.schemas import (
 )
 from app.services.brand_detector import get_official_domain_map, load_brands_registry
 from app.services.community_service import get_scam_radar, submit_community_report
+from app.services.ct_monitor import (
+    ct_stream_worker,
+    evaluate_ct_certificate_event,
+    get_ct_monitor_status,
+    get_recent_ct_alerts,
+    poll_crtsh_live,
+    run_ct_demo_burst,
+)
 from app.services.feature_extractor import FEATURE_NAMES, analyze_url_level2
 from app.services.ml_engine import is_ml_model_ready
 from app.services.open_api import (
@@ -97,9 +107,12 @@ async def lifespan(_: FastAPI):
     sync_task = None
     if settings.auto_sync_on_startup:
         sync_task = asyncio.create_task(_background_startup_sync())
+    if settings.ct_auto_start_worker:
+        await ct_stream_worker.start()
     try:
         yield
     finally:
+        await ct_stream_worker.stop()
         if sync_task and not sync_task.done():
             sync_task.cancel()
 
@@ -231,7 +244,7 @@ async def health_check() -> HealthResponse:
         status="ok",
         app_name=settings.app_name,
         version=settings.app_version,
-        level="Cấp 10 / 100 — Lá Chắn Số v1.0 (Full 5 Tầng AI · Vision · ML SHAP · QR/Tin nhắn · Extension · Open API)",
+        level="Cấp 11 / 100 — Lá Chắn Số v1.1 (Full 5 Tầng AI · CT Logs Radar · Vision · ML SHAP · QR/Tin nhắn · Extension · Open API)",
         threat_entries_loaded=total,
         brands_protected=len(brands),
         features_extracted=len(FEATURE_NAMES),
@@ -630,3 +643,61 @@ async def open_api_quick_check(
 async def read_offline_demo_pack() -> dict:
     """Thông tin Gói Demo Dự phòng Ngoại tuyến (Offline Fail-Safe) cho ngày chấm giải ViSEF."""
     return get_offline_demo_pack()
+
+
+# ======================== CẤP 11: GIÁM SÁT CERTIFICATE TRANSPARENCY LOGS (CT LOGS) ========================
+
+
+@app.get("/api/ct/status", tags=["Level 11 - CT Logs Real-Time Monitor"])
+async def read_ct_monitor_status() -> dict:
+    """Trạng thái trực tuyến của Radar Giám sát Certificate Transparency Logs (Cấp 11)."""
+    return get_ct_monitor_status()
+
+
+@app.get("/api/ct/alerts", tags=["Level 11 - CT Logs Real-Time Monitor"])
+async def read_ct_alerts(
+    limit: int = Query(default=25, ge=1, le=100),
+    brand_id: str | None = Query(default=None),
+    source: str | None = Query(default=None),
+) -> list[dict]:
+    """Hàng đợi Cảnh báo sớm các tên miền vừa phát hành chứng chỉ SSL nghi vấn giả mạo (đã Defanged)."""
+    return get_recent_ct_alerts(limit=limit, brand_id=brand_id, source=source)
+
+
+@app.post("/api/ct/ingest", tags=["Level 11 - CT Logs Real-Time Monitor"])
+async def ingest_ct_certificate(payload: CtIngestRequest) -> dict:
+    """Đưa 1 sự kiện phát hành chứng chỉ SSL vào động cơ lọc 105 thương hiệu VN + XGBoost ML (< 60s KPI)."""
+    return evaluate_ct_certificate_event(
+        domains=payload.domains,
+        issuer=payload.issuer,
+        issued_at=payload.issued_at,
+        fingerprint=payload.fingerprint,
+        source=payload.source,
+        pre_filter=False,
+        persist=True,
+    )
+
+
+@app.post("/api/ct/poll-crtsh", tags=["Level 11 - CT Logs Real-Time Monitor"])
+async def trigger_crtsh_poll(payload: CtPollRequest | None = None) -> dict:
+    """Quét trực tiếp Certificate Transparency Logs công khai (`crt.sh`) cho các thương hiệu Việt Nam trọng điểm."""
+    kws = payload.keywords if payload else None
+    return await poll_crtsh_live(keywords=kws)
+
+
+@app.post("/api/ct/demo-burst", tags=["Level 11 - CT Logs Real-Time Monitor"])
+async def trigger_ct_demo_burst() -> dict:
+    """Chạy mô phỏng 9 chứng chỉ SSL vừa cấp 2–14s trước (6 giả mạo Zero-day + 3 chính chủ đối chứng) chứng minh KPI < 60s & 0% FP."""
+    return run_ct_demo_burst()
+
+
+@app.post("/api/ct/worker/start", tags=["Level 11 - CT Logs Real-Time Monitor"])
+async def start_ct_worker() -> dict:
+    """Bật worker lắng nghe luồng CertStream WebSocket toàn cầu theo thời gian thực."""
+    return await ct_stream_worker.start()
+
+
+@app.post("/api/ct/worker/stop", tags=["Level 11 - CT Logs Real-Time Monitor"])
+async def stop_ct_worker() -> dict:
+    """Tắt worker lắng nghe luồng CertStream WebSocket."""
+    return await ct_stream_worker.stop()

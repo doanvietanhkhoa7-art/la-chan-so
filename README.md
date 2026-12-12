@@ -13,7 +13,7 @@
 
 ---
 
-## Trạng thái hiện tại: `10 / 100 Cấp đã hoàn thành ✓` (Hoàn tất 100% Giai đoạn I — Lõi ViSEF v1.0!)
+## Trạng thái hiện tại: `11 / 100 Cấp đã hoàn thành ✓` (Hoàn tất Giai đoạn I `10/10` + Giai đoạn II Cấp 11 CT Logs!)
 
 ### Giai đoạn I — 10 Cấp Lõi Thi đấu ViSEF 2027 (Hoàn thành 10/10 ✓)
 - [x] **Cấp 1**: Monorepo chuẩn, Backend `FastAPI`, chống SSRF, giải nén Redirect 10 hops, DNS/SSL/RDAP, đồng bộ **`151.232` mục sống** (OpenPhish + Phishing Army) vào SQLite có Expression Index (`< 3,5 ms`).
@@ -26,6 +26,9 @@
 - [x] **Cấp 8**: **Chrome / Edge Extension (Manifest V3)** hoàn chỉnh trong `extension/`, **Cộng đồng "Hiệp sĩ Lá Chắn Số"** có AI kiểm duyệt chống báo cáo oan + **Live Scam Radar**, và **Phòng tập Phản xạ An toàn số 18 tình huống** kèm bảng xếp hạng.
 - [x] **Cấp 9**: Production Hardening (Rate Limiter, `/api/metrics`, `infra/docker-compose.prod.yml`, `infra/Caddyfile`, `infra/load_test.py`), **Thí nghiệm Đối chứng Ablation Study `M1 → M5`** (**`M5: Accuracy 99,71%, Recall 99,44%, F1 0,9972, FPR 0,00%`** — `docs/ABLATION_STUDY_REPORT.md` + biểu đồ 300 DPI `docs/charts/ablation_m1_m5.png`) & Nền tảng Khảo sát Xã hội Pre/Post-test + SUS (`Paired t-test / Wilcoxon`).
 - [x] **Cấp 10**: **Open API v1** (cấp khóa SHA-256 + `/api/v1/quick-check`), **Widget 1 dòng Shadow DOM** (`shield-widget.js` + `/widget-demo`), **Chế độ Demo Dự phòng Ngoại tuyến (`/api/demo/pack`)** và trọn bộ Hồ sơ ViSEF v1.0.
+
+### Giai đoạn II — Tình báo Hạ tầng & Pháp y Mạng (Tiến độ: 1/10)
+- [x] **Cấp 11**: **Giám sát Certificate Transparency Logs (CT Logs) Thời gian thực** (`ct_monitor.py`, CertStream WebSocket + truy vấn trực tiếp `crt.sh` + tự động liên kết lá chắn Tầng 1 & Open API) — benchmark `300` chứng chỉ đạt **Recall `50/50 (100%)`**, **FPR chính chủ `0/50 (0,00%)`**, **FPR nhiễu `0/200 (0,00%)`**, `< 60 giây` (`85,0 certs/giây`, `docs/LEVEL11_CT_BENCHMARK.md`).
 
 ---
 
