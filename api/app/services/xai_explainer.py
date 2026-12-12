@@ -154,42 +154,6 @@ def _build_local_xai(
     )
 
 
-def _call_gemini_xai_sync(
-    *,
-    api_key: str,
-    model: str,
-    thinking_level: str | None,
-    payload_summary: dict[str, Any],
-) -> dict[str, Any] | None:
-    client = genai.Client(api_key=api_key)
-    sys_inst = (
-        "Bạn là trợ lý Explainable AI (XAI) thân thiện của Lá Chắn Số dành cho người dân và người lớn tuổi Việt Nam. "
-        "Hãy viết giải thích tiếng Việt ngắn gọn, ấm áp, KHÔNG dùng thuật ngữ khó hiểu (như SSRF, AST, pHash, SHAP), "
-        "tối đa 3 gạch đầu dòng ngắn gọn và 1 câu hướng dẫn hành động dứt khoát."
-    )
-    kwargs: dict[str, Any] = {
-        "model": model,
-        "system_instruction": sys_inst,
-        "input": f"Dữ liệu tóm tắt từ 5 tầng phân tích (JSON):\n{json.dumps(payload_summary, ensure_ascii=False)}",
-        "store": False,
-        "response_format": _GeminiXaiSchema.model_json_schema(),
-        "timeout": 12.0,
-    }
-    if thinking_level:
-        kwargs["generation_config"] = {"thinking_level": thinking_level}
-    interaction = client.interactions.create(**kwargs)
-    raw = str(getattr(interaction, "output_text", "") or "").strip()
-    if not raw:
-        return None
-    if raw.startswith("```"):
-        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
-    try:
-        obj = json.loads(raw)
-        return obj if isinstance(obj, dict) else None
-    except json.JSONDecodeError:
-        return None
-
-
 async def build_xai_explanation(
     *,
     verdict: str,
@@ -230,15 +194,19 @@ async def build_xai_explanation(
         "verdict": verdict,
         "risk_score": risk_score,
         "domain": registered_domain,
+        "sandbox_executed": bool(sandbox_audit and sandbox_audit.executed),
+        "vision_executed": bool(vision_audit and vision_audit.executed),
         "brand_impersonation": brand_imp.brand_name if (brand_imp and brand_imp.detected) else None,
         "visual_impersonation": vision_audit.matched_brand_name if (vision_audit and vision_audit.visual_impersonation_detected) else None,
         "ml_prob": ml_prediction.phishing_probability if (ml_prediction and ml_prediction.executed) else None,
         "top_reasons": [f.title for f in risk_factors[:4]],
     }
     sys_inst = (
-        "Bạn là trợ lý Explainable AI (XAI) thân thiện của Lá Chắn Số dành cho người dân và người lớn tuổi Việt Nam. "
-        "Hãy viết giải thích tiếng Việt ngắn gọn, ấm áp, KHÔNG dùng thuật ngữ khó hiểu (như SSRF, AST, pHash, SHAP), "
-        "tối đa 3 gạch đầu dòng ngắn gọn và 1 câu hướng dẫn hành động dứt khoát."
+        "Bạn là trợ lý Explainable AI (XAI) trung thực và thân thiện của Lá Chắn Số dành cho người dân Việt Nam. "
+        "QUY TẮC TRUNG THỰC TUYỆT ĐỐI: CHỈ giải thích dựa trên dữ liệu có thật trong JSON đầu vào, TUYỆT ĐỐI KHÔNG suy diễn hay bịa đặt bằng chứng. "
+        "Nếu `sandbox_executed=false` hoặc `vision_executed=false`, KHÔNG ĐƯỢC nhắc đến giao diện, ảnh chụp hay mã nguồn trang web. "
+        "Nếu `brand_impersonation=null` và `visual_impersonation=null`, KHÔNG ĐƯỢC nói trang giả mạo ngân hàng hay giao diện giống thật. "
+        "Viết tiếng Việt ngắn gọn, ấm áp, KHÔNG dùng thuật ngữ khó hiểu (SSRF, AST, pHash, SHAP), tối đa 3 gạch đầu dòng và 1 câu hướng dẫn hành động."
     )
     gem, gem_mode = await call_gemini_json(
         task="xai",

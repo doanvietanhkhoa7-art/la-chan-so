@@ -20,6 +20,7 @@ from app.db.database import _connect, query_ct_alert_match, query_threat_matches
 from app.services.brand_detector import get_official_domain_map
 from app.services.feature_extractor import analyze_url_level2
 from app.services.ml_engine import predict_url_ml
+from app.services.threat_intel import OFFICIAL_EXACT_HOSTS
 
 
 def _hash_key(raw_key: str) -> str:
@@ -94,9 +95,14 @@ def run_quick_check(raw_url: str, *, api_key: str | None = None) -> dict[str, An
 
     parsed = normalize_url(raw_url)
     reg_dom = parsed.registered_domain.lower()
+    host_lower = parsed.ascii_host.lower()
     official_map = get_official_domain_map()
-    is_official = reg_dom in official_map
-    official_brand = official_map[reg_dom].name if is_official else None
+    if host_lower in OFFICIAL_EXACT_HOSTS:
+        is_official = True
+        official_brand = OFFICIAL_EXACT_HOSTS[host_lower]
+    else:
+        is_official = reg_dom in official_map
+        official_brand = official_map[reg_dom].name if is_official else None
 
     l2_eval = analyze_url_level2(parsed)
     is_trusted_inst = bool(l2_eval.analysis.feature_vector.get("is_trusted_vn_institutional_tld"))
@@ -106,10 +112,14 @@ def run_quick_check(raw_url: str, *, api_key: str | None = None) -> dict[str, An
 
     score = l2_eval.heuristic_score
     if ml_res.executed:
-        score = max(
-            int(round(0.55 * ml_res.ml_risk_score + 0.45 * l2_eval.heuristic_score)),
-            l2_eval.heuristic_score if l2_eval.heuristic_score >= 70 else 0,
-        )
+        if l2_eval.heuristic_score == 0 and not l2_eval.analysis.brand_impersonation.detected and not db_matches and not ct_match:
+            # Tránh báo nhầm "Nguy hiểm cao" khi chỉ mình hình dáng URL (độ dài/dấu gạch) kích hoạt ML mà 0 có dấu hiệu rủi ro nào khác
+            score = min(38, int(round(0.38 * ml_res.ml_risk_score)))
+        else:
+            score = max(
+                int(round(0.55 * ml_res.ml_risk_score + 0.45 * l2_eval.heuristic_score)),
+                l2_eval.heuristic_score if l2_eval.heuristic_score >= 70 else 0,
+            )
     imp = l2_eval.analysis.brand_impersonation
     if imp.detected and imp.confidence >= 0.85:
         score = max(score, 85)

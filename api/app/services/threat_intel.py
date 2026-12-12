@@ -32,6 +32,13 @@ PHISHING_ARMY_FEED_URL = "https://phishing.army/download/phishing_army_blocklist
 
 _OFFICIAL_WHITELIST_CACHE: dict[str, str] | None = None
 
+# Tên miền chính thức chính xác theo hostname (KHÔNG wildcard tên miền chia sẻ như *.onrender.com!)
+OFFICIAL_EXACT_HOSTS: dict[str, str] = {
+    "la-chan-so.onrender.com": "Hệ thống Lá Chắn Số (Dự án STEM ViSEF 2027)",
+    "lachanso.io.vn": "Hệ thống Lá Chắn Số (Dự án STEM ViSEF 2027)",
+    "lachanso.vn": "Hệ thống Lá Chắn Số (Dự án STEM ViSEF 2027)",
+}
+
 
 def load_official_whitelist() -> dict[str, str]:
     """Hợp nhất danh sách chính chủ từ vn_brands_registry.json (105+ thương hiệu) và vn_official_whitelist.json."""
@@ -336,7 +343,13 @@ async def check_threat_intel(
 ) -> ThreatIntelResult:
     """Kiểm tra tổng hợp Tầng 1 trên cả nguồn cục bộ (SQLite) và API tùy chọn."""
     whitelist = load_official_whitelist()
-    brand_name = whitelist.get(final_registered_domain.lower())
+    exact_brand = None
+    for h in reversed(hostnames):
+        hl = (h or "").strip().lower()
+        if hl in OFFICIAL_EXACT_HOSTS:
+            exact_brand = OFFICIAL_EXACT_HOSTS[hl]
+            break
+    brand_name = exact_brand or whitelist.get(final_registered_domain.lower())
     is_whitelisted = brand_name is not None
 
     local_matches = query_threat_matches(urls=urls, hostnames=hostnames)

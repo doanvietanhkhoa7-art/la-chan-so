@@ -37,13 +37,29 @@ def fuse_five_layers(
     l1 = max(0, min(100, int(layer1_score)))
 
     # Hợp nhất Tầng 2: Heuristic Giải phẫu URL + Xác suất Học máy Zero-Day (LightGBM/XGBoost)
+    has_corroborating_url_signal = bool(
+        level2_heuristic_score >= 15
+        or l1 >= 15
+        or brand_imp.detected
+        or (domain_age_days is not None and domain_age_days < 90)
+    )
     if ml_prediction and ml_prediction.executed:
-        # Kết hợp 55% ML Zero-Day + 45% Heuristic VN (và lấy cực đại nhẹ khi 1 bên phát hiện giả mạo cực rõ)
         l2_blend = int(round(0.55 * ml_prediction.ml_risk_score + 0.45 * level2_heuristic_score))
         if level2_heuristic_score >= 70:
             l2 = max(l2_blend, level2_heuristic_score)
-        elif ml_prediction.ml_risk_score >= 82 and not is_official_whitelisted and not is_trusted_vn_inst:
+        elif (
+            ml_prediction.ml_risk_score >= 82
+            and has_corroborating_url_signal
+            and not is_official_whitelisted
+            and not is_trusted_vn_inst
+        ):
             l2 = max(l2_blend, int(round(0.80 * ml_prediction.ml_risk_score + 0.20 * level2_heuristic_score)))
+        elif not has_corroborating_url_signal and level2_heuristic_score == 0:
+            # Chống báo nhầm (FP) do thiên lệch độ dài path/dấu gạch khi hoàn toàn KHÔNG có tín hiệu bổ trợ nào khác
+            if domain_age_days is not None and domain_age_days >= 180:
+                l2 = min(24, int(round(0.24 * ml_prediction.ml_risk_score)))
+            else:
+                l2 = min(40, int(round(0.40 * ml_prediction.ml_risk_score)))
         else:
             l2 = l2_blend
     else:
