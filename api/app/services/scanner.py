@@ -58,6 +58,7 @@ from app.services.sandbox_engine import (
 from app.services.threat_intel import check_threat_intel
 from app.services.url_unshortener import strip_tracking_params, trace_redirects
 from app.services.vision_auditor import run_vision_impersonation_audit
+from app.services.visual_explainer import build_official_comparison, build_preview_annotations
 from app.services.xai_explainer import build_xai_explanation
 
 if str(settings.repo_root) not in sys.path:
@@ -877,6 +878,28 @@ async def scan_url(
         ml_prediction=ml_prediction,
     )
 
+    # Cấp 32: Gắn khung khoanh đỏ giải thích trực tiếp lên ảnh xem trước (tọa độ DOM thực hoặc fallback)
+    if sandbox_audit is not None:
+        sandbox_audit.preview_annotations = build_preview_annotations(
+            verdict=verdict,
+            brand_imp=brand_imp,
+            sandbox_audit=sandbox_audit,
+            vision_audit=vision_audit,
+            dom_bboxes=capture.dom_bboxes if capture else None,
+        )
+
+    # Cấp 33: Đối chiếu trực tiếp Web nghi vấn cạnh Trang chính chủ từ Kho 240+ Thương hiệu VN
+    official_comparison = build_official_comparison(
+        suspect_domain=final_parsed.registered_domain,
+        is_official_whitelisted=threat_intel.is_official_whitelisted,
+        brand_imp=brand_imp,
+        vision_audit=vision_audit,
+        free_hosting_info=free_hosting_info,
+        ssl_info=ssl_info,
+        rdap_info=rdap_info,
+        wayback_history=wayback_history,
+    )
+
     # Tầng 5: Explainable AI (XAI Hai chế độ + TTS + Gửi hỏi Con/Cháu)
     xai_exp = await build_xai_explanation(
         verdict=verdict,
@@ -930,6 +953,7 @@ async def scan_url(
         ml_prediction=ml_prediction,
         risk_fusion=fusion,
         xai_explanation=xai_exp,
+        official_comparison=official_comparison,
         risk_factors=factors,
     )
 
@@ -1105,6 +1129,37 @@ async def detonate_lab_scenario(
         ml_prediction=ml_prediction,
     )
 
+    # Cấp 32 & 33 cho Phòng Lab Mô phỏng STEM (tọa độ DOM thực Playwright + Đối chiếu chính chủ!)
+    if sandbox_audit is not None:
+        sandbox_audit.preview_annotations = build_preview_annotations(
+            verdict=verdict,
+            brand_imp=brand_imp,
+            sandbox_audit=sandbox_audit,
+            vision_audit=vision_audit,
+            dom_bboxes=capture.dom_bboxes if capture else None,
+        )
+    lab_ssl = SslInfo(
+        uses_https=True,
+        is_valid=True,
+        issuer="Virtual STEM Sandbox Lab",
+        subject_cn=parsed.ascii_host,
+        tls_version="Isolated Route",
+    )
+    lab_rdap = RdapInfo(
+        available=False,
+        error="Môi trường Phòng Lab mô phỏng an toàn (không có bản ghi RDAP công khai).",
+    )
+    lab_official_comparison = build_official_comparison(
+        suspect_domain=parsed.registered_domain,
+        is_official_whitelisted=False,
+        brand_imp=brand_imp,
+        vision_audit=vision_audit,
+        free_hosting_info=None,
+        ssl_info=lab_ssl,
+        rdap_info=lab_rdap,
+        wayback_history=None,
+    )
+
     xai_exp = await build_xai_explanation(
         verdict=verdict,
         verdict_label=verdict_label,
@@ -1165,23 +1220,15 @@ async def detonate_lab_scenario(
             is_ip_literal=False,
             is_punycode=parsed.is_punycode,
         ),
-        ssl_info=SslInfo(
-            uses_https=True,
-            is_valid=True,
-            issuer="Virtual STEM Sandbox Lab",
-            subject_cn=parsed.ascii_host,
-            tls_version="Isolated Route",
-        ),
-        rdap_info=RdapInfo(
-            available=False,
-            error="Môi trường Phòng Lab mô phỏng an toàn (không có bản ghi RDAP công khai).",
-        ),
+        ssl_info=lab_ssl,
+        rdap_info=lab_rdap,
         level2_analysis=level2,
         sandbox_audit=sandbox_audit,
         vision_audit=vision_audit,
         ml_prediction=ml_prediction,
         risk_fusion=fusion,
         xai_explanation=xai_exp,
+        official_comparison=lab_official_comparison,
         risk_factors=factors,
     )
 

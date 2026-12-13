@@ -1005,6 +1005,136 @@ body.expert-mode .expert-panels {
   border-bottom: none;
 }
 
+/* ==================== CẤP 32–35: KHOANH ĐỎ ẢNH, ĐỐI CHIẾU CHÍNH CHỦ, OCR & VIETQR ==================== */
+.preview-canvas-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+}
+.preview-overlay-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.annot-box {
+  position: absolute;
+  border: 2.5px solid #ef4444;
+  background: rgba(239, 68, 68, 0.14);
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px rgba(2, 6, 23, 0.55);
+}
+.annot-box.warning {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+}
+.annot-tag {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  max-width: calc(100% - 8px);
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(220, 38, 38, 0.94);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.annot-tag.warning {
+  background: rgba(217, 119, 6, 0.95);
+}
+
+.zoom-modal {
+  width: min(1040px, 96vw);
+  max-height: 92vh;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.zoom-modal-body {
+  padding: 14px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  background: #020617;
+}
+.zoom-preview-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.official-compare-card {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(16, 185, 129, 0.06));
+}
+.comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.compare-col {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: rgba(7, 13, 25, 0.72);
+  min-width: 0;
+}
+.compare-col.suspect { border-left: 4px solid var(--danger); }
+.compare-col.official { border-left: 4px solid var(--safe); }
+.compare-col-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+#officialCompareAction .btn {
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  text-align: center;
+  line-height: 1.35;
+}
+#previewAnnotationsLegend .badge {
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
+  text-align: left;
+  border-radius: 10px;
+}
+
+.vietqr-card {
+  margin: 10px 0;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+.ocr-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(7, 13, 25, 0.72);
+  border: 1px solid var(--border);
+}
+@media (max-width: 720px) {
+  .comparison-grid { grid-template-columns: 1fr; }
+}
+
 .coverage-strip {
   margin-top: 8px;
   padding: 8px 11px;

@@ -43,6 +43,7 @@ from app.models.schemas import (
     HealthResponse,
     LabScenarioSummary,
     Level2AnalysisResult,
+    OcrExtractResult,
     QrScanResult,
     QuickCheckRequest,
     ScamAnalysisResult,
@@ -70,13 +71,18 @@ from app.services.file_auditor import (
     build_demo_sample_file,
 )
 from app.services.ml_engine import is_ml_model_ready
+from app.services.ocr_extractor import extract_ocr_links_and_phones
 from app.services.open_api import (
     get_offline_demo_pack,
     issue_api_key,
     list_api_keys_meta,
     run_quick_check,
 )
-from app.services.qr_scanner import analyze_qr_payload, scan_qr_image_bytes
+from app.services.qr_scanner import (
+    analyze_qr_payload,
+    build_demo_multi_qr_overlay_image,
+    scan_qr_image_bytes,
+)
 from app.services.scam_analyzer import analyze_scam_message_or_image
 from app.services.scanner import detonate_lab_scenario, scan_url
 from app.services.simulator_service import (
@@ -271,7 +277,7 @@ async def health_check() -> HealthResponse:
         status="ok",
         app_name=settings.app_name,
         version=settings.app_version,
-        level="Cấp 30 / 100 — Lá Chắn Số v1.4 (Hoàn tất Giai đoạn III · Giải mã JS 5 tầng · SimHash · BitB · Web3 · Kiểm toán Biểu mẫu & Tệp .apk/.pdf/.docx/.zip)",
+        level="Cấp 35 / 100 — Lá Chắn Số v1.5 (244 Thương hiệu VN · Khoanh đỏ Ảnh · Đối chiếu Chính chủ · OCR Tách Link/SĐT · VietQR EMVCo & QR Dán đè)",
         threat_entries_loaded=total,
         brands_protected=len(brands),
         features_extracted=len(FEATURE_NAMES),
@@ -328,6 +334,15 @@ async def read_phase3_benchmark_report() -> dict:
     p3_path = settings.repo_root / "ml" / "reports" / "phase3_benchmark.json"
     return {
         "phase3_benchmark": json.loads(p3_path.read_text(encoding="utf-8")) if p3_path.exists() else None,
+    }
+
+
+@app.get("/api/science/phase4a-benchmark", tags=["Level 31-35 - Phase IV-A Benchmark"])
+async def read_phase4a_benchmark_report() -> dict:
+    """Trả kết quả kiểm chuẩn Cấp 31–35 (244 thương hiệu, Khoanh đỏ ảnh, Đối chiếu chính chủ, OCR & VietQR EMVCo/Dán đè)."""
+    p4_path = settings.repo_root / "ml" / "reports" / "phase4a_levels31_35.json"
+    return {
+        "phase4a_benchmark": json.loads(p4_path.read_text(encoding="utf-8")) if p4_path.exists() else None,
     }
 
 
@@ -391,6 +406,39 @@ async def read_brands_summary() -> BrandRegistrySummary:
         total_official_domains=len(domain_map),
         categories=dict(cats),
     )
+
+
+@app.get("/api/brands/directory", tags=["Level 31 - Verified Brand Directory 200+"])
+async def read_brands_directory(
+    q: str = Query(default="", max_length=80),
+    category: str = Query(default="", max_length=40),
+    limit: int = Query(default=50, ge=1, le=300),
+) -> dict:
+    """Tra cứu Kho 240+ Thương hiệu Chính chủ Việt Nam kèm đường link xác thực và ngày kiểm tra (Cấp 31)."""
+    ql = q.strip().lower()
+    cl = category.strip().lower()
+    all_brands = load_brands_registry()
+    matched = []
+    for b in all_brands:
+        if cl and b.category.lower() != cl:
+            continue
+        if ql and ql not in b.name.lower() and ql not in b.id and not any(ql in d for d in b.official_domains):
+            continue
+        matched.append(
+            {
+                "id": b.id,
+                "name": b.name,
+                "category": b.category,
+                "official_domains": list(b.official_domains),
+                "verified_url": b.verified_url,
+                "verified_date": b.verified_date,
+            }
+        )
+    return {
+        "total_brands": len(all_brands),
+        "matched_count": len(matched),
+        "items": matched[:limit],
+    }
 
 
 @app.post("/api/analyze/features", response_model=Level2AnalysisResult, tags=["Level 2 - Brand Protection"])
@@ -576,7 +624,7 @@ async def scan_qr_endpoint(
     raw_payload: str = Form(default=""),
     deep_scan: bool = Form(default=False),
 ) -> QrScanResult:
-    """Quét ảnh mã QR (OpenCV đa lớp) hoặc chuỗi nội dung QR trực tiếp; phân biệt VietQR vs URL lừa đảo."""
+    """Quét ảnh mã QR (hỗ trợ nhiều QR / phát hiện dán đè Cấp 35) hoặc chuỗi VietQR EMVCo trực tiếp."""
     metrics.inc("qr_scans_total")
     if file is not None:
         raw = await file.read()
@@ -586,6 +634,32 @@ async def scan_qr_endpoint(
     if raw_payload.strip():
         return await analyze_qr_payload(raw_payload.strip(), deep_scan=deep_scan)
     raise HTTPException(status_code=400, detail="Vui lòng tải ảnh mã QR hoặc cung cấp nội dung QR.")
+
+
+@app.post("/api/scan/qr/demo-overlay", response_model=QrScanResult, tags=["Level 35 - VietQR EMVCo & Multi-QR Overlay"])
+async def scan_qr_demo_overlay_endpoint() -> QrScanResult:
+    """Chạy mô phỏng 1 bấm phát hiện ảnh có 2 mã QR dán đè (1 VietQR thật + 1 QR lừa đảo giả Vietcombank)."""
+    metrics.inc("qr_scans_total")
+    img_bytes = build_demo_multi_qr_overlay_image()
+    return await scan_qr_image_bytes(img_bytes, deep_scan=False)
+
+
+@app.post("/api/ocr/extract", response_model=OcrExtractResult, tags=["Level 34 - Vietnamese OCR & Entity Extraction"])
+async def ocr_extract_endpoint(
+    text: str = Form(default=""),
+    file: UploadFile | None = File(default=None),
+) -> OcrExtractResult:
+    """Cấp 34 — OCR tiếng Việt có dấu, tách mọi link (kể cả link vỡ dòng/che chấm) & SĐT từ ảnh chụp tin nhắn."""
+    img_bytes: bytes | None = None
+    mime = "image/png"
+    if file is not None:
+        img_bytes = await file.read()
+        if len(img_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Ảnh chụp vượt quá giới hạn 6 MB.")
+        mime = file.content_type or "image/png"
+    if not text.strip() and not img_bytes:
+        raise HTTPException(status_code=400, detail="Vui lòng tải ảnh chụp màn hình hoặc nhập văn bản.")
+    return await extract_ocr_links_and_phones(image_bytes=img_bytes, image_mime=mime, extra_text=text)
 
 
 @app.post("/api/analyze/scam", response_model=ScamAnalysisResult, tags=["Level 7 - Safe QR & Scam Shield"])

@@ -8,7 +8,7 @@ API_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     app_name: str = "Lá Chắn Số API"
-    app_version: str = "30.0.0-visef-v1.4"
+    app_version: str = "35.0.0-visef-v1.5"
     app_env: str = "development"
     rate_limit_enabled: bool = True
 

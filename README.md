@@ -1,4 +1,4 @@
-# LÁ CHẮN SỐ v1.4 (Digital Shield) — Dự án STEM / KHKT THPT (Thi Tháng 12/2027)
+# LÁ CHẮN SỐ v1.5 (Digital Shield) — Dự án STEM / KHKT THPT (Thi Tháng 12/2027)
 
 > *"Soi thấu mọi đường link — An toàn trước khi chạm"*
 
@@ -15,7 +15,7 @@
 
 ---
 
-## Trạng thái hiện tại: `30 / 100 Cấp đã hoàn thành ✓` (Hoàn tất 100% Giai đoạn I `10/10`, II `10/10` & III `10/10`!)
+## Trạng thái hiện tại: `35 / 100 Cấp đã hoàn thành ✓` (Hoàn tất 100% Giai đoạn I, II, III & 50% Giai đoạn IV: Cấp 31–35!)
 
 ### Giai đoạn I — 10 Cấp Lõi Thi đấu ViSEF 2027 (Hoàn thành 10/10 ✓)
 - [x] **Cấp 1**: Monorepo chuẩn, Backend `FastAPI`, chống SSRF, giải nén Redirect 10 hops, DNS/SSL/RDAP, đồng bộ **`151.232` mục sống** (OpenPhish + Phishing Army) vào SQLite có Expression Index (`< 3,5 ms`).
@@ -49,6 +49,13 @@
 - [x] **Cấp 28–29 ⭐**: **Kiểm tra Tĩnh Tệp `.apk` (đọc nhị phân Android AXML không cài đặt), `.pdf`, `.docx`, `.xlsx`, `.zip` (0% thực thi)** (`file_auditor.py`, `POST /api/file/audit`, Tab 2 Web UI) — `100%` phát hiện quyền gián điệp VNeID/Thuế/EVN, PDF JS, Macro VBA, đuôi giả `.pdf.exe`, ZIP Bomb & `0%` FP tệp sạch.
 - [x] **Cấp 30**: **Phân loại Tên miền DGA (`F1 = 1,0000`, `0%` FP viết tắt VN) & Bản đồ Script Bên thứ 3** (`dga_detector.py`, `docs/LEVEL21_30_PHASE3_BENCHMARK.md`).
 
+### Giai đoạn IV — Thương hiệu, Ảnh, QR & Khảo sát Vòng 1 (Đang thực hiện: 5/10 ✓)
+- [x] **Cấp 31 ⭐**: **Kho `244` Thương hiệu Chính chủ Việt Nam (`317` tên miền xác thực)** kèm `verified_url` / `verified_date` & `GET /api/brands/directory` — tái kiểm toán **`1.476` URL sạch VN đạt `0,000%` FPR (`99,25%` Xanh)**.
+- [x] **Cấp 32 ⭐**: **Khoanh Đỏ Giải thích Trực tiếp Lên Ảnh Website & Phóng to An toàn** (`visual_explainer.py`, tọa độ DOM thực `dom_bboxes` + nút bật/tắt mượt Desktop & Mobile).
+- [x] **Cấp 33 🛡️**: **Đối chiếu Trực tiếp Web Nghi vấn ↔ Trang Chính chủ** (Tên miền, SSL, Tuổi đời & nút mở thẳng đúng trang chính thức).
+- [x] **Cấp 34 🛡️**: **OCR Tiếng Việt Tách Link (nối dòng/phục hồi che chấm) & SĐT VN/Quốc tế + Nút 1 Bấm Quét Sâu 5 Tầng** (`ocr_extractor.py`, `POST /api/ocr/extract`).
+- [x] **Cấp 35 ⭐**: **VietQR Chuẩn EMVCo (CRC-16, 52+ BIN NAPAS, STK/Số tiền/Nội dung CK) & Phát hiện Mã QR Dán đè Nhiều Mã** (`qr_scanner.py`, `POST /api/scan/qr/demo-overlay`, `docs/LEVEL31_35_BENCHMARK.md`).
+
 ---
 
 ## Chạy nhanh trên Windows (PowerShell)
@@ -66,11 +73,12 @@ Truy cập trên trình duyệt:
 ### Chạy Kiểm thử Tự động, Huấn luyện ML & Kiểm chuẩn Khoa học
 
 ```powershell
-# Chạy toàn bộ bộ kiểm thử tự động Cấp 1 → Cấp 30 (133 tests + Playwright thật)
+# Chạy toàn bộ bộ kiểm thử tự động Cấp 1 → Cấp 35 (139 tests + Playwright thật)
 & ".\api\.venv\Scripts\pytest.exe" ".\api\tests" -v
 
-# Tái lập kiểm chuẩn từng tầng, Giai đoạn III & Ablation Study M1 → M5
+# Tái lập kiểm chuẩn từng tầng, Giai đoạn III, Cấp 31–35 & Ablation Study M1 → M5
 & ".\api\.venv\Scripts\python.exe" ".\api\scripts\evaluate_phase3_levels21_30.py"
+& ".\api\.venv\Scripts\python.exe" ".\api\scripts\evaluate_phase4a_levels31_35.py"
 & ".\api\.venv\Scripts\python.exe" ".\api\scripts\evaluate_level2.py"
 & ".\api\.venv\Scripts\python.exe" ".\api\scripts\evaluate_level3_4.py"
 & ".\api\.venv\Scripts\python.exe" ".\api\scripts\evaluate_level5.py"

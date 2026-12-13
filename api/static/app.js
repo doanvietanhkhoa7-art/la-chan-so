@@ -543,7 +543,40 @@
     });
   });
 
-  // ==================== TAB 1: PREVIEW, SIMPLE VERDICT & EXPERT PANELS ====================
+  // ==================== TAB 1: PREVIEW, RED-BOX OVERLAY (CẤP 32), SAFE ZOOM & EXPERT PANELS ====================
+  const previewOverlayLayer = document.getElementById("previewOverlayLayer");
+  const toggleOverlayBtn = document.getElementById("toggleOverlayBtn");
+  const zoomPreviewBtn = document.getElementById("zoomPreviewBtn");
+  const previewAnnotationsLegend = document.getElementById("previewAnnotationsLegend");
+  const previewZoomBackdrop = document.getElementById("previewZoomBackdrop");
+  const closeZoomModalBtn = document.getElementById("closeZoomModalBtn");
+  const zoomPreviewImg = document.getElementById("zoomPreviewImg");
+  const zoomOverlayLayer = document.getElementById("zoomOverlayLayer");
+
+  let currentPreviewAnnotations = [];
+  let showPreviewOverlay = true;
+
+  function renderPreviewOverlayBoxes(targetLayer, annotations, visible) {
+    if (!targetLayer) return;
+    targetLayer.innerHTML = "";
+    if (!visible || !Array.isArray(annotations) || !annotations.length) {
+      targetLayer.style.display = "none";
+      return;
+    }
+    targetLayer.style.display = "block";
+    annotations.forEach((ann) => {
+      const box = createEl("div", `annot-box ${ann.severity || "danger"}`);
+      box.style.left = `${ann.x_pct}%`;
+      box.style.top = `${ann.y_pct}%`;
+      box.style.width = `${ann.w_pct}%`;
+      box.style.height = `${ann.h_pct}%`;
+      box.title = ann.detail_vi || ann.label_vi;
+      const tag = createEl("span", `annot-tag ${ann.severity || "danger"}`, ann.label_vi);
+      box.appendChild(tag);
+      targetLayer.appendChild(box);
+    });
+  }
+
   function updatePreviewDisplay() {
     const src = currentViewport === "mobile" ? currentMobilePreview : currentDesktopPreview;
     tabDesktopBtn.classList.toggle("active", currentViewport === "desktop");
@@ -553,6 +586,9 @@
       previewImg.style.display = "none";
       blurOverlay.classList.remove("show");
       previewFallbackText.style.display = "block";
+      if (toggleOverlayBtn) toggleOverlayBtn.style.display = "none";
+      if (zoomPreviewBtn) zoomPreviewBtn.style.display = "none";
+      renderPreviewOverlayBoxes(previewOverlayLayer, [], false);
       return;
     }
 
@@ -563,6 +599,54 @@
     previewImg.classList.toggle("blurred", isPreviewBlurred);
     blurOverlay.classList.toggle("show", isPreviewBlurred);
     toggleBlurBtn.textContent = isPreviewBlurred ? "Hiện ảnh rõ" : "Làm mờ bảo vệ";
+
+    const hasAnns = Array.isArray(currentPreviewAnnotations) && currentPreviewAnnotations.length > 0;
+    if (toggleOverlayBtn) {
+      toggleOverlayBtn.style.display = hasAnns ? "inline-flex" : "none";
+      toggleOverlayBtn.textContent = showPreviewOverlay ? "🎯 Ẩn khoanh đỏ" : "🎯 Hiện khoanh đỏ";
+    }
+    if (zoomPreviewBtn) zoomPreviewBtn.style.display = "inline-flex";
+    const overlayActive = hasAnns && showPreviewOverlay && !isPreviewBlurred;
+    renderPreviewOverlayBoxes(previewOverlayLayer, currentPreviewAnnotations, overlayActive);
+
+    if (previewAnnotationsLegend) {
+      previewAnnotationsLegend.innerHTML = "";
+      if (hasAnns) {
+        previewAnnotationsLegend.style.display = "flex";
+        currentPreviewAnnotations.forEach((ann) => {
+          previewAnnotationsLegend.appendChild(
+            createEl("span", ann.severity === "warning" ? "badge badge-suspicious" : "badge badge-dangerous", ann.label_vi)
+          );
+        });
+      } else {
+        previewAnnotationsLegend.style.display = "none";
+      }
+    }
+  }
+
+  if (toggleOverlayBtn) {
+    toggleOverlayBtn.addEventListener("click", () => {
+      showPreviewOverlay = !showPreviewOverlay;
+      updatePreviewDisplay();
+    });
+  }
+  if (zoomPreviewBtn && previewZoomBackdrop && zoomPreviewImg) {
+    zoomPreviewBtn.addEventListener("click", () => {
+      const src = currentViewport === "mobile" ? currentMobilePreview : currentDesktopPreview;
+      if (!src) return;
+      zoomPreviewImg.src = src;
+      renderPreviewOverlayBoxes(zoomOverlayLayer, currentPreviewAnnotations, showPreviewOverlay && currentPreviewAnnotations.length > 0);
+      previewZoomBackdrop.hidden = false;
+    });
+  }
+  if (closeZoomModalBtn && previewZoomBackdrop) {
+    closeZoomModalBtn.addEventListener("click", () => { previewZoomBackdrop.hidden = true; });
+    previewZoomBackdrop.addEventListener("click", (e) => {
+      if (e.target === previewZoomBackdrop) previewZoomBackdrop.hidden = true;
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !previewZoomBackdrop.hidden) previewZoomBackdrop.hidden = true;
+    });
   }
 
   tabDesktopBtn.addEventListener("click", () => { currentViewport = "desktop"; updatePreviewDisplay(); });
@@ -748,6 +832,8 @@
 
     currentDesktopPreview = sb.desktop_preview_url || null;
     currentMobilePreview = sb.mobile_preview_url || null;
+    currentPreviewAnnotations = Array.isArray(sb.preview_annotations) ? sb.preview_annotations : [];
+    showPreviewOverlay = true;
     tabMobileBtn.style.display = currentMobilePreview ? "inline-block" : "none";
     currentViewport = "desktop";
     isPreviewBlurred = Boolean(currentDesktopPreview && data.verdict !== "safe");
@@ -957,6 +1043,56 @@
     }
 
     renderExpertFusionAndVision(data);
+
+    // Cấp 33: Thẻ Đối chiếu Trực tiếp Web nghi vấn ↔ Trang Chính chủ
+    const cmpCard = document.getElementById("officialComparisonCard");
+    const cmpGrid = document.getElementById("officialComparisonGrid");
+    const cmpReason = document.getElementById("officialCompareReason");
+    const cmpAction = document.getElementById("officialCompareAction");
+    const cmp = data.official_comparison;
+    if (cmpCard && cmpGrid && cmpReason && cmpAction) {
+      if (cmp && cmp.triggered) {
+        cmpCard.style.display = "block";
+        cmpReason.textContent = cmp.mismatch_summary_vi || "";
+        cmpGrid.innerHTML = "";
+
+        const badCol = createEl("div", "compare-col suspect");
+        badCol.appendChild(createEl("div", "compare-col-title", "❌ Trang đang kiểm tra (Nghi giả mạo)"));
+        const badKv = createEl("div", "kv-list");
+        renderKvList(badKv, [
+          ["Tên miền", cmp.suspect_domain || "—"],
+          ["Chứng chỉ SSL", cmp.suspect_ssl_summary || "—"],
+          ["Tuổi & Lịch sử", cmp.suspect_age_summary || "—"],
+        ]);
+        badCol.appendChild(badKv);
+
+        const goodCol = createEl("div", "compare-col official");
+        goodCol.appendChild(createEl("div", "compare-col-title", `✅ Trang chính chủ: ${cmp.brand_name}`));
+        const goodKv = createEl("div", "kv-list");
+        renderKvList(goodKv, [
+          ["Tên miền duy nhất", cmp.official_domain || "—"],
+          ["Chứng chỉ SSL", cmp.official_ssl_expected || "—"],
+          ["Xác thực Kho 240+", cmp.official_age_expected || "—"],
+        ]);
+        goodCol.appendChild(goodKv);
+
+        cmpGrid.appendChild(badCol);
+        cmpGrid.appendChild(goodCol);
+
+        cmpAction.innerHTML = "";
+        if (cmp.official_url) {
+          const safeLink = document.createElement("a");
+          safeLink.href = cmp.official_url;
+          safeLink.target = "_blank";
+          safeLink.rel = "noopener noreferrer";
+          safeLink.className = "btn btn-family";
+          safeLink.textContent = `🔗 Mở đúng trang chính thức (${cmp.official_domain})`;
+          cmpAction.appendChild(safeLink);
+        }
+      } else {
+        cmpCard.style.display = "none";
+      }
+    }
 
     factorsList.innerHTML = "";
     (data.risk_factors || []).forEach((f) => {
@@ -1251,13 +1387,61 @@
   function renderQrResult(data) {
     qrResultBox.className = `panel-result show ${data.verdict || "safe"}`;
     qrResultBox.innerHTML = "";
-    const head = createEl("div", "", `Loại mã QR: ${(data.qr_type || "unknown").toUpperCase()} · Điểm rủi ro: ${data.risk_score}/100`);
+    const countSuffix = data.qr_count > 1 ? ` · ⚠️ ${data.qr_count} MÃ QR TRÊN ẢNH!` : "";
+    const head = createEl(
+      "div",
+      "",
+      `Loại mã QR: ${(data.qr_type || "unknown").toUpperCase()} · Điểm rủi ro: ${data.risk_score}/100${countSuffix}`
+    );
     head.style.fontWeight = "800";
     head.style.color = verdictColor(data.verdict);
     qrResultBox.appendChild(head);
-    if (data.vietqr_bank_name) qrResultBox.appendChild(createEl("div", "", `Ngân hàng VietQR: ${data.vietqr_bank_name}`));
-    if (data.extracted_url_defanged) qrResultBox.appendChild(createEl("div", "mono", `Đích đến an toàn: ${data.extracted_url_defanged}`));
+
+    // Cấp 35: Hiển thị thẻ VietQR EMVCo chuẩn (Ngân hàng, STK, Số tiền, Nội dung, CRC-16)
+    const vq = data.vietqr_details;
+    if (vq && vq.is_valid_emvco && !data.overlay_tampering_suspected) {
+      const card = createEl("div", "vietqr-card");
+      const vqKv = createEl("div", "kv-list");
+      const rows = [
+        ["Ngân hàng (NAPAS)", `${vq.bank_name || data.vietqr_bank_name || "VietQR"}${vq.bank_bin ? ` (BIN ${vq.bank_bin})` : ""}`],
+      ];
+      if (vq.account_number) rows.push(["Số tài khoản (STK)", vq.account_number]);
+      if (vq.amount_formatted_vi) rows.push(["Số tiền thanh toán", vq.amount_formatted_vi]);
+      if (vq.merchant_name) rows.push(["Tên người nhận", vq.merchant_name]);
+      if (vq.purpose_vi) rows.push(["Nội dung CK", vq.purpose_vi]);
+      if (vq.crc_valid !== null && vq.crc_valid !== undefined) {
+        rows.push(["Toàn vẹn EMVCo CRC-16", vq.crc_valid ? "✅ Hợp lệ (Chuẩn EMVCo)" : "❌ Sai mã CRC-16!"]);
+      }
+      renderKvList(vqKv, rows);
+      card.appendChild(vqKv);
+      qrResultBox.appendChild(card);
+    } else if (data.vietqr_bank_name && !data.overlay_tampering_suspected) {
+      qrResultBox.appendChild(createEl("div", "", `Ngân hàng VietQR: ${data.vietqr_bank_name}`));
+    }
+
+    if (data.extracted_url_defanged && !data.overlay_tampering_suspected) {
+      qrResultBox.appendChild(createEl("div", "mono", `Đích đến an toàn: ${data.extracted_url_defanged}`));
+    }
     qrResultBox.appendChild(createEl("p", "", data.warning_vi));
+
+    // Cấp 35: Liệt kê toàn bộ từng mã QR khi phát hiện >= 2 mã (nghi dán đè!)
+    if (Array.isArray(data.multi_qr_items) && data.multi_qr_items.length >= 2) {
+      const list = createEl("div", "evidence-list");
+      data.multi_qr_items.forEach((item) => {
+        const box = createEl("div", `factor-item ${item.verdict === "dangerous" ? "danger" : item.verdict === "suspicious" ? "warning" : "positive"}`);
+        const left = createEl("div");
+        const vqSub = item.vietqr_info;
+        const title = vqSub && vqSub.bank_name
+          ? `Mã QR #${item.index} — VietQR ${vqSub.bank_name}${vqSub.account_number ? ` · STK: ${vqSub.account_number}` : ""}${vqSub.amount_formatted_vi ? ` · ${vqSub.amount_formatted_vi}` : ""}`
+          : `Mã QR #${item.index} — ${String(item.qr_type || "").toUpperCase()} (${item.risk_score}/100)`;
+        left.appendChild(createEl("div", "factor-title", title));
+        left.appendChild(createEl("div", "factor-desc", item.summary_vi || item.raw_content_safe));
+        box.appendChild(left);
+        list.appendChild(box);
+      });
+      qrResultBox.appendChild(list);
+    }
+
     const rec = createEl("div", "", `Khuyến nghị: ${data.recommendation_vi}`);
     rec.style.marginTop = "6px"; rec.style.fontWeight = "600";
     qrResultBox.appendChild(rec);
@@ -1302,11 +1486,25 @@
   }
 
   document.getElementById("demoVietQrBtn").addEventListener("click", () =>
-    scanQrPayloadDemo("00020101021138570010A00000072701270006970436011300110012345670208QRIBFTTA53037045802VN6304ABCD")
+    scanQrPayloadDemo("00020101021238540010A00000072701240006970436011010234567890208QRIBFTTA530370454061500005802VN5915QUAN PHO HA NOI62220818Thanh toan hoa don6304DD89")
   );
   document.getElementById("demoPhishQrBtn").addEventListener("click", () =>
     scanQrPayloadDemo("https://vneid.gov.vn.capnhat-m2.top/VNeID-CapNhat.apk")
   );
+  const demoOverlayQrBtn = document.getElementById("demoOverlayQrBtn");
+  if (demoOverlayQrBtn) {
+    demoOverlayQrBtn.addEventListener("click", async () => {
+      qrResultBox.className = "panel-result show";
+      qrResultBox.textContent = "Đang giải mã ảnh chứa 2 mã QR (mô phỏng dán đè QR độc hại lên bảng VietQR)...";
+      const res = await safeFetchJson("/api/scan/qr/demo-overlay", { method: "POST" });
+      if (!res.ok || !res.data) {
+        qrResultBox.className = "panel-result show dangerous";
+        qrResultBox.textContent = res.error || "Không thể chạy mô phỏng QR dán đè.";
+        return;
+      }
+      renderQrResult(res.data);
+    });
+  }
 
   startCameraBtn.addEventListener("click", async () => {
     try {
@@ -1369,8 +1567,8 @@
   });
 
   const SCAM_DEMOS = {
-    police: "Thông báo KHẨN CẤP từ Công an và Viện kiểm sát: Bạn có liên quan đường dây rửa tiền và có lệnh bắt tạm giam. Yêu cầu giữ bí mật tuyệt đối, không nói cho ai và chuyển tiền vào tài khoản tạm giữ xác minh trong 2 giờ!",
-    vneid: "Cán bộ phường thông báo: CCCD của anh/chị chưa tích hợp định danh mức 2 VNeID. Vui lòng bấm link tải app https://vneid.gov.vn.capnhat-dinhdanh.top/VNeID-v3.apk để cài đặt ứng dụng ngay.",
+    police: "Thông báo KHẨN CẤP từ Công an và Viện kiểm sát: Bạn có liên quan đường dây rửa tiền và có lệnh bắt tạm giam. Gọi ngay +855 88 123 4567, giữ bí mật tuyệt đối, không nói cho ai và chuyển tiền vào tài khoản tạm giữ xác minh trong 2 giờ!",
+    vneid: "Cán bộ phường thông báo: CCCD của anh/chị chưa tích hợp định danh mức 2 VNeID. Gọi hỗ trợ 0912 345 678 hoặc bấm link tải app https://vneid.gov.vn.capnhat-dinhdanh.top/VNeID-v3.apk để cài đặt ứng dụng ngay.",
     job: "TUYỂN CỘNG TÁC VIÊN VIỆC NHẸ LƯƠNG CAO TẠI NHÀ: Chỉ cần like video TikTok và chốt đơn Shopee nhận hoa hồng 500k - 1 triệu/ngày! Nạp tiền làm nhiệm vụ VIP ngay tại https://shopee-nhiemvu-vip.click/join",
   };
 
@@ -1430,7 +1628,41 @@
       box.appendChild(createEl("div", "factor-desc", sc.explanation_vi));
       scamResultBox.appendChild(box);
     });
-    if (data.url_risk_highlights && data.url_risk_highlights.length) {
+    // Cấp 34: Hiển thị danh sách SĐT đã tách & Link sẵn sàng 1 bấm Quét sâu 5 Tầng!
+    if (Array.isArray(data.extracted_phones) && data.extracted_phones.length > 0) {
+      const pWrap = createEl("div", "l2-summary-pills");
+      pWrap.style.marginTop = "8px";
+      data.extracted_phones.forEach((ph) => {
+        const cls = ph.risk === "warning" ? "badge badge-dangerous" : "badge badge-muted";
+        const chip = createEl("span", cls, `📞 ${ph.phone}`);
+        chip.title = ph.note_vi || "";
+        pWrap.appendChild(chip);
+      });
+      scamResultBox.appendChild(pWrap);
+    }
+
+    if (Array.isArray(data.extracted_links_scan_ready) && data.extracted_links_scan_ready.length > 0) {
+      const lWrap = createEl("div", "evidence-list");
+      lWrap.style.marginTop = "8px";
+      data.extracted_links_scan_ready.forEach((lk) => {
+        const row = createEl("div", "ocr-link-row");
+        const left = createEl("div");
+        left.appendChild(createEl("div", "mono", lk.defanged_url));
+        left.appendChild(createEl("div", "factor-desc", `Đánh giá nhanh: ${lk.quick_risk_score}/100 · ${lk.quick_note_vi}`));
+        const scanOneClick = createEl("button", "btn btn-secondary btn-sm", "🛡️ Quét sâu 5 Tầng");
+        scanOneClick.type = "button";
+        scanOneClick.addEventListener("click", () => {
+          switchTab("scanner");
+          urlInput.value = lk.normalized_url;
+          runScan(lk.normalized_url);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        row.appendChild(left);
+        row.appendChild(scanOneClick);
+        lWrap.appendChild(row);
+      });
+      scamResultBox.appendChild(lWrap);
+    } else if (data.url_risk_highlights && data.url_risk_highlights.length) {
       data.url_risk_highlights.forEach((u) => {
         scamResultBox.appendChild(createEl("div", "mono", `Link tách được: ${u.defanged_url} → ${u.risk_score}/100 (${u.note})`));
       });

@@ -264,6 +264,79 @@ class FileAuditResult(BaseModel):
     findings: list[FileAuditFinding] = Field(default_factory=list)
 
 
+class PreviewAnnotation(BaseModel):
+    id: str
+    severity: Literal["danger", "warning", "info"] = "danger"
+    label_vi: str
+    detail_vi: str = ""
+    x_pct: float = Field(..., ge=0.0, le=100.0)
+    y_pct: float = Field(..., ge=0.0, le=100.0)
+    w_pct: float = Field(..., ge=1.0, le=100.0)
+    h_pct: float = Field(..., ge=1.0, le=100.0)
+    source: Literal["dom_bbox", "heuristic_layout"] = "heuristic_layout"
+
+
+class OfficialComparisonInfo(BaseModel):
+    triggered: bool = False
+    brand_id: str | None = None
+    brand_name: str = ""
+    brand_category: str = ""
+    suspect_domain: str = ""
+    official_domain: str = ""
+    official_url: str = ""
+    verified_date: str = ""
+    suspect_ssl_summary: str = ""
+    official_ssl_expected: str = ""
+    suspect_age_summary: str = ""
+    official_age_expected: str = ""
+    mismatch_summary_vi: str = ""
+
+
+class VietQrEmvcoInfo(BaseModel):
+    is_valid_emvco: bool = False
+    crc_valid: bool | None = None
+    bank_bin: str | None = None
+    bank_name: str | None = None
+    account_number: str | None = None
+    service_code: str | None = None
+    service_label_vi: str | None = None
+    amount_vnd: str | None = None
+    amount_formatted_vi: str | None = None
+    currency_code: str | None = None
+    merchant_name: str | None = None
+    merchant_city: str | None = None
+    purpose_vi: str | None = None
+
+
+class MultiQrItem(BaseModel):
+    index: int
+    qr_type: Literal["url", "vietqr_payment", "text", "phone_or_sms", "wifi", "unknown"]
+    raw_content_safe: str
+    risk_score: int = 0
+    verdict: Literal["safe", "suspicious", "dangerous"] = "safe"
+    summary_vi: str = ""
+    vietqr_info: VietQrEmvcoInfo | None = None
+    extracted_url_defanged: str | None = None
+
+
+class OcrExtractedLink(BaseModel):
+    raw_url: str
+    defanged_url: str
+    normalized_url: str
+    quick_risk_score: int = 0
+    quick_verdict: Literal["safe", "suspicious", "dangerous"] = "safe"
+    quick_note_vi: str = ""
+
+
+class OcrExtractResult(BaseModel):
+    engine_mode: str = "local_ocr_fallback"
+    extracted_text: str = ""
+    extracted_links: list[OcrExtractedLink] = Field(default_factory=list)
+    extracted_phones: list[dict] = Field(default_factory=list)
+    qr_payloads_found: list[str] = Field(default_factory=list)
+    summary_vi: str = ""
+
+
 class SandboxAuditResult(BaseModel):
     executed: bool = False
     is_lab_simulation: bool = False
@@ -303,6 +376,7 @@ class SandboxAuditResult(BaseModel):
     sensitive_forms_audit: list[SensitiveFormAudit] = Field(default_factory=list)
     form_audit_summary_vi: str | None = None
     third_party_scripts: list[ThirdPartyScriptEntry] = Field(default_factory=list)
+    preview_annotations: list[PreviewAnnotation] = Field(default_factory=list)
     analysis_coverage_vi: str = ""
     exfiltration_endpoints: list[str] = Field(default_factory=list)
     ai_auditor_mode: str = "deterministic_ai_auditor"
@@ -416,6 +490,7 @@ class ScanResult(BaseModel):
     ml_prediction: MlPredictionResult | None = None
     risk_fusion: RiskFusionBreakdown | None = None
     xai_explanation: XaiExplanation | None = None
+    official_comparison: OfficialComparisonInfo | None = None
     risk_factors: list[RiskFactor] = Field(default_factory=list)
 
 
@@ -469,6 +544,10 @@ class QrScanResult(BaseModel):
     raw_content_safe: str
     extracted_url_defanged: str | None = None
     vietqr_bank_name: str | None = None
+    vietqr_details: VietQrEmvcoInfo | None = None
+    qr_count: int = 0
+    overlay_tampering_suspected: bool = False
+    multi_qr_items: list[MultiQrItem] = Field(default_factory=list)
     warning_vi: str
     recommendation_vi: str
     risk_score: int = Field(default=0, ge=0, le=100)
@@ -496,6 +575,8 @@ class ScamAnalysisResult(BaseModel):
     engine_mode: str = "local_scam_nlp"
     extracted_text: str = ""
     extracted_urls_defanged: list[str] = Field(default_factory=list)
+    extracted_links_scan_ready: list[OcrExtractedLink] = Field(default_factory=list)
+    extracted_phones: list[dict] = Field(default_factory=list)
     url_risk_highlights: list[dict] = Field(default_factory=list)
     matched_scenarios: list[ScamScenarioMatch] = Field(default_factory=list)
     manipulation_tactics_vi: list[str] = Field(default_factory=list)

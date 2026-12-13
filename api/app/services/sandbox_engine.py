@@ -80,6 +80,7 @@ class SandboxCapture:
     cloaking_detected: bool = False
     cloaking_summary: str | None = None
     dom_mutation_delta: dict[str, int] = field(default_factory=dict)
+    dom_bboxes: dict[str, dict[str, float]] = field(default_factory=dict)
     error: str | None = None
 
 
@@ -495,6 +496,52 @@ def _run_sandbox_sync(
             capture.scripts = scripts_collected
             capture.network_requests = net_logs
             capture.executed = True
+
+            # Cấp 32: Trích xuất tọa độ thực (bounding box theo %) của các thành phần rủi ro trước khi chụp Desktop 1280x720
+            try:
+                capture.dom_bboxes = page.evaluate(
+                    """() => {
+                        const W = window.innerWidth || 1280;
+                        const H = window.innerHeight || 720;
+                        const toBox = (el) => {
+                            if (!el) return null;
+                            const r = el.getBoundingClientRect();
+                            if (!r || r.width < 12 || r.height < 12 || r.bottom <= 0 || r.top >= H) return null;
+                            const x = Math.max(0, r.left), y = Math.max(0, r.top);
+                            const w = Math.min(W - x, r.width), h = Math.min(H - y, r.height);
+                            return {
+                                x_pct: +(x / W * 100).toFixed(1),
+                                y_pct: +(y / H * 100).toFixed(1),
+                                w_pct: +(w / W * 100).toFixed(1),
+                                h_pct: +(h / H * 100).toFixed(1),
+                            };
+                        };
+                        const out = {};
+                        const pw = document.querySelector('input[type="password"], input[name*="otp" i], input[name*="cccd" i], input[name*="card" i]');
+                        const formBox = toBox((pw && pw.closest('form')) || document.querySelector('form') || pw);
+                        if (formBox) out.sensitive_form = formBox;
+                        const hdrBox = toBox(document.querySelector('header, .logo, .brand, h1, h2'));
+                        if (hdrBox) out.header_brand = hdrBox;
+                        const bitbBox = toBox(document.querySelector('.bitb-window, .address-bar, .title-bar, .chrome-window'));
+                        if (bitbBox) out.bitb_window = bitbBox;
+                        const capBox = toBox(document.querySelector('.captcha-modal, .captcha-box, [class*="captcha" i]'));
+                        if (capBox) out.captcha_lure = capBox;
+                        const dlBox = toBox(document.querySelector('a[href*=".apk" i], a[href*=".exe" i], a[download]'));
+                        if (dlBox) out.download_button = dlBox;
+                        const cnvBox = toBox(document.querySelector('canvas'));
+                        if (cnvBox) out.canvas_hero = cnvBox;
+                        for (const ifr of document.querySelectorAll('iframe')) {
+                            const st = (ifr.getAttribute('style') || '').toLowerCase().replace(/\\s+/g, '');
+                            if (st.includes('opacity:0')) {
+                                const b = toBox(ifr);
+                                if (b) { out.hidden_iframe = b; break; }
+                            }
+                        }
+                        return out;
+                    }"""
+                ) or {}
+            except Exception:
+                capture.dom_bboxes = {}
 
             # 5. Chụp ảnh giao diện Desktop (1280x720) nén WebP an toàn (tắt animation tránh treo font/ads)
             try:

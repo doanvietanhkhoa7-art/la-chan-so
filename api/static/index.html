@@ -26,7 +26,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.4</span>
+            <span class="level-pill">v1.5</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -157,6 +157,17 @@
           <div id="formAuditDetails" class="l2-summary-pills" style="margin-top: 8px; margin-bottom: 0;"></div>
         </div>
 
+        <!-- KHỐI 1C (CẤP 33 — ĐỐI CHIẾU WEB NGHI VẤN CẠNH TRANG CHÍNH CHỦ TỪ KHO 240+ THƯƠNG HIỆU VN) -->
+        <div class="card official-compare-card" id="officialComparisonCard" style="display: none;">
+          <div class="card-title">
+            <span>⚖️ Đối chiếu Trực tiếp: Web Đang Kiểm tra ↔ Trang Chính chủ (Cấp 33)</span>
+            <span class="badge badge-dangerous" id="officialCompareBadge">Không khớp Chính chủ</span>
+          </div>
+          <p class="muted-p" id="officialCompareReason" style="margin-bottom: 10px;"></p>
+          <div class="comparison-grid" id="officialComparisonGrid"></div>
+          <div id="officialCompareAction" style="margin-top: 10px;"></div>
+        </div>
+
         <!-- KHỐI 2 (LUÔN HIỂN THỊ KHI CÓ ẢNH CHỤP): ẢNH XEM TRƯỚC WEBSITE AN TOÀN -->
         <div class="card" id="previewCard" style="display: none;">
           <div class="card-title">
@@ -175,11 +186,18 @@
               <button type="button" class="tab-btn active" id="tabDesktopBtn">Máy tính (1280×720)</button>
               <button type="button" class="tab-btn" id="tabMobileBtn">Điện thoại (390×844)</button>
             </div>
-            <button type="button" class="btn btn-secondary" id="toggleBlurBtn">Làm mờ bảo vệ</button>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" id="toggleOverlayBtn" style="display: none;">🎯 Ẩn khoanh đỏ</button>
+              <button type="button" class="btn btn-secondary" id="zoomPreviewBtn" style="display: none;">🔍 Phóng to</button>
+              <button type="button" class="btn btn-secondary" id="toggleBlurBtn">Làm mờ bảo vệ</button>
+            </div>
           </div>
 
           <div class="preview-stage" id="previewStage">
-            <img id="previewImg" class="preview-img" alt="Ảnh chụp giao diện xem trước an toàn của website" />
+            <div class="preview-canvas-wrap" id="previewCanvasWrap">
+              <img id="previewImg" class="preview-img" alt="Ảnh chụp giao diện xem trước an toàn của website" />
+              <div id="previewOverlayLayer" class="preview-overlay-layer" aria-label="Khung khoanh đỏ giải thích vị trí rủi ro"></div>
+            </div>
             <div id="blurOverlay" class="blur-overlay">
               <span class="badge badge-dangerous">Ảnh đã làm mờ bảo vệ an toàn</span>
               <span class="blur-caption">Bấm nút bên dưới để xem rõ ảnh chụp tĩnh an toàn của website</span>
@@ -187,6 +205,7 @@
             </div>
             <div id="previewFallbackText" class="preview-fallback" style="display: none;"></div>
           </div>
+          <div id="previewAnnotationsLegend" class="l2-summary-pills" style="margin-top: 10px; margin-bottom: 0; display: none;"></div>
         </div>
 
         <!-- KHỐI 3 (LUÔN HIỂN THỊ ĐỂ TĂNG ĐỘ TIN CẬY): GIẢI PHẪU ĐƯỜNG LINK TRỰC QUAN -->
@@ -401,8 +420,9 @@
           </div>
           <div class="quick-demos">
             <span class="quick-label">Thử nhanh QR:</span>
-            <button type="button" class="chip" id="demoVietQrBtn">VietQR Vietcombank chuẩn</button>
+            <button type="button" class="chip" id="demoVietQrBtn">VietQR EMVCo chuẩn</button>
             <button type="button" class="chip chip-danger" id="demoPhishQrBtn">QR giả mạo VNeID</button>
+            <button type="button" class="chip chip-danger" id="demoOverlayQrBtn">🚨 QR dán đè (2 mã/ảnh)</button>
           </div>
           <div id="qrResultBox" class="panel-result" aria-live="polite"></div>
         </div>
@@ -913,9 +933,25 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL PHÓNG TO ẢNH XEM TRƯỚC AN TOÀN (CẤP 32) ==================== -->
+  <div id="previewZoomBackdrop" class="modal-backdrop" hidden>
+    <div class="zoom-modal" role="dialog" aria-modal="true" aria-labelledby="zoomModalTitle">
+      <div class="modal-header">
+        <h2 id="zoomModalTitle">🔍 Phóng to Ảnh Tĩnh An toàn &amp; Khoanh đỏ Giải thích</h2>
+        <button type="button" class="modal-close" id="closeZoomModalBtn" aria-label="Đóng cửa sổ phóng to">×</button>
+      </div>
+      <div class="zoom-modal-body">
+        <div class="preview-canvas-wrap" id="zoomCanvasWrap">
+          <img id="zoomPreviewImg" class="zoom-preview-img" alt="Ảnh phóng to an toàn của website" />
+          <div id="zoomOverlayLayer" class="preview-overlay-layer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.4</strong> (Cấp 30/100 · Hoàn tất Giai đoạn I, II &amp; III · 5 Tầng AI · Soi Mã nguồn &amp; Tệp An toàn) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.5</strong> (Cấp 35/100 · 244 Thương hiệu VN · Khoanh đỏ Ảnh · Đối chiếu Chính chủ · OCR &amp; VietQR EMVCo) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>

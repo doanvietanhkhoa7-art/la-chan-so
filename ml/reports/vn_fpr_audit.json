@@ -1,18 +1,18 @@
 {
-  "audited_at_utc": "2026-12-13T10:15:34.932038+00:00",
-  "total_clean_vn_urls": 1100,
-  "safe_count": 1088,
-  "false_suspicious_count": 12,
+  "audited_at_utc": "2026-12-13T10:35:05.684012+00:00",
+  "total_clean_vn_urls": 1476,
+  "safe_count": 1465,
+  "false_suspicious_count": 11,
   "false_dangerous_count": 0,
   "fpr_dangerous_pct": 0.0,
-  "suspicious_rate_pct": 1.091,
-  "avg_latency_ms": 21.04,
-  "mean_risk_score": 3.22,
+  "suspicious_rate_pct": 0.745,
+  "avg_latency_ms": 21.9,
+  "mean_risk_score": 2.73,
   "kpi_fpr_le_0_5_pct_met": true,
   "by_category": {
     "bao_chi_truyen_thong": {
-      "total": 131,
-      "safe": 131
+      "total": 125,
+      "safe": 125
     },
     "co_quan_nha_nuoc_gov": {
       "total": 116,
@@ -27,8 +27,8 @@
       "safe": 111
     },
     "official_bank": {
-      "total": 113,
-      "safe": 113
+      "total": 158,
+      "safe": 158
     },
     "official_bigtech": {
       "total": 102,
@@ -39,33 +39,49 @@
       "safe": 3
     },
     "official_ecommerce": {
-      "total": 25,
-      "safe": 25
+      "total": 58,
+      "safe": 58
+    },
+    "official_education": {
+      "total": 50,
+      "safe": 50
     },
     "official_fintech": {
-      "total": 34,
-      "safe": 34
+      "total": 88,
+      "safe": 88
     },
     "official_government": {
-      "total": 54,
-      "safe": 54
+      "total": 99,
+      "safe": 99
+    },
+    "official_insurance": {
+      "total": 45,
+      "safe": 45
     },
     "official_logistics": {
-      "total": 28,
-      "safe": 28
+      "total": 46,
+      "safe": 46
     },
     "official_media": {
-      "total": 18,
-      "safe": 18
+      "total": 35,
+      "safe": 35
     },
     "official_telco": {
-      "total": 21,
-      "safe": 21
+      "total": 30,
+      "safe": 30
+    },
+    "official_transport": {
+      "total": 37,
+      "safe": 37
+    },
+    "official_utility": {
+      "total": 29,
+      "safe": 29
     },
     "tmdt_cong_nghe_doi_song": {
       "total": 191,
-      "safe": 179,
-      "suspicious": 12
+      "safe": 180,
+      "suspicious": 11
     },
     "vn_clean_article_hard_negative": {
       "total": 10,
@@ -113,19 +129,10 @@
     {
       "url": "https://khoa-hoc-may-tinh.vercel.app/bai-tap-tuan-1",
       "category": "tmdt_cong_nghe_doi_song",
-      "score": 44,
+      "score": 42,
       "l1": 0,
       "l2_heur": 14,
-      "ml_score": 83,
-      "brand_imp": null
-    },
-    {
-      "url": "https://khoa-hoc-may-tinh.vercel.app/gioi-thieu",
-      "category": "tmdt_cong_nghe_doi_song",
-      "score": 32,
-      "l1": 0,
-      "l2_heur": 14,
-      "ml_score": 57,
+      "ml_score": 77,
       "brand_imp": null
     },
     {

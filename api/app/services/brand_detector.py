@@ -95,6 +95,8 @@ class BrandEntry:
     official_domains: tuple[str, ...]
     keywords: tuple[str, ...]
     short_aliases: tuple[str, ...]
+    verified_url: str = ""
+    verified_date: str = ""
 
 
 @dataclass(frozen=True)
@@ -136,13 +138,16 @@ def load_brands_registry() -> list[BrandEntry]:
     if path.exists():
         raw = json.loads(path.read_text(encoding="utf-8"))
         for item in raw.get("brands", []):
+            doms = tuple(d.lower() for d in item.get("official_domains", []))
             entry = BrandEntry(
                 id=str(item["id"]).lower(),
                 name=str(item["name"]),
                 category=str(item.get("category", "other")),
-                official_domains=tuple(d.lower() for d in item.get("official_domains", [])),
+                official_domains=doms,
                 keywords=tuple(k.lower().replace("-", "") for k in item.get("keywords", [])),
                 short_aliases=tuple(a.lower() for a in item.get("short_aliases", [])),
+                verified_url=str(item.get("verified_url") or (f"https://{doms[0]}" if doms else "")),
+                verified_date=str(item.get("verified_date") or ""),
             )
             entries.append(entry)
             for dom in entry.official_domains:
@@ -157,6 +162,16 @@ def get_official_domain_map() -> dict[str, BrandEntry]:
     if _OFFICIAL_DOMAIN_MAP_CACHE is None:
         load_brands_registry()
     return _OFFICIAL_DOMAIN_MAP_CACHE or {}
+
+
+def get_brand_by_id(brand_id: str | None) -> BrandEntry | None:
+    if not brand_id:
+        return None
+    bid = brand_id.strip().lower()
+    for b in load_brands_registry():
+        if b.id == bid:
+            return b
+    return None
 
 
 def damerau_levenshtein(a: str, b: str) -> int:

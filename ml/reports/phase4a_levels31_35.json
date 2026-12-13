@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-12-13T10:35:07.235561+00:00",
+  "phase": "Giai đoạn IV-A — Kho 240+ Thương hiệu, Khoanh đỏ Ảnh, Đối chiếu Chính chủ, OCR & VietQR EMVCo (Cấp 31 → Cấp 35)",
+  "level31_brands_200plus": {
+    "total_brands": 244,
+    "total_official_domains": 317,
+    "verified_with_url_and_date": 244,
+    "categories": {
+      "bank": 48,
+      "fintech": 30,
+      "government": 33,
+      "ecommerce": 23,
+      "logistics": 16,
+      "telco": 6,
+      "media": 14,
+      "bigtech": 14,
+      "crypto": 1,
+      "insurance": 14,
+      "education": 26,
+      "utility": 8,
+      "transport": 11
+    },
+    "kpi_target": ">= 200 organizations with verified URL",
+    "kpi_passed": true
+  },
+  "level32_redbox_overlay": {
+    "dom_bbox_annotations_count": 4,
+    "fallback_annotations_count": 2,
+    "clean_page_red_boxes": 0,
+    "kpi_passed": true
+  },
+  "level33_official_comparison": {
+    "impersonation_cases_compared": 3,
+    "total_impersonation_cases": 3,
+    "official_site_false_trigger": 0,
+    "kpi_passed": true
+  },
+  "level34_ocr_entity_extraction": {
+    "samples": 5,
+    "urls_extracted": 5,
+    "phones_extracted": 5,
+    "extraction_recall": 1.0,
+    "kpi_passed": true
+  },
+  "level35_vietqr_emvco_and_overlay": {
+    "valid_vietqr_decoded": 5,
+    "valid_vietqr_total": 5,
+    "tampered_crc16_caught": true,
+    "overlay_phish_qr_caught": true,
+    "overlay_swapped_account_caught": true,
+    "kpi_passed": true
+  },
+  "all_5_kpis_passed": true
+}
