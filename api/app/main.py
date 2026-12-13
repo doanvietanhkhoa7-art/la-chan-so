@@ -24,6 +24,12 @@ from app.core.metrics import metrics
 from app.core.rate_limit import api_rate_limiter
 from app.core.security import InvalidUrlError, UnsafeTargetError, defang_url, normalize_url
 from app.db.database import get_feed_summary, get_recent_scans, get_scan_by_id, init_db
+from app.db.turso_sync import (
+    get_db_persistence_status,
+    hydrate_local_from_turso,
+    is_turso_configured,
+    push_local_to_turso,
+)
 from app.models.schemas import (
     ApiKeyIssueRequest,
     BrandRegistrySummary,
@@ -86,6 +92,7 @@ if str(settings.repo_root) not in sys.path:
 
 SCAN_ID_RE = re.compile(r"^[a-f0-9]{10}$")
 MAX_UPLOAD_BYTES = 6 * 1024 * 1024  # 6 MB giới hạn an toàn chống DoS bộ nhớ
+_SERVER_STARTED_AT = time.monotonic()
 
 
 async def _background_startup_sync() -> None:
@@ -99,6 +106,9 @@ async def _background_startup_sync() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    # Cấp 12: Kéo toàn bộ 6 bảng dữ liệu bền vững từ Turso Cloud về SQLite cục bộ nếu đã cấu hình
+    if is_turso_configured():
+        await asyncio.to_thread(hydrate_local_from_turso)
     seed_demo_threats()
     settings.previews_dir.mkdir(parents=True, exist_ok=True)
     # Làm nóng Brand Vault & ML Model vào RAM ngay khi khởi động
@@ -168,7 +178,7 @@ async def observability_and_rate_limit_middleware(request: Request, call_next):
     t0 = time.perf_counter()
     path = request.url.path
 
-    if settings.rate_limit_enabled and path.startswith("/api/"):
+    if settings.rate_limit_enabled and path.startswith("/api/") and path != "/api/ping":
         client_ip = _extract_client_ip(request)
         allowed, remaining, reset_s = api_rate_limiter.check(client_ip)
         if not allowed:
@@ -235,6 +245,17 @@ async def serve_widget_demo():
 # ======================== SYSTEM & OBSERVABILITY ========================
 
 
+@app.get("/api/ping", tags=["Level 13 - Keep-Alive & Warmup"])
+async def warmup_ping() -> dict:
+    """Endpoint giữ ấm siêu nhẹ (< 2ms, miễn rate-limit) cho lịch ping 07:00–23:00 VN & đánh thức máy chủ."""
+    return {
+        "ok": True,
+        "status": "awake",
+        "uptime_seconds": round(time.monotonic() - _SERVER_STARTED_AT, 1),
+        "db_persistence_mode": "turso_cloud" if is_turso_configured() else "local_sqlite",
+    }
+
+
 @app.get("/api/health", response_model=HealthResponse, tags=["System"])
 async def health_check() -> HealthResponse:
     total, _ = get_feed_summary()
@@ -244,13 +265,43 @@ async def health_check() -> HealthResponse:
         status="ok",
         app_name=settings.app_name,
         version=settings.app_version,
-        level="Cấp 11 / 100 — Lá Chắn Số v1.1 (Full 5 Tầng AI · CT Logs Radar · Vision · ML SHAP · QR/Tin nhắn · Extension · Open API)",
+        level="Cấp 14 / 100 — Lá Chắn Số v1.2 (Full 5 Tầng AI · CT Logs · CSDL Bền Turso · Giữ ấm · Nhật ký KHKT)",
         threat_entries_loaded=total,
         brands_protected=len(brands),
         features_extracted=len(FEATURE_NAMES),
         vision_vault_brands=len(vault),
         ml_model_loaded=is_ml_model_ready(),
+        uptime_seconds=round(time.monotonic() - _SERVER_STARTED_AT, 1),
+        db_persistence_mode="turso_cloud" if is_turso_configured() else "local_sqlite",
     )
+
+
+@app.get("/api/db/status", tags=["Level 12 - Persistent Cloud DB"])
+async def read_db_persistence_status() -> dict:
+    """Kiểm tra trạng thái CSDL bền vững Cấp 12 (Turso Cloud vs SQLite cục bộ, tuyệt đối không lộ token)."""
+    return get_db_persistence_status()
+
+
+@app.post("/api/db/sync", tags=["Level 12 - Persistent Cloud DB"])
+async def sync_db_with_cloud() -> dict:
+    """Đồng bộ 2 chiều (đẩy bản ghi cục bộ lên Turso & kéo bản ghi mới từ Turso về)."""
+    if not is_turso_configured():
+        return {
+            "ok": False,
+            "configured": False,
+            "message_vi": "Chưa gắn TURSO_DATABASE_URL và TURSO_AUTH_TOKEN. Xem docs/TURSO_AND_WARMUP_GUIDE.md để bật lưu trữ bền vững 0đ.",
+            "status": get_db_persistence_status(),
+        }
+    pushed = await asyncio.to_thread(push_local_to_turso)
+    hydrated = await asyncio.to_thread(hydrate_local_from_turso)
+    return {
+        "ok": True,
+        "configured": True,
+        "pushed_counts": pushed,
+        "hydrated_counts": hydrated,
+        "message_vi": "Đã đồng bộ hai chiều thành công giữa SQLite cục bộ và Turso Cloud!",
+        "status": get_db_persistence_status(),
+    }
 
 
 @app.get("/api/metrics", tags=["Level 9 - Production & Monitoring"])

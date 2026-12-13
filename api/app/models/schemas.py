@@ -312,6 +312,8 @@ class HealthResponse(BaseModel):
     features_extracted: int = 37
     vision_vault_brands: int = 0
     ml_model_loaded: bool = False
+    uptime_seconds: float = 0.0
+    db_persistence_mode: str = "local_sqlite"
 
 
 class QrScanResult(BaseModel):

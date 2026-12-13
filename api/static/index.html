@@ -26,7 +26,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.1</span>
+            <span class="level-pill">v1.2</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -52,6 +52,13 @@
       <button type="button" class="nav-tab" data-tab="community-hub">🚨 Cảnh báo &amp; Báo cáo</button>
     </nav>
   </header>
+
+  <div id="warmupBanner" class="container" hidden>
+    <div class="warmup-banner" role="status" aria-live="polite">
+      <span class="warmup-spinner" aria-hidden="true"></span>
+      <span id="warmupBannerText">Máy chủ miễn phí đang khởi động sau khi nghỉ (~15–45 giây) — Lá Chắn Số sẽ tự động tiếp tục ngay khi sẵn sàng...</span>
+    </div>
+  </div>
 
   <main class="container">
     <!-- ==================== TAB 1: KIỂM TRA LINK (ĐƠN GIẢN MẶC ĐỊNH ↔ CHUYÊN GIA 1 BẤM) ==================== -->
@@ -832,6 +839,18 @@
           <div id="geminiTestResult" class="panel-result" aria-live="polite"></div>
         </div>
 
+        <div class="sys-row sys-row-col">
+          <div class="sys-ai-head">
+            <div>
+              <div class="sys-label">CSDL Bền vững (Cấp 12 — Chống mất dữ liệu trên Render Free)</div>
+              <div class="sys-value" id="dbPersistText">Đang kiểm tra trạng thái lưu trữ...</div>
+            </div>
+            <button type="button" class="btn btn-secondary" id="syncDbCloudBtn">🔄 Đồng bộ Cloud</button>
+          </div>
+          <div id="dbPersistDetail" class="sys-subnote"></div>
+          <div id="dbSyncResult" class="panel-result" aria-live="polite"></div>
+        </div>
+
         <div class="sys-row">
           <div>
             <div class="sys-label">Hồ sơ Trình diễn &amp; Chấm giải ViSEF 2027</div>
@@ -850,7 +869,7 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM ViSEF THPT 2027 · <strong>Lá Chắn Số v1.1</strong> (Cấp 11/100 · Động cơ 5 Tầng AI &amp; Radar CT Logs) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.2</strong> (Cấp 14/100 · Động cơ 5 Tầng AI · CT Logs · CSDL Bền vững) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>

@@ -17,6 +17,7 @@ from typing import Any
 
 from app.core.security import normalize_url
 from app.db.database import _connect, query_ct_alert_match, query_threat_matches
+from app.db.turso_sync import replicate_write
 from app.services.brand_detector import get_official_domain_map
 from app.services.feature_extractor import analyze_url_level2
 from app.services.ml_engine import predict_url_ml
@@ -34,22 +35,22 @@ def issue_api_key(*, owner_name: str, organization: str) -> dict[str, Any]:
     prefix = raw_key[:14] + "..."
     now_iso = datetime.now(timezone.utc).isoformat()
 
+    insert_sql = """
+        INSERT OR REPLACE INTO api_keys (
+            key_id, key_hash, key_prefix, owner_name, organization, created_at, requests_count, is_active
+        ) VALUES (?, ?, ?, ?, ?, ?, 0, 1)
+    """
+    insert_params = (
+        key_id,
+        key_hash,
+        prefix,
+        owner_name.strip()[:80],
+        organization.strip()[:100],
+        now_iso,
+    )
     with _connect() as conn:
-        conn.execute(
-            """
-            INSERT INTO api_keys (
-                key_id, key_hash, key_prefix, owner_name, organization, created_at, requests_count, is_active
-            ) VALUES (?, ?, ?, ?, ?, ?, 0, 1)
-            """,
-            (
-                key_id,
-                key_hash,
-                prefix,
-                owner_name.strip()[:80],
-                organization.strip()[:100],
-                now_iso,
-            ),
-        )
+        conn.execute(insert_sql, insert_params)
+    replicate_write(insert_sql, insert_params)
 
     return {
         "key_id": key_id,
@@ -80,12 +81,13 @@ def touch_api_key_if_present(raw_key: str | None) -> bool:
     if not raw_key or not raw_key.strip():
         return False
     kh = _hash_key(raw_key.strip())
+    update_sql = "UPDATE api_keys SET requests_count = requests_count + 1 WHERE key_hash = ? AND is_active = 1"
     with _connect() as conn:
-        cur = conn.execute(
-            "UPDATE api_keys SET requests_count = requests_count + 1 WHERE key_hash = ? AND is_active = 1",
-            (kh,),
-        )
-        return cur.rowcount > 0
+        cur = conn.execute(update_sql, (kh,))
+        matched = cur.rowcount > 0
+    if matched:
+        replicate_write(update_sql, (kh,))
+    return matched
 
 
 def run_quick_check(raw_url: str, *, api_key: str | None = None) -> dict[str, Any]:

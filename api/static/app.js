@@ -153,29 +153,73 @@
     return fallback;
   }
 
+  // Cấp 13: Thanh thông báo đánh thức máy chủ Render Free thân thiện & tự động thử lại khi cold start
+  const warmupBanner = document.getElementById("warmupBanner");
+  const warmupBannerText = document.getElementById("warmupBannerText");
+  let serverAwakeConfirmed = false;
+
+  function showWarmupBanner(msg) {
+    if (!warmupBanner) return;
+    if (msg && warmupBannerText) warmupBannerText.textContent = msg;
+    warmupBanner.hidden = false;
+  }
+
+  function hideWarmupBanner() {
+    if (warmupBanner) warmupBanner.hidden = true;
+  }
+
   async function safeFetchJson(url, options = {}) {
+    const retryDelays = [2500, 5000, 8000];
+    const maxAttempts = options.noRetry ? 1 : 4;
+    let slowTimer = null;
+
+    if (!serverAwakeConfirmed) {
+      slowTimer = setTimeout(() => {
+        showWarmupBanner("Máy chủ miễn phí đang khởi động sau khi nghỉ (~15–45 giây) — vui lòng giữ trang, hệ thống sẽ tự chạy ngay khi sẵn sàng...");
+      }, 3500);
+    }
+
     try {
-      const resp = await fetch(url, options);
-      let data = null;
-      try {
-        data = await resp.json();
-      } catch {
-        data = null;
+      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+        try {
+          const resp = await fetch(url, options);
+          if ([502, 503, 504].includes(resp.status) && attempt < maxAttempts - 1) {
+            showWarmupBanner(`Máy chủ đang khởi động lại (thử kết nối lần ${attempt + 2}/${maxAttempts}) — vui lòng chờ vài giây...`);
+            await new Promise((r) => setTimeout(r, retryDelays[attempt] || 4000));
+            continue;
+          }
+          serverAwakeConfirmed = true;
+          hideWarmupBanner();
+          let data = null;
+          try {
+            data = await resp.json();
+          } catch {
+            data = null;
+          }
+          if (!resp.ok) {
+            const defaultMsg = resp.status === 429
+              ? "Bạn gửi yêu cầu quá nhanh. Vui lòng chờ vài giây rồi thử lại."
+              : `Máy chủ trả về lỗi (HTTP ${resp.status}).`;
+            return { ok: false, status: resp.status, data, error: extractErrorMessage(data, defaultMsg) };
+          }
+          return { ok: true, status: resp.status, data, error: null };
+        } catch {
+          if (attempt < maxAttempts - 1) {
+            showWarmupBanner(`Đang đánh thức máy chủ Lá Chắn Số (thử kết nối lần ${attempt + 2}/${maxAttempts})...`);
+            await new Promise((r) => setTimeout(r, retryDelays[attempt] || 4000));
+            continue;
+          }
+          return {
+            ok: false,
+            status: 0,
+            data: null,
+            error: "Máy chủ đang tạm nghỉ hoặc mất kết nối mạng. Bạn hãy đợi 15 giây rồi bấm thử lại nhé.",
+          };
+        }
       }
-      if (!resp.ok) {
-        const defaultMsg = resp.status === 429
-          ? "Bạn gửi yêu cầu quá nhanh. Vui lòng chờ vài giây rồi thử lại."
-          : `Máy chủ trả về lỗi (HTTP ${resp.status}).`;
-        return { ok: false, status: resp.status, data, error: extractErrorMessage(data, defaultMsg) };
-      }
-      return { ok: true, status: resp.status, data, error: null };
-    } catch {
-      return {
-        ok: false,
-        status: 0,
-        data: null,
-        error: "Không thể kết nối tới máy chủ Lá Chắn Số. Hãy kiểm tra kết nối mạng hoặc khởi chạy máy chủ.",
-      };
+      return { ok: false, status: 0, data: null, error: "Không thể kết nối tới máy chủ Lá Chắn Số." };
+    } finally {
+      if (slowTimer) clearTimeout(slowTimer);
     }
   }
 
@@ -321,12 +365,61 @@
     familyShareFeedback.textContent = lastFamilyShareText;
   });
 
-  // ==================== SYSTEM MODAL & GEMINI API TEST ====================
+  // ==================== SYSTEM MODAL, TURSO CLOUD DB & GEMINI API TEST ====================
+  const dbPersistText = document.getElementById("dbPersistText");
+  const dbPersistDetail = document.getElementById("dbPersistDetail");
+  const syncDbCloudBtn = document.getElementById("syncDbCloudBtn");
+  const dbSyncResult = document.getElementById("dbSyncResult");
+
+  async function loadDbStatus() {
+    if (!dbPersistText) return;
+    const res = await safeFetchJson("/api/db/status");
+    if (!res.ok || !res.data) {
+      dbPersistText.textContent = "SQLite Cục bộ";
+      return;
+    }
+    const d = res.data;
+    dbPersistText.textContent = d.label_vi || d.mode;
+    const lc = d.local_counts || {};
+    const summary = `Bản ghi hiện có: ${lc.scans || 0} lượt quét · ${lc.survey_responses || 0} phiếu khảo sát · ${lc.community_reports || 0} báo cáo cộng đồng · ${lc.ct_alerts || 0} cảnh báo CT Logs.`;
+    const extra = d.configured
+      ? ` Đã đồng bộ ghi ${d.replicated_writes || 0} lần${d.last_sync_at ? ` · Lần cuối: ${formatLocalTime(d.last_sync_at)}` : ""}.`
+      : " Gắn TURSO_DATABASE_URL & TURSO_AUTH_TOKEN (0đ) trên Render để giữ dữ liệu vĩnh viễn.";
+    if (dbPersistDetail) dbPersistDetail.textContent = summary + extra;
+  }
+
+  if (syncDbCloudBtn) {
+    syncDbCloudBtn.addEventListener("click", async () => {
+      syncDbCloudBtn.disabled = true;
+      syncDbCloudBtn.textContent = "Đang đồng bộ...";
+      if (dbSyncResult) {
+        dbSyncResult.className = "panel-result show";
+        dbSyncResult.textContent = "Đang kiểm tra & đồng bộ 6 bảng dữ liệu bền vững...";
+      }
+      const res = await safeFetchJson("/api/db/sync", { method: "POST" });
+      syncDbCloudBtn.disabled = false;
+      syncDbCloudBtn.textContent = "🔄 Đồng bộ Cloud";
+      if (!res.ok || !res.data) {
+        if (dbSyncResult) {
+          dbSyncResult.className = "panel-result show dangerous";
+          dbSyncResult.textContent = res.error || "Đồng bộ thất bại.";
+        }
+        return;
+      }
+      if (dbSyncResult) {
+        dbSyncResult.className = `panel-result show ${res.data.ok ? "safe" : "suspicious"}`;
+        dbSyncResult.textContent = res.data.message_vi || "Hoàn tất đồng bộ.";
+      }
+      loadDbStatus();
+    });
+  }
+
   function openSystemModal() {
     systemModalBackdrop.hidden = false;
     loadFeedsStatus();
     loadHealthAndBrands();
     loadAiStatus();
+    loadDbStatus();
   }
 
   function closeSystemModal() {

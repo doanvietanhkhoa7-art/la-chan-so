@@ -18,6 +18,7 @@ import numpy as np
 from scipy import stats
 
 from app.db.database import _connect
+from app.db.turso_sync import replicate_write
 
 GROUP_LABELS_VI = {
     "hoc_sinh": "Học sinh THPT",
@@ -51,8 +52,9 @@ def submit_survey_response(
 ) -> dict[str, Any]:
     sus = compute_sus_score(sus_answers)
     now_iso = datetime.now(timezone.utc).isoformat()
+    clean_note = (feedback_note or "").strip()[:500]
     with _connect() as conn:
-        conn.execute(
+        cur = conn.execute(
             """
             INSERT INTO survey_responses (
                 created_at, participant_group, pre_test_score, post_test_score,
@@ -66,7 +68,27 @@ def submit_survey_response(
                 int(post_test_score),
                 sus,
                 int(xai_clarity_rating),
-                (feedback_note or "").strip()[:500],
+                clean_note,
+            ),
+        )
+        row_id = cur.lastrowid
+    if row_id is not None:
+        replicate_write(
+            """
+            INSERT OR REPLACE INTO survey_responses (
+                id, created_at, participant_group, pre_test_score, post_test_score,
+                sus_score, xai_clarity_rating, feedback_note
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                row_id,
+                now_iso,
+                participant_group,
+                int(pre_test_score),
+                int(post_test_score),
+                sus,
+                int(xai_clarity_rating),
+                clean_note,
             ),
         )
     return {

@@ -9,21 +9,31 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 from app.core.config import settings
+from app.db.turso_sync import replicate_batch, replicate_write
 
 
-def _connect(db_path: Path | None = None) -> sqlite3.Connection:
+@contextmanager
+def _connect(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
     target = db_path or settings.resolved_db_path
     target.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(target), timeout=15.0)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
-    return conn
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def init_db(db_path: Path | None = None) -> None:
@@ -165,28 +175,28 @@ def init_db(db_path: Path | None = None) -> None:
 
 
 def save_scan(result_dict: dict[str, Any], db_path: Path | None = None) -> None:
-    """Lưu kết quả quét vào bảng `scans`."""
+    """Lưu kết quả quét vào bảng `scans` (và đồng bộ bền vững lên Turso Cloud nếu đã cấu hình)."""
+    sql = """
+        INSERT OR REPLACE INTO scans (
+            scan_id, scanned_at, input_url, final_url, defanged_final_url,
+            registered_domain, risk_score, verdict, verdict_label, result_json
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """
+    params = (
+        result_dict["scan_id"],
+        result_dict["scanned_at"],
+        result_dict["input_url"],
+        result_dict["final_url"],
+        result_dict["defanged_final_url"],
+        result_dict["dns_info"]["registered_domain"],
+        result_dict["risk_score"],
+        result_dict["verdict"],
+        result_dict["verdict_label"],
+        json.dumps(result_dict, ensure_ascii=False),
+    )
     with _connect(db_path) as conn:
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO scans (
-                scan_id, scanned_at, input_url, final_url, defanged_final_url,
-                registered_domain, risk_score, verdict, verdict_label, result_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                result_dict["scan_id"],
-                result_dict["scanned_at"],
-                result_dict["input_url"],
-                result_dict["final_url"],
-                result_dict["defanged_final_url"],
-                result_dict["dns_info"]["registered_domain"],
-                result_dict["risk_score"],
-                result_dict["verdict"],
-                result_dict["verdict_label"],
-                json.dumps(result_dict, ensure_ascii=False),
-            ),
-        )
+        conn.execute(sql, params)
+    replicate_write(sql, params)
 
 
 def get_scan_by_id(scan_id: str, db_path: Path | None = None) -> dict[str, Any] | None:
@@ -334,65 +344,64 @@ def upsert_ct_alert(
     alert: dict[str, Any], *, max_keep: int = 500, db_path: Path | None = None
 ) -> None:
     """Lưu hoặc cập nhật 1 cảnh báo sớm từ Certificate Transparency Logs (Cấp 11) và giới hạn dung lượng bảng."""
+    upsert_sql = """
+        INSERT INTO ct_alerts (
+            alert_id, detected_at, cert_issued_at, detection_delay_seconds,
+            hostname, defanged_hostname, registered_domain, issuer, source,
+            matched_brand_id, matched_brand_name, technique, technique_label_vi,
+            risk_score, ml_probability, verdict, official_domains_json,
+            cert_fingerprint, note_vi
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(hostname) DO UPDATE SET
+            detected_at = excluded.detected_at,
+            cert_issued_at = excluded.cert_issued_at,
+            detection_delay_seconds = MIN(ct_alerts.detection_delay_seconds, excluded.detection_delay_seconds),
+            issuer = excluded.issuer,
+            source = excluded.source,
+            matched_brand_id = excluded.matched_brand_id,
+            matched_brand_name = excluded.matched_brand_name,
+            technique = excluded.technique,
+            technique_label_vi = excluded.technique_label_vi,
+            risk_score = MAX(ct_alerts.risk_score, excluded.risk_score),
+            ml_probability = excluded.ml_probability,
+            verdict = excluded.verdict,
+            official_domains_json = excluded.official_domains_json,
+            cert_fingerprint = excluded.cert_fingerprint,
+            note_vi = excluded.note_vi
+    """
+    upsert_params = (
+        alert["alert_id"],
+        alert["detected_at"],
+        alert["cert_issued_at"],
+        float(alert["detection_delay_seconds"]),
+        alert["hostname"].lower(),
+        alert["defanged_hostname"],
+        alert["registered_domain"].lower(),
+        alert["issuer"],
+        alert["source"],
+        alert.get("matched_brand_id"),
+        alert.get("matched_brand_name"),
+        alert.get("technique"),
+        alert.get("technique_label_vi"),
+        int(alert["risk_score"]),
+        alert.get("ml_probability"),
+        alert["verdict"],
+        json.dumps(alert.get("official_domains") or [], ensure_ascii=False),
+        alert.get("cert_fingerprint") or "",
+        alert["note_vi"],
+    )
+    trim_sql = """
+        DELETE FROM ct_alerts
+        WHERE alert_id NOT IN (
+            SELECT alert_id FROM ct_alerts ORDER BY detected_at DESC LIMIT ?
+        )
+    """
+    trim_params = (max(50, int(max_keep)),)
     with _connect(db_path) as conn:
-        conn.execute(
-            """
-            INSERT INTO ct_alerts (
-                alert_id, detected_at, cert_issued_at, detection_delay_seconds,
-                hostname, defanged_hostname, registered_domain, issuer, source,
-                matched_brand_id, matched_brand_name, technique, technique_label_vi,
-                risk_score, ml_probability, verdict, official_domains_json,
-                cert_fingerprint, note_vi
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(hostname) DO UPDATE SET
-                detected_at = excluded.detected_at,
-                cert_issued_at = excluded.cert_issued_at,
-                detection_delay_seconds = MIN(ct_alerts.detection_delay_seconds, excluded.detection_delay_seconds),
-                issuer = excluded.issuer,
-                source = excluded.source,
-                matched_brand_id = excluded.matched_brand_id,
-                matched_brand_name = excluded.matched_brand_name,
-                technique = excluded.technique,
-                technique_label_vi = excluded.technique_label_vi,
-                risk_score = MAX(ct_alerts.risk_score, excluded.risk_score),
-                ml_probability = excluded.ml_probability,
-                verdict = excluded.verdict,
-                official_domains_json = excluded.official_domains_json,
-                cert_fingerprint = excluded.cert_fingerprint,
-                note_vi = excluded.note_vi
-            """,
-            (
-                alert["alert_id"],
-                alert["detected_at"],
-                alert["cert_issued_at"],
-                float(alert["detection_delay_seconds"]),
-                alert["hostname"].lower(),
-                alert["defanged_hostname"],
-                alert["registered_domain"].lower(),
-                alert["issuer"],
-                alert["source"],
-                alert.get("matched_brand_id"),
-                alert.get("matched_brand_name"),
-                alert.get("technique"),
-                alert.get("technique_label_vi"),
-                int(alert["risk_score"]),
-                alert.get("ml_probability"),
-                alert["verdict"],
-                json.dumps(alert.get("official_domains") or [], ensure_ascii=False),
-                alert.get("cert_fingerprint") or "",
-                alert["note_vi"],
-            ),
-        )
+        conn.execute(upsert_sql, upsert_params)
         # Giữ tối đa `max_keep` bản ghi mới nhất để bảo vệ RAM/đĩa trên Cloud Free
-        conn.execute(
-            """
-            DELETE FROM ct_alerts
-            WHERE alert_id NOT IN (
-                SELECT alert_id FROM ct_alerts ORDER BY detected_at DESC LIMIT ?
-            )
-            """,
-            (max(50, int(max_keep)),),
-        )
+        conn.execute(trim_sql, trim_params)
+    replicate_batch([(upsert_sql, upsert_params), (trim_sql, trim_params)])
 
 
 def list_ct_alerts(

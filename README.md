@@ -1,4 +1,4 @@
-# LÁ CHẮN SỐ v1.0 (Digital Shield) — Dự án STEM / ViSEF THPT 2027
+# LÁ CHẮN SỐ v1.2 (Digital Shield) — Dự án STEM / KHKT THPT (Thi Tháng 12/2027)
 
 > *"Soi thấu mọi đường link — An toàn trước khi chạm"*
 
@@ -9,11 +9,13 @@
 - **Báo cáo Khoa học chuẩn ViSEF/ISEF 2027**: [docs/VISEF_SCIENTIFIC_REPORT.md](./docs/VISEF_SCIENTIFIC_REPORT.md)
 - **Thiết kế Poster A0 & Kịch bản Video 4 phút**: [docs/VISEF_POSTER_AND_VIDEO_SCRIPT.md](./docs/VISEF_POSTER_AND_VIDEO_SCRIPT.md)
 - **Cẩm nang Phản biện 25 Câu hỏi Giám khảo**: [docs/VISEF_JUDGE_QA_25.md](./docs/VISEF_JUDGE_QA_25.md)
+- **Nhật ký Nghiên cứu & Khai báo AI Minh bạch (Cấp 14)**: [docs/RESEARCH_LOG.md](./docs/RESEARCH_LOG.md)
+- **Hướng dẫn Bật Turso CSDL Bền vững & Giữ ấm 0đ (Cấp 12–13)**: [docs/TURSO_AND_WARMUP_GUIDE.md](./docs/TURSO_AND_WARMUP_GUIDE.md)
 - **Hướng dẫn Sử dụng bản Word (Cấp 1–4)**: [docs/Huong_Dan_Su_Dung_La_Chan_So_Cap_1_den_4.docx](./docs/Huong_Dan_Su_Dung_La_Chan_So_Cap_1_den_4.docx)
 
 ---
 
-## Trạng thái hiện tại: `11 / 100 Cấp đã hoàn thành ✓` (Hoàn tất Giai đoạn I `10/10` + Giai đoạn II Cấp 11 CT Logs!)
+## Trạng thái hiện tại: `14 / 100 Cấp đã hoàn thành ✓` (Hoàn tất Giai đoạn I `10/10` + Giai đoạn II `4/10`!)
 
 ### Giai đoạn I — 10 Cấp Lõi Thi đấu ViSEF 2027 (Hoàn thành 10/10 ✓)
 - [x] **Cấp 1**: Monorepo chuẩn, Backend `FastAPI`, chống SSRF, giải nén Redirect 10 hops, DNS/SSL/RDAP, đồng bộ **`151.232` mục sống** (OpenPhish + Phishing Army) vào SQLite có Expression Index (`< 3,5 ms`).
@@ -27,8 +29,11 @@
 - [x] **Cấp 9**: Production Hardening (Rate Limiter, `/api/metrics`, `infra/docker-compose.prod.yml`, `infra/Caddyfile`, `infra/load_test.py`), **Thí nghiệm Đối chứng Ablation Study `M1 → M5`** (**`M5: Accuracy 99,71%, Recall 99,44%, F1 0,9972, FPR 0,00%`** — `docs/ABLATION_STUDY_REPORT.md` + biểu đồ 300 DPI `docs/charts/ablation_m1_m5.png`) & Nền tảng Khảo sát Xã hội Pre/Post-test + SUS (`Paired t-test / Wilcoxon`).
 - [x] **Cấp 10**: **Open API v1** (cấp khóa SHA-256 + `/api/v1/quick-check`), **Widget 1 dòng Shadow DOM** (`shield-widget.js` + `/widget-demo`), **Chế độ Demo Dự phòng Ngoại tuyến (`/api/demo/pack`)** và trọn bộ Hồ sơ ViSEF v1.0.
 
-### Giai đoạn II — Tình báo Hạ tầng & Pháp y Mạng (Tiến độ: 1/10)
+### Giai đoạn II — Nền móng Tin cậy & Dữ liệu Bền (Tiến độ: 4/10)
 - [x] **Cấp 11**: **Giám sát Certificate Transparency Logs (CT Logs) Thời gian thực** (`ct_monitor.py`, CertStream WebSocket + truy vấn trực tiếp `crt.sh` + tự động liên kết lá chắn Tầng 1 & Open API) — benchmark `300` chứng chỉ đạt **Recall `50/50 (100%)`**, **FPR chính chủ `0/50 (0,00%)`**, **FPR nhiễu `0/200 (0,00%)`**, `< 60 giây` (`85,0 certs/giây`, `docs/LEVEL11_CT_BENCHMARK.md`).
+- [x] **Cấp 12**: **CSDL Bền vững Miễn phí (`Turso libSQL HTTP Sync`)** — đồng bộ hai chiều 6 bảng dữ liệu người dùng & nghiên cứu lên Turso Cloud 0đ qua `httpx` (0 thư viện mới, 0 mất dữ liệu sau 3 lần xóa sạch ổ đĩa cục bộ).
+- [x] **Cấp 13**: **Giữ ấm Server & Màn hình Chờ Thân thiện** — `/api/ping` miễn rate-limit, lịch giữ ấm `07:00–23:00` VN & thanh thông báo đánh thức tự thử lại 3 lần trên giao diện Web.
+- [x] **Cấp 14**: **Nhật ký Nghiên cứu & Khai báo AI Minh bạch** — `docs/RESEARCH_LOG.md` (kèm mục *"Tự giải thích 5 dòng"* luyện phỏng vấn) + `api/scripts/append_research_log.py`.
 
 ---
 

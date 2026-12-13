@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.db.database import _connect
+from app.db.turso_sync import replicate_write
 
 SIMULATOR_QUESTIONS: list[dict[str, Any]] = [
     {
@@ -258,7 +259,7 @@ def evaluate_simulator_submission(
     saved_to_leaderboard = False
     if is_complete:
         with _connect() as conn:
-            conn.execute(
+            cur = conn.execute(
                 """
                 INSERT INTO simulator_scores (
                     created_at, player_name, school_or_class, correct_count,
@@ -266,6 +267,17 @@ def evaluate_simulator_submission(
                 ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (now_iso, safe_name, safe_school, correct, total, score_pct, badge),
+            )
+            row_id = cur.lastrowid
+        if row_id is not None:
+            replicate_write(
+                """
+                INSERT OR REPLACE INTO simulator_scores (
+                    id, created_at, player_name, school_or_class, correct_count,
+                    total_count, score_pct, badge_title
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (row_id, now_iso, safe_name, safe_school, correct, total, score_pct, badge),
             )
         saved_to_leaderboard = True
 

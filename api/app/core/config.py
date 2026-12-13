@@ -8,7 +8,7 @@ API_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     app_name: str = "Lá Chắn Số API"
-    app_version: str = "11.0.0-visef-v1.1"
+    app_version: str = "14.0.0-visef-v1.2"
     app_env: str = "development"
     rate_limit_enabled: bool = True
 
@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     ct_max_alerts_stored: int = 500
 
     database_path: str = "data/lachanso.db"
+    # Cấp 12: CSDL bền vững miễn phí Turso libSQL (chống Render Free xóa SQLite khi ngủ/redeploy)
+    turso_database_url: str = ""
+    turso_auth_token: str = ""
     feed_sync_stale_minutes: int = 180
     auto_sync_on_startup: bool = True
 

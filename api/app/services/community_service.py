@@ -16,6 +16,7 @@ from typing import Any
 
 from app.core.security import normalize_url
 from app.db.database import _connect, query_threat_matches
+from app.db.turso_sync import replicate_write
 from app.models.schemas import CommunityRadarResponse, CommunityReportResponse
 from app.services.brand_detector import get_official_domain_map
 from app.services.feature_extractor import analyze_url_level2
@@ -97,30 +98,30 @@ def submit_community_report(
     safe_alias = (reporter_alias or "Hiệp sĩ Ẩn danh").strip()[:60] or "Hiệp sĩ Ẩn danh"
     safe_cat = (category or "phishing").strip()[:60] or "phishing"
 
+    insert_sql = """
+        INSERT OR REPLACE INTO community_reports (
+            report_id, created_at, normalized_url, defanged_url, registered_domain,
+            category, reporter_alias, note, verification_status, ai_risk_score,
+            verification_note_vi, targeted_brand
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """
+    insert_params = (
+        report_id,
+        created_at,
+        parsed.normalized_url,
+        parsed.defanged_url,
+        reg_dom,
+        safe_cat,
+        safe_alias,
+        (note or "").strip()[:500],
+        status,
+        ai_score,
+        verify_note,
+        targeted_brand,
+    )
     with _connect() as conn:
-        conn.execute(
-            """
-            INSERT INTO community_reports (
-                report_id, created_at, normalized_url, defanged_url, registered_domain,
-                category, reporter_alias, note, verification_status, ai_risk_score,
-                verification_note_vi, targeted_brand
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                report_id,
-                created_at,
-                parsed.normalized_url,
-                parsed.defanged_url,
-                reg_dom,
-                safe_cat,
-                safe_alias,
-                (note or "").strip()[:500],
-                status,
-                ai_score,
-                verify_note,
-                targeted_brand,
-            ),
-        )
+        conn.execute(insert_sql, insert_params)
+    replicate_write(insert_sql, insert_params)
 
     return CommunityReportResponse(
         report_id=report_id,
