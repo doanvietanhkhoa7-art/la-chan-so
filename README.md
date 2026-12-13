@@ -1,4 +1,4 @@
-# LÁ CHẮN SỐ v1.3 (Digital Shield) — Dự án STEM / KHKT THPT (Thi Tháng 12/2027)
+# LÁ CHẮN SỐ v1.4 (Digital Shield) — Dự án STEM / KHKT THPT (Thi Tháng 12/2027)
 
 > *"Soi thấu mọi đường link — An toàn trước khi chạm"*
 
@@ -15,7 +15,7 @@
 
 ---
 
-## Trạng thái hiện tại: `20 / 100 Cấp đã hoàn thành ✓` (Hoàn tất 100% Giai đoạn I `10/10` & 100% Giai đoạn II `10/10`!)
+## Trạng thái hiện tại: `30 / 100 Cấp đã hoàn thành ✓` (Hoàn tất 100% Giai đoạn I `10/10`, II `10/10` & III `10/10`!)
 
 ### Giai đoạn I — 10 Cấp Lõi Thi đấu ViSEF 2027 (Hoàn thành 10/10 ✓)
 - [x] **Cấp 1**: Monorepo chuẩn, Backend `FastAPI`, chống SSRF, giải nén Redirect 10 hops, DNS/SSL/RDAP, đồng bộ **`151.232` mục sống** (OpenPhish + Phishing Army) vào SQLite có Expression Index (`< 3,5 ms`).
@@ -41,6 +41,14 @@
 - [x] **Cấp 19**: **Điểm Bảo mật Website `A+→F` (6 HTTP Headers), `SPF/DMARC` & Chứng chỉ SSL `EV/OV/DV`** (`infra_security_auditor.py`, `domain_inspector.py`).
 - [x] **Cấp 20**: **Lịch sử Tồn tại (`Wayback Machine`), Giải nén `meta-refresh`/JS Redirect & Nút "🧹 Sao chép Link Sạch"** (`url_unshortener.py`, `app.js`).
 
+### Giai đoạn III — Soi Mã nguồn Sâu & Kiểm toán Tệp Tải về (Hoàn thành 10/10 ✓)
+- [x] **Cấp 21–22**: **Giải mã JavaScript Làm rối 5 Tầng (0 `eval()`) & Phân tích Cú pháp Nhẹ** (`js_deobfuscator.py`) — giải `10/10 (100%)` mẫu đa tầng, giảm `100%` FP từ comment, bắt `100%` né bộ lọc `window['fe'+'tch']`.
+- [x] **Cấp 23**: **Dấu vân tay Phishing Kit 64-bit DOM SimHash** (`phishing_kit_simhash.py`) — khớp `10/10 (100%)` biến thể với Hamming `≤ 8`, `0%` FP trang sạch.
+- [x] **Cấp 24–26**: **Chống BitB (Cửa sổ Đăng nhập Giả), Web3 Drainer / Đòi Seed Phrase, Dark Patterns & Đòi quyền Trình duyệt** (`code_auditor.py`, `risk_fusion.py`) — `100%` Recall, `0%` FP.
+- [x] **Cấp 27 ⭐**: **Kiểm toán Biểu mẫu Nhạy cảm & Nơi nhận Dữ liệu** — giải thích 1 câu tiếng Việt dễ hiểu ngay dưới kết luận (`#formAuditBanner`), bắt `100%` rò rỉ ra miền ngoài/Telegram/Discord/Google Forms.
+- [x] **Cấp 28–29 ⭐**: **Kiểm tra Tĩnh Tệp `.apk` (đọc nhị phân Android AXML không cài đặt), `.pdf`, `.docx`, `.xlsx`, `.zip` (0% thực thi)** (`file_auditor.py`, `POST /api/file/audit`, Tab 2 Web UI) — `100%` phát hiện quyền gián điệp VNeID/Thuế/EVN, PDF JS, Macro VBA, đuôi giả `.pdf.exe`, ZIP Bomb & `0%` FP tệp sạch.
+- [x] **Cấp 30**: **Phân loại Tên miền DGA (`F1 = 1,0000`, `0%` FP viết tắt VN) & Bản đồ Script Bên thứ 3** (`dga_detector.py`, `docs/LEVEL21_30_PHASE3_BENCHMARK.md`).
+
 ---
 
 ## Chạy nhanh trên Windows (PowerShell)
@@ -58,10 +66,11 @@ Truy cập trên trình duyệt:
 ### Chạy Kiểm thử Tự động, Huấn luyện ML & Kiểm chuẩn Khoa học
 
 ```powershell
-# Chạy toàn bộ bộ kiểm thử tự động Cấp 1 → Cấp 10 (102 tests + Playwright thật)
+# Chạy toàn bộ bộ kiểm thử tự động Cấp 1 → Cấp 30 (133 tests + Playwright thật)
 & ".\api\.venv\Scripts\pytest.exe" ".\api\tests" -v
 
-# Tái lập kiểm chuẩn từng tầng & Ablation Study M1 → M5
+# Tái lập kiểm chuẩn từng tầng, Giai đoạn III & Ablation Study M1 → M5
+& ".\api\.venv\Scripts\python.exe" ".\api\scripts\evaluate_phase3_levels21_30.py"
 & ".\api\.venv\Scripts\python.exe" ".\api\scripts\evaluate_level2.py"
 & ".\api\.venv\Scripts\python.exe" ".\api\scripts\evaluate_level3_4.py"
 & ".\api\.venv\Scripts\python.exe" ".\api\scripts\evaluate_level5.py"

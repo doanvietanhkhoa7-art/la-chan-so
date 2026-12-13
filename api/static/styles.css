@@ -967,6 +967,44 @@ body.expert-mode .expert-panels {
 .bot-gate-banner.show { display: block; }
 .bot-gate-title { font-weight: 800; margin-bottom: 4px; }
 
+.form-audit-banner {
+  border-left: 4px solid var(--warn);
+}
+.form-audit-banner.danger {
+  border-color: rgba(239, 68, 68, 0.55);
+  border-left: 4px solid var(--danger);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.14), rgba(15, 23, 42, 0.92));
+}
+.form-audit-banner.safe {
+  border-color: rgba(16, 185, 129, 0.45);
+  border-left: 4px solid var(--safe);
+  background: rgba(16, 185, 129, 0.08);
+}
+.form-audit-summary {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #f8fafc;
+  line-height: 1.5;
+}
+.perm-list {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  display: grid;
+  gap: 8px;
+}
+.perm-item {
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  font-size: 0.85rem;
+}
+.perm-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
 .coverage-strip {
   margin-top: 8px;
   padding: 8px 11px;

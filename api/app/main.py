@@ -39,6 +39,7 @@ from app.models.schemas import (
     CtIngestRequest,
     CtPollRequest,
     FeedStatusResponse,
+    FileAuditResult,
     HealthResponse,
     LabScenarioSummary,
     Level2AnalysisResult,
@@ -63,6 +64,11 @@ from app.services.ct_monitor import (
     run_ct_demo_burst,
 )
 from app.services.feature_extractor import FEATURE_NAMES, analyze_url_level2
+from app.services.file_auditor import (
+    MAX_FILE_AUDIT_BYTES,
+    audit_uploaded_file_bytes,
+    build_demo_sample_file,
+)
 from app.services.ml_engine import is_ml_model_ready
 from app.services.open_api import (
     get_offline_demo_pack,
@@ -265,7 +271,7 @@ async def health_check() -> HealthResponse:
         status="ok",
         app_name=settings.app_name,
         version=settings.app_version,
-        level="Cấp 20 / 100 — Lá Chắn Số v1.3 (Hoàn tất 100% Giai đoạn I & II · 5 Tầng AI · CT Logs · Turso · FPR 0% · Hosting/ASN/Headers/Wayback)",
+        level="Cấp 30 / 100 — Lá Chắn Số v1.4 (Hoàn tất Giai đoạn III · Giải mã JS 5 tầng · SimHash · BitB · Web3 · Kiểm toán Biểu mẫu & Tệp .apk/.pdf/.docx/.zip)",
         threat_entries_loaded=total,
         brands_protected=len(brands),
         features_extracted=len(FEATURE_NAMES),
@@ -313,6 +319,15 @@ async def read_phase2_audit_reports() -> dict:
     return {
         "level15_live_benchmark": json.loads(live_path.read_text(encoding="utf-8")) if live_path.exists() else None,
         "level16_vn_fpr_audit": json.loads(fpr_path.read_text(encoding="utf-8")) if fpr_path.exists() else None,
+    }
+
+
+@app.get("/api/science/phase3-benchmark", tags=["Level 21-30 - Phase III Scientific Benchmark"])
+async def read_phase3_benchmark_report() -> dict:
+    """Trả kết quả kiểm chuẩn khoa học Giai đoạn III (Cấp 21–30: Deobfuscation, SimHash, BitB, Web3, APK/PDF/Office/ZIP, DGA)."""
+    p3_path = settings.repo_root / "ml" / "reports" / "phase3_benchmark.json"
+    return {
+        "phase3_benchmark": json.loads(p3_path.read_text(encoding="utf-8")) if p3_path.exists() else None,
     }
 
 
@@ -599,6 +614,40 @@ async def analyze_scam_upload_endpoint(
     if not text.strip() and not img_bytes:
         raise HTTPException(status_code=400, detail="Vui lòng dán tin nhắn hoặc tải ảnh chụp màn hình.")
     return await analyze_scam_message_or_image(text=text, image_bytes=img_bytes, image_mime=mime)
+
+
+# ======================== CẤP 28–29: KIỂM TRA TĨNH TỆP .APK / .PDF / .DOCX / .ZIP ========================
+
+
+@app.post("/api/file/audit", response_model=FileAuditResult, tags=["Level 28-29 - Static File Auditor"])
+async def audit_uploaded_file_endpoint(
+    file: UploadFile = File(...),
+) -> FileAuditResult:
+    """
+    Kiểm tra tĩnh 100% trong bộ nhớ (<= 12 MB, không thực thi, không ghi ra đĩa) tệp .apk, .pdf, .docx, .xlsx, .zip
+    phát hiện quyền gián điệp Android (Accessibility + SMS), PDF JavaScript, Macro VBA, đuôi giả .pdf.exe và ZIP Bomb!
+    """
+    metrics.inc("file_audits_total")
+    raw = await file.read(MAX_FILE_AUDIT_BYTES + 1)
+    if not raw:
+        raise HTTPException(status_code=400, detail="Tệp tải lên rỗng.")
+    if len(raw) > MAX_FILE_AUDIT_BYTES:
+        raise HTTPException(status_code=413, detail="Tệp vượt quá giới hạn an toàn 12 MB.")
+    try:
+        return audit_uploaded_file_bytes(file.filename or "uploaded.bin", raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/file/audit-demo/{sample_id}", response_model=FileAuditResult, tags=["Level 28-29 - Static File Auditor"])
+async def audit_demo_file_endpoint(sample_id: str) -> FileAuditResult:
+    """Chạy kiểm thử tức thì trên 4 tệp mẫu mô phỏng 100% vô hại (fake_vneid_apk, malicious_pdf_js, macro_docx, clean_pdf)."""
+    metrics.inc("file_audits_total")
+    try:
+        fname, raw = build_demo_sample_file(sample_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return audit_uploaded_file_bytes(fname, raw)
 
 
 # ======================== CẤP 8: CỘNG ĐỒNG HIỆP SĨ & PHÒNG TẬP PHẢN XẠ ========================

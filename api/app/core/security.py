@@ -76,13 +76,20 @@ class ParsedUrl:
 
 
 def defang_url(url: str) -> str:
-    """Chuyển đổi URL thành dạng vô hiệu hóa (Defanged URL) để ngăn bấm nhầm."""
+    """Chuyển đổi URL thành dạng vô hiệu hóa (Defanged URL) để ngăn bấm nhầm (an toàn & lũy đẳng)."""
+    if not url:
+        return ""
+    if "[.]" in url and (url.lower().startswith("hxxp://") or url.lower().startswith("hxxps://")):
+        return url
     result = re.sub(r"^https://", "hxxps://", url, flags=re.IGNORECASE)
     result = re.sub(r"^http://", "hxxp://", result, flags=re.IGNORECASE)
-    parts = urlsplit(result)
-    if parts.netloc:
-        safe_netloc = parts.netloc.replace(".", "[.]")
-        return urlunsplit((parts.scheme, safe_netloc, parts.path, parts.query, parts.fragment))
+    try:
+        parts = urlsplit(result)
+        if parts.netloc:
+            safe_netloc = parts.netloc.replace(".", "[.]")
+            return urlunsplit((parts.scheme, safe_netloc, parts.path, parts.query, parts.fragment))
+    except ValueError:
+        pass
     return result.replace(".", "[.]")
 
 

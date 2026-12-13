@@ -26,7 +26,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.3</span>
+            <span class="level-pill">v1.4</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -48,7 +48,7 @@
 
     <nav class="container nav-tabs" aria-label="3 mục chính Lá Chắn Số">
       <button type="button" class="nav-tab active" data-tab="scanner">🛡️ Kiểm tra Link</button>
-      <button type="button" class="nav-tab" data-tab="qr-scam">📷 Quét QR &amp; Tin nhắn</button>
+      <button type="button" class="nav-tab" data-tab="qr-scam">📷 QR, Tin nhắn &amp; Tệp</button>
       <button type="button" class="nav-tab" data-tab="community-hub">🚨 Cảnh báo &amp; Báo cáo</button>
     </nav>
   </header>
@@ -145,6 +145,16 @@
               <div id="familyShareFeedback" class="family-feedback"></div>
             </div>
           </div>
+        </div>
+
+        <!-- KHỐI 1B (CẤP 27 — LUÔN HIỂN THỊ KHI PHÁT HIỆN BIỂU MẪU MẬT KHẨU / OTP / THẺ / CCCD) -->
+        <div class="card form-audit-banner" id="formAuditBanner" style="display: none;">
+          <div class="card-title">
+            <span>🔐 Kiểm toán Biểu mẫu Nhạy cảm &amp; Nơi nhận Dữ liệu (Cấp 27)</span>
+            <span class="badge badge-muted" id="formAuditBadge">Kiểm toán Form</span>
+          </div>
+          <div id="formAuditSummaryText" class="form-audit-summary"></div>
+          <div id="formAuditDetails" class="l2-summary-pills" style="margin-top: 8px; margin-bottom: 0;"></div>
         </div>
 
         <!-- KHỐI 2 (LUÔN HIỂN THỊ KHI CÓ ẢNH CHỤP): ẢNH XEM TRƯỚC WEBSITE AN TOÀN -->
@@ -270,6 +280,11 @@
             <div class="l2-summary-pills" id="sandboxPills"></div>
             <div id="codeEvidencesList" class="evidence-list"></div>
 
+            <details class="feature-details" style="margin-top: 12px;" id="thirdPartyScriptsDetails">
+              <summary id="thirdPartyScriptsLabel">Bản đồ Script bên thứ 3 (&lt;script src&gt; · Cấp 30)</summary>
+              <div id="thirdPartyScriptsList" class="kv-list" style="margin-top: 8px;"></div>
+            </details>
+
             <details class="feature-details" style="margin-top: 14px;" id="networkDetails">
               <summary id="networkSummaryLabel">Xem Nhật ký Gói tin Mạng (Network Telemetry / HAR)</summary>
               <div class="table-scroll" style="margin-top: 8px;">
@@ -350,11 +365,11 @@
       </section>
     </div>
 
-    <!-- ==================== TAB 2: QUÉT MÃ QR & PHÂN TÍCH TIN NHẮN / ẢNH ==================== -->
+    <!-- ==================== TAB 2: QUÉT MÃ QR, TIN NHẮN & KIỂM TRA TỆP AN TOÀN ==================== -->
     <div id="tab-qr-scam" class="tab-panel">
       <div class="section-intro">
-        <h2>📷 Quét Mã QR An toàn &amp; Phân tích Tin nhắn Lừa đảo</h2>
-        <p>Giải mã QR không cần mở link, phân biệt mã chuyển khoản VietQR chuẩn với QR lừa đảo, và nhận diện 12 kịch bản thao túng tâm lý Zalo/SMS phổ biến tại Việt Nam.</p>
+        <h2>📷 Quét Mã QR, Tin nhắn &amp; Kiểm tra Tệp Độc hại An toàn</h2>
+        <p>Giải mã QR không cần mở link, phân tích tin nhắn Zalo/SMS, và kiểm tra tĩnh file <code>.apk</code>, <code>.pdf</code>, <code>.docx</code>, <code>.xlsx</code>, <code>.zip</code> ngay trong bộ nhớ (không cài đặt, không chạy tệp).</p>
       </div>
 
       <div class="grid-2">
@@ -423,6 +438,36 @@
           </div>
           <div id="scamResultBox" class="panel-result" aria-live="polite"></div>
         </div>
+      </div>
+
+      <!-- CẤP 28 & 29: KIỂM TRA TĨNH TỆP ĐỘC HẠI (.APK / .PDF / .DOCX / .XLSX / .ZIP) -->
+      <div class="card" id="fileAuditCard" style="margin-top: 16px;">
+        <div class="card-title">
+          <span>📦 Kiểm tra Tĩnh Tệp Tải về An toàn (.apk · .pdf · .docx · .xlsx · .zip)</span>
+          <span class="badge badge-official">Cấp 28–29 · 0% Thực thi</span>
+        </div>
+        <p class="muted-p">
+          Kiểm tra tĩnh 100% trong bộ nhớ (≤ 12 MB, không ghi ra đĩa, không chạy tệp): phát hiện <strong>file .apk giả VNeID/Thuế/EVN xin quyền Trợ năng &amp; đọc SMS OTP</strong>, <strong>PDF nhúng JavaScript</strong>, <strong>Office Macro VBA</strong>, <strong>đuôi giả .pdf.exe</strong> và <strong>ZIP Bomb</strong>!
+        </p>
+        <form id="fileAuditForm" class="stack-form" novalidate>
+          <label for="fileAuditInput" class="upload-dropzone upload-dropzone-sm" id="fileAuditDropzone">
+            <span class="upload-icon" aria-hidden="true">📂</span>
+            <span class="upload-title" id="fileAuditLabel">Bấm để chọn tệp cần kiểm tra (.apk, .pdf, .docx, .xlsx, .zip)</span>
+            <span class="upload-hint">Giới hạn an toàn 12 MB · Phân tích tĩnh Android AXML, PDF &amp; OpenXML trong RAM</span>
+            <input type="file" id="fileAuditInput" accept=".apk,.pdf,.docx,.xlsx,.pptx,.docm,.xlsm,.zip,.exe,.scr,.bat,.ps1" class="sr-only" />
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary" id="fileAuditBtn">🔍 Kiểm tra Tĩnh Tệp</button>
+          </div>
+        </form>
+        <div class="quick-demos">
+          <span class="quick-label">Thử nhanh mẫu mô phỏng an toàn:</span>
+          <button type="button" class="chip chip-danger" data-file-demo="fake_vneid_apk">📱 .apk giả VNeID (AXML)</button>
+          <button type="button" class="chip chip-danger" data-file-demo="malicious_pdf_js">📄 .pdf nhúng JavaScript</button>
+          <button type="button" class="chip chip-danger" data-file-demo="macro_docx">📝 .docm chứa Macro VBA</button>
+          <button type="button" class="chip" data-file-demo="clean_pdf">✅ .pdf tài liệu sạch</button>
+        </div>
+        <div id="fileAuditResult" class="panel-result" aria-live="polite"></div>
       </div>
     </div>
 
@@ -870,7 +915,7 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.3</strong> (Cấp 20/100 · Hoàn tất Giai đoạn I &amp; II · 5 Tầng AI · CSDL Bền vững) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.4</strong> (Cấp 30/100 · Hoàn tất Giai đoạn I, II &amp; III · 5 Tầng AI · Soi Mã nguồn &amp; Tệp An toàn) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>

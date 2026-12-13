@@ -21,6 +21,7 @@ from app.core.security import defang_url, normalize_url, resolve_and_validate_ho
 from app.db.database import save_scan
 from app.models.schemas import (
     BrandImpersonationInfo,
+    DgaInfo,
     DnsInfo,
     FreeHostingInfo,
     MlPredictionResult,
@@ -37,6 +38,7 @@ from app.models.schemas import (
 )
 from app.services.ai_code_auditor import run_ai_code_auditor
 from app.services.code_auditor import CodeAuditSummary, audit_page_source_and_behavior
+from app.services.dga_detector import detect_dga_domain
 from app.services.domain_inspector import inspect_rdap, inspect_ssl
 from app.services.feature_extractor import analyze_url_level2
 from app.services.free_hosting_detector import inspect_free_hosting_abuse
@@ -124,6 +126,10 @@ def _build_sandbox_audit_schema(
         mobile_preview_url=capture.mobile_preview_path,
         code_risk_score=code_audit.code_risk_score if code_audit else 0,
         obfuscation_score=code_audit.obfuscation_score if code_audit else 0,
+        deobfuscation_layers=code_audit.deobfuscation_layers if code_audit else 0,
+        deobfuscation_techniques=code_audit.deobfuscation_techniques if code_audit else [],
+        syntax_evasion_calls=code_audit.syntax_evasion_calls if code_audit else [],
+        comments_stripped_count=code_audit.comments_stripped_count if code_audit else 0,
         scripts_analyzed_count=len(capture.scripts),
         sensitive_forms_count=code_audit.sensitive_forms_count if code_audit else 0,
         hidden_iframes_count=code_audit.hidden_iframes_count if code_audit else 0,
@@ -138,6 +144,14 @@ def _build_sandbox_audit_schema(
         bot_gate_provider=code_audit.bot_gate_provider if code_audit else None,
         bot_gate_explanation_vi=code_audit.bot_gate_explanation_vi if code_audit else None,
         fake_captcha_clickfix_detected=fake_clickfix,
+        phishing_kit_match=code_audit.phishing_kit_match if code_audit else None,
+        bitb_detected=code_audit.bitb_detected if code_audit else False,
+        web3_drainer_detected=code_audit.web3_drainer_detected if code_audit else False,
+        dark_patterns=code_audit.dark_patterns if code_audit else [],
+        permission_abuses=code_audit.permission_abuses if code_audit else [],
+        sensitive_forms_audit=code_audit.sensitive_forms_audit if code_audit else [],
+        form_audit_summary_vi=code_audit.form_audit_summary_vi if code_audit else None,
+        third_party_scripts=code_audit.third_party_scripts if code_audit else [],
         analysis_coverage_vi=coverage,
         exfiltration_endpoints=code_audit.exfiltration_endpoints if code_audit else [],
         ai_auditor_mode=ai_mode,
@@ -171,6 +185,26 @@ def _compute_verdict(
             recommendation = (
                 "ĐÓNG NGAY TRANG NÀY! Tuyệt đối KHÔNG bấm Win+R, KHÔNG bấm Ctrl+V hay dán bất kỳ lệnh nào "
                 "vào hộp thoại Run/PowerShell theo hướng dẫn trên trang!"
+            )
+            return verdict, label, summary, recommendation
+        if sandbox_audit and sandbox_audit.bitb_detected:
+            summary = (
+                "CẢNH BÁO ĐỎ — PHÁT HIỆN CỬA SỔ ĐĂNG NHẬP GIẢ TRONG TRANG (BitB): "
+                "Trang web vẽ giả thanh địa chỉ HTTPS của Google/Facebook/Ngân hàng ngay bên trong HTML/CSS "
+                "để lừa đánh cắp mật khẩu!"
+            )
+            recommendation = (
+                "ĐÓNG NGAY TRANG NÀY! Không đăng nhập vào khung cửa sổ giả bên trong trình duyệt — hãy luôn tự mở "
+                "thẻ mới và gõ trực tiếp địa chỉ chính thức."
+            )
+            return verdict, label, summary, recommendation
+        if sandbox_audit and sandbox_audit.web3_drainer_detected:
+            summary = (
+                "CẢNH BÁO ĐỎ — PHÁT HIỆN MÃ ĐỘC RÚT VÍ TIỀN SỐ WEB3 / ĐÒI SEED PHRASE: "
+                "Trang web gọi lệnh cấp quyền rút tài sản (setApprovalForAll/eth_sign) hoặc đòi 12/24 từ khôi phục ví!"
+            )
+            recommendation = (
+                "TUYỆT ĐỐI KHÔNG KẾT NỐI VÍ, KHÔNG KÝ GIAO DỊCH VÀ KHÔNG BAO GIỜ NHẬP 12/24 TỪ KHÔI PHỤC VÍ (SEED PHRASE)!"
             )
             return verdict, label, summary, recommendation
         if sandbox_audit and sandbox_audit.exfiltration_endpoints:
@@ -674,6 +708,29 @@ async def scan_url(
         explanation_vi=fh_chk.explanation_vi,
     )
 
+    # Cấp 30A: Phát hiện tên miền sinh ngẫu nhiên bởi mã độc (DGA) — bảo vệ 100% từ viết tắt Việt Nam
+    dga_res = detect_dga_domain(
+        final_parsed.ascii_host,
+        is_official=threat_intel.is_official_whitelisted or is_trusted_vn_inst,
+    )
+    dga_info = DgaInfo(
+        is_dga=dga_res.is_dga,
+        dga_score=dga_res.dga_score,
+        label_checked=dga_res.label_checked,
+        reason_vi=dga_res.reason_vi,
+    )
+    if dga_res.is_dga:
+        l1_score += 28
+        factors.append(
+            RiskFactor(
+                code="DGA_RANDOM_DOMAIN",
+                severity="danger" if dga_res.dga_score >= 75 else "warning",
+                score_delta=28,
+                title=f"Cấp 30 — Tên miền nghi vấn sinh ngẫu nhiên bởi mã độc (DGA: {dga_res.dga_score}/100)",
+                explanation=dga_res.reason_vi or "Cấu trúc ký tự tên miền có độ ngẫu nhiên bất thường kiểu DGA.",
+            )
+        )
+
     # Cấp 19A: Chấm điểm 6 HTTP Security Headers (A+ -> F) từ header thực tế đã thu thập
     merged_headers: dict[str, str] = dict(trace.final_response_headers)
     if capture and capture.response_headers:
@@ -772,6 +829,8 @@ async def scan_url(
             code_audit.has_critical_exfiltration
             or code_audit.prompt_injection_detected
             or code_audit.fake_captcha_clickfix_detected
+            or code_audit.bitb_detected
+            or code_audit.web3_drainer_detected
         )
     )
     if (
@@ -858,6 +917,7 @@ async def scan_url(
         ssl_info=ssl_info,
         rdap_info=rdap_info,
         free_hosting_info=free_hosting_info,
+        dga_info=dga_info,
         infra_profile=infra_profile,
         security_headers=security_headers,
         email_auth=email_auth,

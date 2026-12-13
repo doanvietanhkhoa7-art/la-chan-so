@@ -1,0 +1,96 @@
+{
+  "generated_at": "2026-12-13T10:16:21.072024+00:00",
+  "phase": "Giai đoạn III — Soi Mã nguồn Sâu & Kiểm toán Tệp Tải về (Cấp 21 → Cấp 30)",
+  "level21_deobfuscation": {
+    "samples": 10,
+    "decoded_correctly": 10,
+    "recall": 1.0,
+    "max_layers_decoded": 5,
+    "avg_ms": 0.12,
+    "kpi_target": ">= 0.90 recall (0 eval())",
+    "kpi_passed": true
+  },
+  "level22_js_syntax": {
+    "clean_commented_samples": 10,
+    "naive_regex_fp": 10,
+    "level22_syntax_fp": 0,
+    "fp_reduction_rate": 1.0,
+    "evasion_samples": 6,
+    "evasion_detected": 6,
+    "evasion_recall": 1.0,
+    "kpi_target": ">= 30% FP reduction & 100% evasion recall",
+    "kpi_passed": true
+  },
+  "level23_simhash_kit": {
+    "variants_tested": 10,
+    "variants_matched": 10,
+    "recall": 1.0,
+    "max_hamming_matched": 0,
+    "clean_pages_tested": 10,
+    "clean_fp": 0,
+    "kpi_target": "Match variants Hamming <= 8 & 0% clean FP",
+    "kpi_passed": true
+  },
+  "levels24_27_web_audits": {
+    "level24_bitb": {
+      "recall": 1.0,
+      "hits": 5,
+      "total": 5,
+      "clean_fp": 0,
+      "kpi_passed": true
+    },
+    "level25_web3": {
+      "recall": 1.0,
+      "hits": 5,
+      "total": 5,
+      "clean_fp": 0,
+      "kpi_passed": true
+    },
+    "level26_dark_patterns_perms": {
+      "recall": 1.0,
+      "hits": 6,
+      "total": 6,
+      "kpi_passed": true
+    },
+    "level27_form_audit": {
+      "recall": 1.0,
+      "hits": 5,
+      "total": 5,
+      "kpi_passed": true
+    }
+  },
+  "levels28_29_file_audits": {
+    "level28_apk": {
+      "malicious_tested": 6,
+      "malicious_detected": 6,
+      "recall": 1.0,
+      "clean_tested": 4,
+      "clean_fp": 0,
+      "kpi_passed": true
+    },
+    "level29_documents_zip": {
+      "malicious_tested": 8,
+      "malicious_detected": 8,
+      "recall": 1.0,
+      "clean_tested": 4,
+      "clean_fp": 0,
+      "kpi_passed": true
+    }
+  },
+  "level30_dga_and_scripts": {
+    "dga_samples": 50,
+    "clean_vn_samples": 50,
+    "tp": 50,
+    "fp": 0,
+    "fn": 0,
+    "tn": 50,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "vn_acronym_fpr": 0.0,
+    "third_party_script_map_ok": true,
+    "kpi_target": "F1 >= 0.93 & 0% VN acronym FP",
+    "kpi_passed": true
+  },
+  "all_10_kpis_passed": true
+}

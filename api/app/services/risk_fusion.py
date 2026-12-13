@@ -105,6 +105,13 @@ def fuse_five_layers(
     has_clickfix = bool(sandbox_audit and sandbox_audit.fake_captcha_clickfix_detected)
     has_exfil = bool(sandbox_audit and sandbox_audit.exfiltration_endpoints)
     has_pi = bool(sandbox_audit and sandbox_audit.prompt_injection_detected)
+    has_bitb = bool(sandbox_audit and sandbox_audit.bitb_detected)
+    has_web3 = bool(sandbox_audit and sandbox_audit.web3_drainer_detected)
+    has_kit_match = bool(
+        sandbox_audit
+        and sandbox_audit.phishing_kit_match
+        and sandbox_audit.phishing_kit_match.matched
+    )
     has_visual_imp = bool(vision_audit and vision_audit.visual_impersonation_detected)
 
     if has_threat_intel_match:
@@ -123,6 +130,14 @@ def fuse_five_layers(
         fused = max(fused, 93)
         veto_triggered = True
         veto_reason = "Veto Tầng 4: Phát hiện mã độc tuồn dữ liệu người dùng ra Telegram/Webhook ngoài."
+    elif has_bitb:
+        fused = max(fused, 92)
+        veto_triggered = True
+        veto_reason = "Veto Tầng 4 (Cấp 24): Phát hiện cửa sổ đăng nhập giả trong trang (Browser-in-the-Browser)."
+    elif has_web3:
+        fused = max(fused, 92)
+        veto_triggered = True
+        veto_reason = "Veto Tầng 4 (Cấp 25): Phát hiện mã độc rút ví tiền số Web3 hoặc đòi 12/24 từ khôi phục (Seed Phrase)."
     elif has_visual_imp:
         fused = max(fused, 90)
         veto_triggered = True
@@ -130,6 +145,11 @@ def fuse_five_layers(
             f"Veto Tầng 4 (Vision AI): Giao diện giả mạo thương hiệu {vision_audit.matched_brand_name} "
             "trên tên miền không chính chủ."
         )
+    elif has_kit_match and not is_official_whitelisted and not is_trusted_vn_inst:
+        kit_name = sandbox_audit.phishing_kit_match.kit_name_vi if sandbox_audit and sandbox_audit.phishing_kit_match else "Phishing Kit"
+        fused = max(fused, 88)
+        veto_triggered = True
+        veto_reason = f"Veto Tầng 4 (Cấp 23 SimHash): Khớp cấu trúc mã nguồn {kit_name}."
     elif brand_imp.detected and brand_imp.confidence >= 0.85:
         floor = 92 if (domain_age_days is not None and domain_age_days < 30) else 78
         fused = max(fused, floor)
@@ -141,7 +161,7 @@ def fuse_five_layers(
         veto_reason = "Veto Tầng 4: Mã nguồn chứa hành vi tấn công trình duyệt nghiêm trọng (Clickjacking/Cloaking/APK/Prompt Injection)."
 
     # Bảo chứng tên miền chính chủ VN (trừ khi phát hiện mã độc chủ động hoặc bị compromise trong blacklist)
-    has_active_code_threat = has_exfil or has_pi or has_clickfix
+    has_active_code_threat = has_exfil or has_pi or has_clickfix or has_bitb or has_web3
     if (
         (is_official_whitelisted or is_trusted_vn_inst)
         and not has_threat_intel_match

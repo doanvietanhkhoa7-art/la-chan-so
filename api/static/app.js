@@ -676,10 +676,55 @@
 
   function renderSandboxAudit(data) {
     const sb = data.sandbox_audit;
+    const formAuditBanner = document.getElementById("formAuditBanner");
+    const formAuditBadge = document.getElementById("formAuditBadge");
+    const formAuditSummaryText = document.getElementById("formAuditSummaryText");
+    const formAuditDetails = document.getElementById("formAuditDetails");
+    const thirdPartyScriptsLabel = document.getElementById("thirdPartyScriptsLabel");
+    const thirdPartyScriptsList = document.getElementById("thirdPartyScriptsList");
+
     if (!sb) {
       previewCard.style.display = "none";
       codeAuditCard.style.display = "none";
+      if (formAuditBanner) formAuditBanner.style.display = "none";
       return;
+    }
+
+    // Cấp 27: Hiển thị Banner kiểm toán biểu mẫu nhạy cảm (1 câu tiếng Việt dễ hiểu ngay dưới kết luận!)
+    if (formAuditBanner && formAuditSummaryText && formAuditBadge && formAuditDetails) {
+      if (sb.form_audit_summary_vi && Array.isArray(sb.sensitive_forms_audit) && sb.sensitive_forms_audit.length > 0) {
+        const primaryForm = sb.sensitive_forms_audit.find((f) => f.risk_level === "danger") || sb.sensitive_forms_audit[0];
+        formAuditBanner.style.display = "block";
+        formAuditBanner.className = `card form-audit-banner ${primaryForm.risk_level || "warning"}`;
+        formAuditBadge.textContent =
+          primaryForm.risk_level === "danger"
+            ? "NGUY HIỂM: RÒ RỈ BIỂU MẪU!"
+            : primaryForm.risk_level === "safe"
+              ? "Chính chủ an toàn"
+              : "Cần kiểm tra tên miền";
+        formAuditBadge.className =
+          primaryForm.risk_level === "danger"
+            ? "badge badge-dangerous"
+            : primaryForm.risk_level === "safe"
+              ? "badge badge-safe"
+              : "badge badge-suspicious";
+        formAuditSummaryText.textContent = sb.form_audit_summary_vi;
+        formAuditDetails.innerHTML = "";
+        (primaryForm.fields_detected || []).forEach((fld) => {
+          formAuditDetails.appendChild(createEl("span", "badge badge-muted", `Ô nhạy cảm: ${fld}`));
+        });
+        if (primaryForm.destination_domain) {
+          formAuditDetails.appendChild(
+            createEl(
+              "span",
+              primaryForm.is_cross_origin ? "badge badge-dangerous" : "badge badge-official",
+              `Đích gửi dữ liệu: ${primaryForm.destination_domain}`
+            )
+          );
+        }
+      } else {
+        formAuditBanner.style.display = "none";
+      }
     }
 
     previewCard.style.display = "block";
@@ -739,6 +784,17 @@
     sandboxPills.innerHTML = "";
     sandboxPills.appendChild(createEl("span", "badge badge-muted", `JS kiểm toán: ${sb.scripts_analyzed_count} khối`));
     sandboxPills.appendChild(createEl("span", "badge badge-muted", `Độ làm rối JS: ${sb.obfuscation_score}/100`));
+    if (sb.deobfuscation_layers > 0) sandboxPills.appendChild(createEl("span", "badge badge-suspicious", `Giải mã tĩnh: ${sb.deobfuscation_layers} tầng`));
+    if (sb.syntax_evasion_calls && sb.syntax_evasion_calls.length > 0) sandboxPills.appendChild(createEl("span", "badge badge-dangerous", `Né bộ lọc JS: ${sb.syntax_evasion_calls.length}`));
+    if (sb.phishing_kit_match && sb.phishing_kit_match.matched) {
+      sandboxPills.appendChild(createEl("span", "badge badge-dangerous", `SimHash Kit (H=${sb.phishing_kit_match.hamming_distance})`));
+    } else if (sb.phishing_kit_match && sb.phishing_kit_match.simhash_hex && sb.phishing_kit_match.simhash_hex !== "0000000000000000") {
+      sandboxPills.appendChild(createEl("span", "badge badge-muted", `DOM SimHash: 0x${sb.phishing_kit_match.simhash_hex.slice(0, 8)}`));
+    }
+    if (sb.bitb_detected) sandboxPills.appendChild(createEl("span", "badge badge-dangerous", "Cửa sổ giả BitB!"));
+    if (sb.web3_drainer_detected) sandboxPills.appendChild(createEl("span", "badge badge-dangerous", "Web3 Drainer / Seed Phrase!"));
+    if (sb.dark_patterns && sb.dark_patterns.length > 0) sandboxPills.appendChild(createEl("span", "badge badge-suspicious", `Bẫy tâm lý: ${sb.dark_patterns.length}`));
+    if (sb.permission_abuses && sb.permission_abuses.length > 0) sandboxPills.appendChild(createEl("span", "badge badge-suspicious", `Đòi quyền lạ: ${sb.permission_abuses.length}`));
     if (sb.sensitive_forms_count > 0) sandboxPills.appendChild(createEl("span", "badge badge-suspicious", `Form nhạy cảm: ${sb.sensitive_forms_count}`));
     if (sb.exfiltration_endpoints && sb.exfiltration_endpoints.length > 0) sandboxPills.appendChild(createEl("span", "badge badge-dangerous", `Rò rỉ Webhook: ${sb.exfiltration_endpoints.length}`));
     if (sb.cloaking_detected) sandboxPills.appendChild(createEl("span", "badge badge-dangerous", "JS Cloaking trễ!"));
@@ -771,6 +827,21 @@
         if (ev.decoded_payload) card.appendChild(createEl("pre", "decoded-block", `GIẢI MÃ BASE64 ẨN (DECODED PAYLOAD):\n${ev.decoded_payload}`));
         codeEvidencesList.appendChild(card);
       });
+    }
+
+    // Cấp 30B: Bản đồ Script bên thứ 3 (<script src="...">)
+    if (thirdPartyScriptsLabel && thirdPartyScriptsList) {
+      const tps = Array.isArray(sb.third_party_scripts) ? sb.third_party_scripts : [];
+      thirdPartyScriptsLabel.textContent = `Bản đồ Script bên thứ 3 (${tps.length} nguồn <script src> · Cấp 30)`;
+      thirdPartyScriptsList.innerHTML = "";
+      if (!tps.length) {
+        thirdPartyScriptsList.appendChild(createEl("div", "muted-p", "Trang không nạp tệp JavaScript ngoài qua <script src>."));
+      } else {
+        renderKvList(
+          thirdPartyScriptsList,
+          tps.map((item) => [item.domain || item.defanged_src, item.label_vi])
+        );
+      }
     }
 
     const reqs = sb.network_requests || [];
@@ -831,6 +902,9 @@
     }
     if (data.wayback_history && data.wayback_history.has_history && data.wayback_history.first_archived_year) {
       verdictBadges.appendChild(createEl("span", "badge badge-official", `Lịch sử từ ${data.wayback_history.first_archived_year}`));
+    }
+    if (data.dga_info && data.dga_info.is_dga) {
+      verdictBadges.appendChild(createEl("span", "badge badge-dangerous", `Tên miền DGA (${data.dga_info.dga_score}/100)`));
     }
 
     // Cấp 20: Nút "Sao chép Link Sạch" khi trang An toàn & có mã theo dõi (fbclid/utm_*)
@@ -959,6 +1033,9 @@
     ];
     if (fh && fh.is_free_hosting) {
       domainRows.push(["Nền tảng lưu trữ", `${fh.platform_name}${fh.abuse_suspected ? " (⚠️ Nghi lạm dụng!)" : ""}`]);
+    }
+    if (data.dga_info && data.dga_info.is_dga) {
+      domainRows.push(["Phân tích DGA (Cấp 30)", `⚠️ Nghi tên miền sinh tự động (${data.dga_info.dga_score}/100)`]);
     }
     if (lastStrippedTrackers.length > 0) {
       domainRows.push(["Mã theo dõi phát hiện", lastStrippedTrackers.join(", ")]);
@@ -1970,6 +2047,135 @@
     ul.innerHTML = "";
     (res.data.offline_capabilities || []).forEach((item) => ul.appendChild(createEl("li", "", item)));
   }
+
+  // ==================== TAB 2C: KIỂM TRA TĨNH TỆP ĐỘC HẠI (.APK / .PDF / .DOCX / .ZIP — CẤP 28–29) ====================
+  const fileAuditForm = document.getElementById("fileAuditForm");
+  const fileAuditInput = document.getElementById("fileAuditInput");
+  const fileAuditLabel = document.getElementById("fileAuditLabel");
+  const fileAuditDropzone = document.getElementById("fileAuditDropzone");
+  const fileAuditBtn = document.getElementById("fileAuditBtn");
+  const fileAuditResult = document.getElementById("fileAuditResult");
+
+  function renderFileAuditResult(data) {
+    if (!fileAuditResult) return;
+    fileAuditResult.className = `panel-result show ${data.verdict || "safe"}`;
+    fileAuditResult.innerHTML = "";
+
+    const head = createEl(
+      "div",
+      "file-audit-head",
+      `${data.verdict_label} (${data.risk_score}/100) · ${data.filename}`
+    );
+    head.style.fontWeight = "800";
+    head.style.color = verdictColor(data.verdict);
+    fileAuditResult.appendChild(head);
+
+    const metaRow = createEl("div", "l2-summary-pills");
+    metaRow.style.marginTop = "8px";
+    metaRow.appendChild(createEl("span", "badge badge-muted", `Loại: ${String(data.file_type || "other").toUpperCase()}`));
+    metaRow.appendChild(createEl("span", "badge badge-muted", `Dung lượng: ${(Number(data.size_bytes || 0) / 1024).toFixed(1)} KB`));
+    if (data.apk_package_name) {
+      metaRow.appendChild(createEl("span", "badge badge-suspicious", `Gói APK: ${data.apk_package_name}`));
+    }
+    if (data.sha256) {
+      metaRow.appendChild(createEl("span", "badge badge-muted mono", `SHA-256: ${data.sha256.slice(0, 16)}…`));
+    }
+    fileAuditResult.appendChild(metaRow);
+
+    fileAuditResult.appendChild(createEl("p", "", data.summary_vi || ""));
+
+    if (Array.isArray(data.dangerous_permissions) && data.dangerous_permissions.length > 0) {
+      const permWrap = createEl("div", "perm-list");
+      const permHead = createEl("div", "factor-title", `⚠️ Phát hiện ${data.dangerous_permissions.length} quyền Android gián điệp / nhạy cảm:`);
+      permHead.style.color = "#fca5a5";
+      permWrap.appendChild(permHead);
+      data.dangerous_permissions.forEach((p) => {
+        const row = createEl("div", "perm-item");
+        row.appendChild(createEl("strong", "", `${p.label_vi} (${p.permission})`));
+        row.appendChild(createEl("div", "factor-desc", p.risk_vi));
+        permWrap.appendChild(row);
+      });
+      fileAuditResult.appendChild(permWrap);
+    }
+
+    if (Array.isArray(data.findings) && data.findings.length > 0) {
+      const flist = createEl("div", "evidence-list");
+      data.findings.forEach((f) => {
+        const item = createEl("div", `factor-item ${f.severity === "info" ? "positive" : f.severity}`);
+        const left = createEl("div");
+        left.appendChild(createEl("div", "factor-title", f.title_vi));
+        left.appendChild(createEl("div", "factor-desc", f.explanation_vi));
+        item.appendChild(left);
+        flist.appendChild(item);
+      });
+      fileAuditResult.appendChild(flist);
+    }
+
+    if (Array.isArray(data.extracted_urls) && data.extracted_urls.length > 0) {
+      fileAuditResult.appendChild(
+        createEl("div", "mono", `Liên kết nhúng đã vô hiệu hóa: ${data.extracted_urls.slice(0, 4).join(" · ")}`)
+      );
+    }
+
+    const rec = createEl("div", "", `Khuyến nghị: ${data.recommendation_vi || ""}`);
+    rec.style.marginTop = "8px";
+    rec.style.fontWeight = "700";
+    fileAuditResult.appendChild(rec);
+  }
+
+  if (fileAuditInput && fileAuditLabel && fileAuditDropzone) {
+    fileAuditInput.addEventListener("change", () => {
+      const f = fileAuditInput.files && fileAuditInput.files[0];
+      if (f) {
+        fileAuditLabel.textContent = `✓ Đã chọn tệp: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+        fileAuditDropzone.classList.add("has-file");
+      } else {
+        fileAuditLabel.textContent = "Bấm để chọn tệp cần kiểm tra (.apk, .pdf, .docx, .xlsx, .zip)";
+        fileAuditDropzone.classList.remove("has-file");
+      }
+    });
+  }
+
+  if (fileAuditForm && fileAuditInput && fileAuditResult) {
+    fileAuditForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = fileAuditInput.files && fileAuditInput.files[0];
+      if (!f) {
+        fileAuditResult.className = "panel-result show suspicious";
+        fileAuditResult.textContent = "Vui lòng chọn một tệp (.apk, .pdf, .docx, .xlsx, .zip) hoặc bấm nút thử nhanh bên dưới.";
+        return;
+      }
+      if (fileAuditBtn) { fileAuditBtn.disabled = true; fileAuditBtn.textContent = "Đang kiểm tra tĩnh..."; }
+      fileAuditResult.className = "panel-result show";
+      fileAuditResult.textContent = "Đang kiểm tra tĩnh cấu trúc tệp trong bộ nhớ (0% thực thi)...";
+      const fd = new FormData();
+      fd.append("file", f);
+      const res = await safeFetchJson("/api/file/audit", { method: "POST", body: fd });
+      if (fileAuditBtn) { fileAuditBtn.disabled = false; fileAuditBtn.textContent = "🔍 Kiểm tra Tĩnh Tệp"; }
+      if (!res.ok || !res.data) {
+        fileAuditResult.className = "panel-result show dangerous";
+        fileAuditResult.textContent = res.error || "Không thể kiểm tra tệp này.";
+        return;
+      }
+      renderFileAuditResult(res.data);
+    });
+  }
+
+  document.querySelectorAll("[data-file-demo]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const sampleId = btn.getAttribute("data-file-demo");
+      if (!sampleId || !fileAuditResult) return;
+      fileAuditResult.className = "panel-result show";
+      fileAuditResult.textContent = "Đang chạy kiểm tra tĩnh mẫu mô phỏng an toàn trong RAM...";
+      const res = await safeFetchJson(`/api/file/audit-demo/${encodeURIComponent(sampleId)}`, { method: "POST" });
+      if (!res.ok || !res.data) {
+        fileAuditResult.className = "panel-result show dangerous";
+        fileAuditResult.textContent = res.error || "Chạy mẫu thất bại.";
+        return;
+      }
+      renderFileAuditResult(res.data);
+    });
+  });
 
   // ==================== INIT LOADERS ====================
   async function loadFeedsStatus() {

@@ -196,6 +196,74 @@ class CodeRiskEvidence(BaseModel):
     decoded_payload: str | None = None
 
 
+class SensitiveFormAudit(BaseModel):
+    form_index: int = 1
+    fields_detected: list[str] = Field(default_factory=list)
+    action_url: str = ""
+    defanged_action: str = ""
+    destination_domain: str = ""
+    is_cross_origin: bool = False
+    destination_type: Literal[
+        "same_origin",
+        "cross_origin",
+        "telegram_bot",
+        "discord_webhook",
+        "google_forms",
+        "js_handler",
+        "unknown",
+    ] = "same_origin"
+    risk_level: Literal["safe", "warning", "danger"] = "safe"
+    summary_vi: str = ""
+
+
+class PhishingKitMatchInfo(BaseModel):
+    simhash_hex: str = "0000000000000000"
+    matched: bool = False
+    kit_id: str | None = None
+    kit_name_vi: str | None = None
+    hamming_distance: int | None = None
+    explanation_vi: str | None = None
+
+
+class ThirdPartyScriptEntry(BaseModel):
+    domain: str
+    defanged_src: str
+    classification: Literal["same_origin", "trusted_cdn", "unknown_external"]
+    label_vi: str
+
+
+class DgaInfo(BaseModel):
+    is_dga: bool = False
+    dga_score: int = 0
+    label_checked: str = ""
+    reason_vi: str | None = None
+
+
+class FileAuditFinding(BaseModel):
+    rule_id: str
+    severity: Literal["info", "warning", "danger"]
+    title_vi: str
+    explanation_vi: str
+
+
+class FileAuditResult(BaseModel):
+    filename: str
+    file_type: Literal["apk", "pdf", "office", "zip", "executable_or_script", "other"]
+    size_bytes: int
+    sha256: str
+    risk_score: int = Field(..., ge=0, le=100)
+    verdict: Literal["safe", "suspicious", "dangerous"]
+    verdict_label: str
+    summary_vi: str
+    recommendation_vi: str
+    apk_package_name: str | None = None
+    apk_permissions: list[str] = Field(default_factory=list)
+    dangerous_permissions: list[dict] = Field(default_factory=list)
+    extracted_urls: list[str] = Field(default_factory=list)
+    archive_entries_count: int = 0
+    findings: list[FileAuditFinding] = Field(default_factory=list)
+
+
 class SandboxAuditResult(BaseModel):
     executed: bool = False
     is_lab_simulation: bool = False
@@ -209,6 +277,10 @@ class SandboxAuditResult(BaseModel):
     mobile_preview_url: str | None = None
     code_risk_score: int = Field(default=0, ge=0, le=100)
     obfuscation_score: int = Field(default=0, ge=0, le=100)
+    deobfuscation_layers: int = 0
+    deobfuscation_techniques: list[str] = Field(default_factory=list)
+    syntax_evasion_calls: list[str] = Field(default_factory=list)
+    comments_stripped_count: int = 0
     scripts_analyzed_count: int = 0
     sensitive_forms_count: int = 0
     hidden_iframes_count: int = 0
@@ -223,6 +295,14 @@ class SandboxAuditResult(BaseModel):
     bot_gate_provider: str | None = None
     bot_gate_explanation_vi: str | None = None
     fake_captcha_clickfix_detected: bool = False
+    phishing_kit_match: PhishingKitMatchInfo | None = None
+    bitb_detected: bool = False
+    web3_drainer_detected: bool = False
+    dark_patterns: list[str] = Field(default_factory=list)
+    permission_abuses: list[str] = Field(default_factory=list)
+    sensitive_forms_audit: list[SensitiveFormAudit] = Field(default_factory=list)
+    form_audit_summary_vi: str | None = None
+    third_party_scripts: list[ThirdPartyScriptEntry] = Field(default_factory=list)
     analysis_coverage_vi: str = ""
     exfiltration_endpoints: list[str] = Field(default_factory=list)
     ai_auditor_mode: str = "deterministic_ai_auditor"
@@ -323,6 +403,7 @@ class ScanResult(BaseModel):
     ssl_info: SslInfo
     rdap_info: RdapInfo
     free_hosting_info: FreeHostingInfo | None = None
+    dga_info: DgaInfo | None = None
     infra_profile: InfraProfileInfo | None = None
     security_headers: SecurityHeadersInfo | None = None
     email_auth: EmailAuthInfo | None = None
