@@ -1,0 +1,186 @@
+{
+  "audited_at_utc": "2026-12-13T09:54:14.703054+00:00",
+  "total_clean_vn_urls": 1100,
+  "safe_count": 1088,
+  "false_suspicious_count": 12,
+  "false_dangerous_count": 0,
+  "fpr_dangerous_pct": 0.0,
+  "suspicious_rate_pct": 1.091,
+  "avg_latency_ms": 39.31,
+  "mean_risk_score": 3.22,
+  "kpi_fpr_le_0_5_pct_met": true,
+  "by_category": {
+    "bao_chi_truyen_thong": {
+      "total": 131,
+      "safe": 131
+    },
+    "co_quan_nha_nuoc_gov": {
+      "total": 116,
+      "safe": 116
+    },
+    "dai_hoc_giao_duc_edu": {
+      "total": 143,
+      "safe": 143
+    },
+    "ngan_hang_tai_chinh": {
+      "total": 111,
+      "safe": 111
+    },
+    "official_bank": {
+      "total": 113,
+      "safe": 113
+    },
+    "official_bigtech": {
+      "total": 102,
+      "safe": 102
+    },
+    "official_crypto": {
+      "total": 3,
+      "safe": 3
+    },
+    "official_ecommerce": {
+      "total": 25,
+      "safe": 25
+    },
+    "official_fintech": {
+      "total": 34,
+      "safe": 34
+    },
+    "official_government": {
+      "total": 54,
+      "safe": 54
+    },
+    "official_logistics": {
+      "total": 28,
+      "safe": 28
+    },
+    "official_media": {
+      "total": 18,
+      "safe": 18
+    },
+    "official_telco": {
+      "total": 21,
+      "safe": 21
+    },
+    "tmdt_cong_nghe_doi_song": {
+      "total": 191,
+      "safe": 179,
+      "suspicious": 12
+    },
+    "vn_clean_article_hard_negative": {
+      "total": 10,
+      "safe": 10
+    }
+  },
+  "false_dangerous_samples": [],
+  "false_suspicious_samples": [
+    {
+      "url": "https://viblo.asia/",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 50,
+      "l1": 0,
+      "l2_heur": 8,
+      "ml_score": 100,
+      "brand_imp": null
+    },
+    {
+      "url": "https://viblo.asia/newest",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 49,
+      "l1": 0,
+      "l2_heur": 8,
+      "ml_score": 99,
+      "brand_imp": null
+    },
+    {
+      "url": "https://viblo.asia/tags/python",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 49,
+      "l1": 0,
+      "l2_heur": 8,
+      "ml_score": 98,
+      "brand_imp": null
+    },
+    {
+      "url": "https://khoa-hoc-may-tinh.vercel.app/",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 52,
+      "l1": 0,
+      "l2_heur": 14,
+      "ml_score": 100,
+      "brand_imp": null
+    },
+    {
+      "url": "https://khoa-hoc-may-tinh.vercel.app/bai-tap-tuan-1",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 44,
+      "l1": 0,
+      "l2_heur": 14,
+      "ml_score": 83,
+      "brand_imp": null
+    },
+    {
+      "url": "https://khoa-hoc-may-tinh.vercel.app/gioi-thieu",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 32,
+      "l1": 0,
+      "l2_heur": 14,
+      "ml_score": 57,
+      "brand_imp": null
+    },
+    {
+      "url": "https://on-thi-thpt-2027.netlify.app/",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 52,
+      "l1": 0,
+      "l2_heur": 14,
+      "ml_score": 100,
+      "brand_imp": null
+    },
+    {
+      "url": "https://on-thi-thpt-2027.netlify.app/de-thi-toan",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 51,
+      "l1": 0,
+      "l2_heur": 14,
+      "ml_score": 97,
+      "brand_imp": null
+    },
+    {
+      "url": "https://on-thi-thpt-2027.netlify.app/cong-thuc-vat-ly",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 51,
+      "l1": 0,
+      "l2_heur": 14,
+      "ml_score": 97,
+      "brand_imp": null
+    },
+    {
+      "url": "https://tai-lieu-tin-hoc-12.web.app/",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 52,
+      "l1": 0,
+      "l2_heur": 14,
+      "ml_score": 100,
+      "brand_imp": null
+    },
+    {
+      "url": "https://tai-lieu-tin-hoc-12.web.app/chuong-1-ai",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 48,
+      "l1": 0,
+      "l2_heur": 14,
+      "ml_score": 93,
+      "brand_imp": null
+    },
+    {
+      "url": "https://tai-lieu-tin-hoc-12.web.app/bai-tap",
+      "category": "tmdt_cong_nghe_doi_song",
+      "score": 40,
+      "l1": 0,
+      "l2_heur": 14,
+      "ml_score": 74,
+      "brand_imp": null
+    }
+  ]
+}

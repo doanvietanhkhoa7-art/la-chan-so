@@ -353,7 +353,22 @@ def detect_brand_impersonation(parsed: ParsedUrl) -> BrandDetectionResult:
         if best_match is None or candidate.confidence > best_match.confidence:
             best_match = candidate
 
+    # Tên miền nền tảng lưu trữ thuộc thương hiệu mẹ: không báo nhầm TLD Swap chính thương hiệu mẹ
+    # (nhưng VẪN bắt 100% nếu subdomain/path giả mạo thương hiệu khác như `bidv-otp.github.io`!)
+    hosting_own_brands = {
+        "github.io": "github",
+        "gitlab.io": "gitlab",
+        "firebaseapp.com": "google",
+        "web.app": "google",
+        "pages.dev": "cloudflare",
+        "workers.dev": "cloudflare",
+        "azurewebsites.net": "microsoft",
+    }
+    skip_brand_id = hosting_own_brands.get(reg_domain)
+
     for brand in brands:
+        if skip_brand_id and brand.id == skip_brand_id:
+            continue
         # 1) Kiểm tra TLD Swap (tên miền chính trùng nguyên keyword thương hiệu nhưng sai đuôi)
         for kw in brand.keywords:
             if len(kw) < 4:

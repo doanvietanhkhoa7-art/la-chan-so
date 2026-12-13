@@ -158,7 +158,7 @@
       "id": "bacabank",
       "name": "Ngân hàng TMCP Bắc Á (Bac A Bank)",
       "category": "bank",
-      "official_domains": ["baca-bank.vn"],
+      "official_domains": ["baca-bank.vn", "bacabank.com.vn"],
       "keywords": ["bacabank"],
       "short_aliases": []
     },

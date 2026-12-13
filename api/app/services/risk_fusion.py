@@ -55,11 +55,9 @@ def fuse_five_layers(
         ):
             l2 = max(l2_blend, int(round(0.80 * ml_prediction.ml_risk_score + 0.20 * level2_heuristic_score)))
         elif not has_corroborating_url_signal and level2_heuristic_score == 0:
-            # Chống báo nhầm (FP) do thiên lệch độ dài path/dấu gạch khi hoàn toàn KHÔNG có tín hiệu bổ trợ nào khác
-            if domain_age_days is not None and domain_age_days >= 180:
-                l2 = min(24, int(round(0.24 * ml_prediction.ml_risk_score)))
-            else:
-                l2 = min(40, int(round(0.40 * ml_prediction.ml_risk_score)))
+            # Chống báo nhầm (FP) do thiên lệch độ dài path/dấu gạch (đặc biệt trên tên miền .vn không có RDAP công khai)
+            # khi hoàn toàn KHÔNG có tín hiệu bổ trợ nào từ Tầng 1, Heuristic Tầng 2 hay Thương hiệu!
+            l2 = min(24, int(round(0.24 * ml_prediction.ml_risk_score)))
         else:
             l2 = l2_blend
     else:

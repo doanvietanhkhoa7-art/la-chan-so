@@ -8,7 +8,7 @@ API_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     app_name: str = "Lá Chắn Số API"
-    app_version: str = "14.0.0-visef-v1.2"
+    app_version: str = "20.0.0-visef-v1.3"
     app_env: str = "development"
     rate_limit_enabled: bool = True
 
@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     sandbox_enabled: bool = True
     sandbox_timeout_ms: int = 12000
     cloud_preview_enabled: bool = True
+    # Cấp 18–20: Tra cứu làm giàu hạ tầng (ASN/Quốc gia/NS, SPF/DMARC, Wayback Machine)
+    infra_enrichment_enabled: bool = True
 
     # Chế độ AI 2 tầng: "free" (0đ lúc phát triển) -> "paid" (Gemini 4 Carbon & Neon lúc đi thi ViSEF)
     ai_tier: str = "free"

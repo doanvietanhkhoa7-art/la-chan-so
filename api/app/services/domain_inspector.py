@@ -49,18 +49,45 @@ def _sync_inspect_ssl(hostname: str, port: int, timeout: float) -> SslInfo:
             cert.get("issuer", ()), ("organizationName", "commonName")
         )
         subject_cn = _extract_x509_field(cert.get("subject", ()), ("commonName",))
+        subject_org = _extract_x509_field(cert.get("subject", ()), ("organizationName",))
+        subject_biz = _extract_x509_field(cert.get("subject", ()), ("businessCategory",))
+        san_entries = cert.get("subjectAltName", ()) or ()
+        san_count = len(san_entries)
+
         not_before = _parse_ssl_time(cert.get("notBefore"))
         not_after = _parse_ssl_time(cert.get("notAfter"))
 
+        now_utc = datetime.now(timezone.utc)
         days_remaining: int | None = None
+        cert_age_days: int | None = None
         if not_after:
-            days_remaining = (not_after - datetime.now(timezone.utc)).days
+            days_remaining = (not_after - now_utc).days
+        if not_before:
+            cert_age_days = max(0, (now_utc - not_before).days)
+
+        if subject_biz and subject_org:
+            cert_type = "EV"
+            cert_type_label_vi = f"EV — Xác thực Doanh nghiệp Mở rộng ({subject_org})"
+        elif subject_org:
+            cert_type = "OV"
+            cert_type_label_vi = f"OV — Xác thực Tổ chức ({subject_org})"
+        else:
+            cert_type = "DV"
+            cert_type_label_vi = "DV — Xác thực Tên miền cơ bản (thường miễn phí/tự động)"
+
+        is_newly_issued_dv = bool(cert_type == "DV" and cert_age_days is not None and cert_age_days <= 7)
 
         return SslInfo(
             uses_https=True,
             is_valid=True,
             issuer=issuer or "Không xác định",
             subject_cn=subject_cn or hostname,
+            subject_org=subject_org,
+            cert_type=cert_type,
+            cert_type_label_vi=cert_type_label_vi,
+            cert_age_days=cert_age_days,
+            is_newly_issued_dv=is_newly_issued_dv,
+            san_count=san_count,
             tls_version=tls_ver,
             valid_from=not_before.date().isoformat() if not_before else None,
             valid_to=not_after.date().isoformat() if not_after else None,

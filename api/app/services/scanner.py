@@ -22,6 +22,7 @@ from app.db.database import save_scan
 from app.models.schemas import (
     BrandImpersonationInfo,
     DnsInfo,
+    FreeHostingInfo,
     MlPredictionResult,
     NetworkRequestLog,
     RdapInfo,
@@ -38,6 +39,13 @@ from app.services.ai_code_auditor import run_ai_code_auditor
 from app.services.code_auditor import CodeAuditSummary, audit_page_source_and_behavior
 from app.services.domain_inspector import inspect_rdap, inspect_ssl
 from app.services.feature_extractor import analyze_url_level2
+from app.services.free_hosting_detector import inspect_free_hosting_abuse
+from app.services.infra_security_auditor import (
+    grade_security_headers,
+    inspect_email_auth,
+    inspect_ip_infrastructure,
+    inspect_wayback_history,
+)
 from app.services.ml_engine import predict_url_ml
 from app.services.risk_fusion import fuse_five_layers
 from app.services.sandbox_engine import (
@@ -46,7 +54,7 @@ from app.services.sandbox_engine import (
     execute_sandbox_probe,
 )
 from app.services.threat_intel import check_threat_intel
-from app.services.url_unshortener import trace_redirects
+from app.services.url_unshortener import strip_tracking_params, trace_redirects
 from app.services.vision_auditor import run_vision_impersonation_audit
 from app.services.xai_explainer import build_xai_explanation
 
@@ -315,9 +323,9 @@ async def scan_url(
         progress_callback,
         3,
         total_steps,
-        "Tầng 1 & 2: Quét 151k+ Threat Intel, SSL/RDAP, 37 đặc trưng & Mô hình Học máy Zero-Day + SHAP...",
+        "Tầng 1 & 2: Quét 151k+ Threat Intel, SSL/RDAP, Hạ tầng ASN/NS, SPF/DMARC, Wayback & ML Zero-Day...",
     )
-    threat_intel, ssl_info, rdap_info = await asyncio.gather(
+    threat_intel, ssl_info, rdap_info, infra_profile, email_auth, wayback_history = await asyncio.gather(
         check_threat_intel(
             urls=all_urls,
             hostnames=all_hosts,
@@ -333,6 +341,19 @@ async def scan_url(
             registered_domain=final_parsed.registered_domain,
             is_ip_literal=final_parsed.is_ip_literal,
         ),
+        inspect_ip_infrastructure(
+            primary_ip=final_ips[0] if final_ips else None,
+            registered_domain=final_parsed.registered_domain,
+            is_ip_literal=final_parsed.is_ip_literal,
+        ),
+        inspect_email_auth(
+            registered_domain=final_parsed.registered_domain,
+            is_ip_literal=final_parsed.is_ip_literal,
+        ),
+        inspect_wayback_history(
+            registered_domain=final_parsed.registered_domain,
+            is_ip_literal=final_parsed.is_ip_literal,
+        ),
     )
 
     level2_eval = analyze_url_level2(final_parsed)
@@ -344,6 +365,7 @@ async def scan_url(
     ml_prediction: MlPredictionResult = predict_url_ml(level2.feature_vector)
 
     # --- Tầng 3 & Tầng 4 (Code Auditor + Vision AI) ---
+    capture: SandboxCapture | None = None
     sandbox_audit: SandboxAuditResult | None = None
     code_audit: CodeAuditSummary | None = None
     vision_audit: VisionAuditResult | None = None
@@ -631,6 +653,85 @@ async def scan_url(
             )
         )
 
+    # Cấp 17: Kiểm toán lạm dụng 74 nền tảng hosting miễn phí (0% báo oan blog/dự án sạch!)
+    fh_chk = inspect_free_hosting_abuse(
+        normalized_url=final_parsed.normalized_url,
+        hostname=final_parsed.ascii_host,
+        brand_imp=brand_imp,
+        is_official_whitelisted=threat_intel.is_official_whitelisted,
+        sensitive_forms_count=code_audit.sensitive_forms_count if code_audit else 0,
+    )
+    free_hosting_info = FreeHostingInfo(
+        is_free_hosting=fh_chk.is_free_hosting,
+        platform_domain=fh_chk.platform_domain,
+        platform_name=fh_chk.platform_name,
+        category=fh_chk.category,
+        category_label_vi=fh_chk.category_label_vi,
+        abuse_suspected=fh_chk.abuse_suspected,
+        risk_delta=fh_chk.risk_delta,
+        matched_brand_in_slug=fh_chk.matched_brand_in_slug,
+        matched_lures=fh_chk.matched_lures,
+        explanation_vi=fh_chk.explanation_vi,
+    )
+
+    # Cấp 19A: Chấm điểm 6 HTTP Security Headers (A+ -> F) từ header thực tế đã thu thập
+    merged_headers: dict[str, str] = dict(trace.final_response_headers)
+    if capture and capture.response_headers:
+        merged_headers.update(capture.response_headers)
+    security_headers = grade_security_headers(merged_headers)
+
+    # Cấp 20: Tạo "Link Sạch" đã loại bỏ tham số theo dõi quảng cáo (fbclid, utm_*, gclid...)
+    cleaned_final_url, stripped_trackers = strip_tracking_params(final_parsed.normalized_url)
+
+    if fh_chk.abuse_suspected and fh_chk.risk_delta > 0:
+        l1_score += fh_chk.risk_delta
+        factors.append(
+            RiskFactor(
+                code="ABUSED_FREE_HOSTING",
+                severity="danger" if fh_chk.risk_delta >= 42 else "warning",
+                score_delta=fh_chk.risk_delta,
+                title=f"Cấp 17 — Lạm dụng nền tảng miễn phí ({fh_chk.platform_name})",
+                explanation=fh_chk.explanation_vi or "Dấu hiệu lừa đảo ký sinh nền tảng lưu trữ miễn phí.",
+            )
+        )
+    elif fh_chk.is_free_hosting and not threat_intel.is_official_whitelisted:
+        factors.append(
+            RiskFactor(
+                code="FREE_HOSTING_INFO",
+                severity="info",
+                score_delta=0,
+                title=f"Lưu trữ trên nền tảng miễn phí ({fh_chk.platform_name})",
+                explanation=fh_chk.explanation_vi or "Chưa phát hiện dấu hiệu giả mạo thương hiệu.",
+            )
+        )
+
+    if (
+        ssl_info.is_newly_issued_dv
+        and not threat_intel.is_official_whitelisted
+        and (brand_imp.detected or level2_eval.heuristic_score >= 20 or fh_chk.abuse_suspected)
+    ):
+        l1_score += 8
+        factors.append(
+            RiskFactor(
+                code="NEWLY_ISSUED_DV_SSL",
+                severity="warning",
+                score_delta=8,
+                title=f"Chứng chỉ SSL miễn phí (DV) vừa mới cấp ({ssl_info.cert_age_days} ngày trước)",
+                explanation="Kẻ gian thường xin chứng chỉ DV miễn phí tự động ngay trước khi phát tán link giả mạo.",
+            )
+        )
+
+    if wayback_history.has_history and wayback_history.first_archived_year and wayback_history.first_archived_year <= 2022:
+        factors.append(
+            RiskFactor(
+                code="WAYBACK_ESTABLISHED",
+                severity="positive",
+                score_delta=0,
+                title=f"Có lịch sử lưu trữ Internet Archive từ năm {wayback_history.first_archived_year}",
+                explanation=wayback_history.summary_vi or "Website đã hoạt động lâu năm trên Internet.",
+            )
+        )
+
     # Tầng 4 Code & Vision Factors
     if code_audit is not None:
         factors.extend(code_audit.factors)
@@ -756,6 +857,13 @@ async def scan_url(
         dns_info=dns_info,
         ssl_info=ssl_info,
         rdap_info=rdap_info,
+        free_hosting_info=free_hosting_info,
+        infra_profile=infra_profile,
+        security_headers=security_headers,
+        email_auth=email_auth,
+        wayback_history=wayback_history,
+        cleaned_final_url=cleaned_final_url,
+        stripped_trackers=stripped_trackers,
         level2_analysis=level2,
         sandbox_audit=sandbox_audit,
         vision_audit=vision_audit,

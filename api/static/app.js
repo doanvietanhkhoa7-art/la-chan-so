@@ -125,6 +125,8 @@
   let isExpertMode = false;
   let lastSpeechText = "";
   let lastFamilyShareText = "";
+  let lastCleanSafeUrl = "";
+  let lastStrippedTrackers = [];
   let lastScamSpeechText = "";
   let qrCameraStream = null;
   let cachedViVoice = null;
@@ -345,6 +347,20 @@
 
   speakAlertBtn.addEventListener("click", () => speakVietnamese(lastSpeechText, "main"));
   stopSpeakBtn.addEventListener("click", stopVietnameseSpeech);
+
+  const copyCleanUrlBtn = document.getElementById("copyCleanUrlBtn");
+  if (copyCleanUrlBtn) {
+    copyCleanUrlBtn.addEventListener("click", async () => {
+      if (!lastCleanSafeUrl) return;
+      try {
+        await navigator.clipboard.writeText(lastCleanSafeUrl);
+        familyShareFeedback.textContent =
+          `✓ Đã xóa ${lastStrippedTrackers.length} mã theo dõi (${lastStrippedTrackers.join(", ")}) và sao chép Link Sạch:\n${lastCleanSafeUrl}`;
+      } catch {
+        familyShareFeedback.textContent = `Link Sạch (đã bỏ ${lastStrippedTrackers.join(", ")}): ${lastCleanSafeUrl}`;
+      }
+    });
+  }
 
   shareFamilyBtn.addEventListener("click", async () => {
     if (!lastFamilyShareText) return;
@@ -803,6 +819,31 @@
     if (data.was_shortened) {
       verdictBadges.appendChild(createEl("span", "badge badge-muted", "Đã giải nén link rút gọn"));
     }
+    if (data.free_hosting_info && data.free_hosting_info.abuse_suspected) {
+      verdictBadges.appendChild(createEl("span", "badge badge-dangerous", `Ký sinh ${data.free_hosting_info.platform_name || "Hosting miễn phí"}`));
+    } else if (data.free_hosting_info && data.free_hosting_info.is_free_hosting && !data.threat_intel.is_official_whitelisted) {
+      verdictBadges.appendChild(createEl("span", "badge badge-muted", `Hosting: ${data.free_hosting_info.platform_name}`));
+    }
+    if (data.security_headers && data.security_headers.available) {
+      const g = data.security_headers.grade || "N/A";
+      const gCls = (g === "A+" || g === "A" || g === "B") ? "badge-safe" : (g === "C" ? "badge-suspicious" : "badge-muted");
+      verdictBadges.appendChild(createEl("span", `badge ${gCls}`, `Bảo mật Web: ${g}`));
+    }
+    if (data.wayback_history && data.wayback_history.has_history && data.wayback_history.first_archived_year) {
+      verdictBadges.appendChild(createEl("span", "badge badge-official", `Lịch sử từ ${data.wayback_history.first_archived_year}`));
+    }
+
+    // Cấp 20: Nút "Sao chép Link Sạch" khi trang An toàn & có mã theo dõi (fbclid/utm_*)
+    lastStrippedTrackers = Array.isArray(data.stripped_trackers) ? data.stripped_trackers : [];
+    lastCleanSafeUrl = data.cleaned_final_url || "";
+    if (copyCleanUrlBtn) {
+      if (data.verdict === "safe" && lastStrippedTrackers.length > 0 && lastCleanSafeUrl) {
+        copyCleanUrlBtn.style.display = "inline-flex";
+        copyCleanUrlBtn.textContent = `🧹 Sao chép Link Sạch (-${lastStrippedTrackers.length} mã theo dõi)`;
+      } else {
+        copyCleanUrlBtn.style.display = "none";
+      }
+    }
 
     // Hợp nhất giải thích dễ hiểu vào 1 khối duy nhất (không lặp chữ giữa các thẻ!)
     const xai = data.xai_explanation;
@@ -890,33 +931,67 @@
 
     const dns = data.dns_info;
     const rdap = data.rdap_info;
+    const infra = data.infra_profile;
+    const fh = data.free_hosting_info;
+    const wb = data.wayback_history;
     const ageLabel =
       rdap.domain_age_days !== null && rdap.domain_age_days !== undefined
         ? `${rdap.domain_age_days.toLocaleString("vi-VN")} ngày (~${(rdap.domain_age_days / 365.25).toFixed(1)} năm)`
         : "Chưa có dữ liệu RDAP";
-    renderKvList(domainInfoList, [
+    const asnLabel = infra && (infra.asn || infra.asn_org)
+      ? [infra.asn, infra.asn_org].filter(Boolean).join(" · ")
+      : "—";
+    const nsLabel = infra && infra.nameservers && infra.nameservers.length
+      ? infra.nameservers.slice(0, 2).join(", ")
+      : "—";
+    const waybackLabel = wb && wb.has_history && wb.first_archived_year
+      ? `Từ năm ${wb.first_archived_year} (${wb.first_archived_date || ""})`
+      : (wb && wb.available ? "Chưa có bản lưu" : "—");
+    const domainRows = [
       ["Tên miền đích", dns.hostname],
       ["Tên miền gốc", dns.registered_domain],
       ["IP máy chủ", dns.resolved_ips.length ? dns.resolved_ips.slice(0, 3).join(", ") : (dns.error || "Không phân giải")],
-      ["Punycode / IDN", dns.is_punycode ? `Có (${dns.unicode_hostname})` : "Không"],
-      ["Nhà đăng ký", rdap.registrar || "Không công khai"],
-      ["Ngày tạo", rdap.created_at || "—"],
+      ["Quốc gia máy chủ", (infra && infra.country_display) ? `${infra.country_display}${infra.city ? ` · ${infra.city}` : ""}` : "—"],
+      ["Nhà mạng / ASN", asnLabel],
+      ["NameServer (NS)", nsLabel],
       ["Tuổi tên miền", ageLabel],
-    ]);
+      ["Internet Archive", waybackLabel],
+    ];
+    if (fh && fh.is_free_hosting) {
+      domainRows.push(["Nền tảng lưu trữ", `${fh.platform_name}${fh.abuse_suspected ? " (⚠️ Nghi lạm dụng!)" : ""}`]);
+    }
+    if (lastStrippedTrackers.length > 0) {
+      domainRows.push(["Mã theo dõi phát hiện", lastStrippedTrackers.join(", ")]);
+    }
+    renderKvList(domainInfoList, domainRows);
 
     const ssl = data.ssl_info;
+    const sh = data.security_headers;
+    const em = data.email_auth;
     let sslStatus = "Chưa xác định";
     if (!ssl.uses_https) sslStatus = "Không có HTTPS (HTTP trần)";
     else if (ssl.is_valid === true) sslStatus = "Hợp lệ & Tin cậy";
     else if (ssl.is_valid === false) sslStatus = "KHÔNG HỢP LỆ";
+    const certTypeStr = ssl.cert_type && ssl.cert_type !== "unknown"
+      ? (ssl.cert_type_label_vi || ssl.cert_type)
+      : "—";
+    const certAgeStr = ssl.cert_age_days !== null && ssl.cert_age_days !== undefined
+      ? (ssl.is_newly_issued_dv ? `⚠️ Mới cấp ${ssl.cert_age_days} ngày (DV)` : `${ssl.cert_age_days} ngày`)
+      : "—";
+    const headerGradeStr = sh && sh.available
+      ? `Hạng ${sh.grade} (${sh.score}/100 · ${(sh.present_headers || []).length}/6 header)`
+      : "Chưa thu thập được";
+    const emailAuthStr = em && em.available
+      ? `${em.has_spf ? "SPF ✓" : "Thiếu SPF"} · ${em.has_dmarc ? `DMARC (${em.dmarc_policy || "có"}) ✓` : "Thiếu DMARC"}`
+      : "—";
     renderKvList(sslInfoList, [
-      ["Trạng thái", sslStatus],
-      ["Giao thức", ssl.tls_version || (ssl.uses_https ? "TLS/SSL" : "HTTP")],
-      ["Tổ chức cấp (CA)", ssl.issuer || "—"],
-      ["Chủ thể (CN)", ssl.subject_cn || "—"],
-      ["Hiệu lực từ", ssl.valid_from || "—"],
-      ["Hết hạn ngày", ssl.valid_to || "—"],
-      ["Còn lại / Ghi chú", ssl.days_remaining !== null && ssl.days_remaining !== undefined ? `${ssl.days_remaining} ngày` : (ssl.error || "—")],
+      ["Trạng thái SSL", sslStatus],
+      ["Loại chứng chỉ", certTypeStr],
+      ["Giao thức / CA", `${ssl.tls_version || (ssl.uses_https ? "TLS" : "HTTP")} · ${ssl.issuer || "—"}`],
+      ["Tuổi chứng chỉ", certAgeStr],
+      ["Hết hạn / Còn lại", ssl.days_remaining !== null && ssl.days_remaining !== undefined ? `${ssl.valid_to || ""} (${ssl.days_remaining} ngày)` : (ssl.error || "—")],
+      ["HTTP Security Headers", headerGradeStr],
+      ["Chống giả Email", emailAuthStr],
     ]);
 
     if (l2) {

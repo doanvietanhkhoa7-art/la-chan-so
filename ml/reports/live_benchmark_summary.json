@@ -1,0 +1,32 @@
+{
+  "month_tag": "2026_12",
+  "generated_at_utc": "2026-12-13T09:53:12.334982+00:00",
+  "dataset_csv": "ml/live_benchmarks/vn_live_benchmark_2026_12.csv",
+  "total_samples": 2200,
+  "clean_samples": 1100,
+  "malicious_samples": 1100,
+  "duplicate_rate_pct": 0.0,
+  "duplicates_removed_during_etl": 0,
+  "kpi_2000_met": true,
+  "by_source": {
+    "live_phishing_army": 763,
+    "vn_clean_curated": 702,
+    "vn_brands_registry": 398,
+    "live_openphish": 299,
+    "vn_zeroday_curated": 38
+  },
+  "top_categories": {
+    "phishing": 1062,
+    "tmdt_cong_nghe_doi_song": 191,
+    "dai_hoc_giao_duc_edu": 143,
+    "bao_chi_truyen_thong": 131,
+    "co_quan_nha_nuoc_gov": 116,
+    "official_bank": 113,
+    "ngan_hang_tai_chinh": 111,
+    "official_bigtech": 102,
+    "official_government": 54,
+    "official_fintech": 34,
+    "official_logistics": 28,
+    "official_ecommerce": 25
+  }
+}

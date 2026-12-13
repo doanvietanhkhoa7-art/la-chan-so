@@ -7,8 +7,9 @@ Dịch vụ giải nén link rút gọn & truy vết chuỗi chuyển hướng (
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from urllib.parse import urljoin
+import re
+from dataclasses import dataclass, field
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
 
@@ -61,6 +62,89 @@ BROWSER_USER_AGENT = (
 )
 
 
+# Danh sách tham số theo dõi quảng cáo phổ biến cần tách khi tạo "Link Sạch" (Cấp 20)
+TRACKING_QUERY_PARAMS = {
+    "fbclid",
+    "gclid",
+    "dclid",
+    "gbraid",
+    "wbraid",
+    "msclkid",
+    "yclid",
+    "twclid",
+    "ttclid",
+    "igshid",
+    "igsh",
+    "si",
+    "spm",
+    "mc_cid",
+    "mc_eid",
+    "mkt_tok",
+    "ref",
+    "ref_src",
+    "ref_url",
+    "vero_id",
+    "oly_anon_id",
+    "oly_enc_id",
+    "__tn__",
+    "_hsenc",
+    "_hsmi",
+    "s_cid",
+}
+
+META_REFRESH_RE = re.compile(
+    r"""<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]+content\s*=\s*["'][^"']*url\s*=\s*([^"'>\s]+)""",
+    re.IGNORECASE,
+)
+JS_REDIRECT_RE = re.compile(
+    r"""(?:window\.location(?:\.href)?\s*=|location\.(?:replace|assign)\s*\()\s*["'](https?://[^"'<>]{4,500})["']""",
+    re.IGNORECASE,
+)
+
+
+def strip_tracking_params(raw_url: str) -> tuple[str, list[str]]:
+    """
+    Cấp 20 — Xóa sạch tham số theo dõi quảng cáo (`fbclid`, `gclid`, `utm_*`, `igsh`, `si`, `ref`...)
+    mà vẫn giữ nguyên 100% các tham số chức năng (`id`, `v`, `q`, `page`...).
+    Trả về `(cleaned_url, stripped_param_names)`.
+    """
+    parts = urlsplit(raw_url)
+    if not parts.query:
+        return raw_url, []
+    kept: list[tuple[str, str]] = []
+    stripped: list[str] = []
+    for k, v in parse_qsl(parts.query, keep_blank_values=True):
+        kl = k.lower()
+        if kl.startswith("utm_") or kl in TRACKING_QUERY_PARAMS:
+            stripped.append(k)
+        else:
+            kept.append((k, v))
+    if not stripped:
+        return raw_url, []
+    clean_query = urlencode(kept, doseq=True)
+    cleaned = urlunsplit((parts.scheme, parts.netloc, parts.path, clean_query, parts.fragment))
+    return cleaned, list(dict.fromkeys(stripped))
+
+
+def extract_html_client_redirect(html_snippet: str, base_url: str) -> tuple[str | None, str | None]:
+    """Phát hiện chuyển hướng ẩn trong HTML nhỏ (`<meta http-equiv="refresh">` hoặc `window.location` / `location.replace`)."""
+    if not html_snippet:
+        return None, None
+    m_meta = META_REFRESH_RE.search(html_snippet)
+    if m_meta:
+        target = m_meta.group(1).strip().strip("'\"")
+        if target:
+            return urljoin(base_url, target), "meta_refresh"
+    # Chỉ bắt JS redirect nếu trang HTML ngắn (< 25 KB) giống trang trung gian chuyển hướng
+    if len(html_snippet) <= 25_000:
+        m_js = JS_REDIRECT_RE.search(html_snippet)
+        if m_js:
+            target = m_js.group(1).strip()
+            if target and target.rstrip("/") != base_url.rstrip("/"):
+                return target, "js_redirect"
+    return None, None
+
+
 @dataclass
 class TraceResult:
     final_parsed: ParsedUrl
@@ -69,6 +153,7 @@ class TraceResult:
     ssrf_redirect_blocked: bool = False
     ssrf_block_reason: str | None = None
     connection_error: str | None = None
+    final_response_headers: dict[str, str] = field(default_factory=dict)
 
 
 def is_shortener_domain(registered_domain: str, ascii_host: str) -> bool:
@@ -114,6 +199,7 @@ async def trace_redirects(
     ssrf_blocked = False
     ssrf_reason: str | None = None
     conn_error: str | None = None
+    final_response_headers: dict[str, str] = {}
 
     timeout = httpx.Timeout(settings.http_timeout_seconds, connect=4.5)
     headers = {
@@ -150,17 +236,41 @@ async def trace_redirects(
             status_code: int | None = None
             location_header: str | None = None
             hop_note: str | None = None
+            client_redirect_kind: str | None = None
 
             try:
                 resp = await client.head(current.normalized_url)
                 status_code = resp.status_code
                 location_header = resp.headers.get("location")
+                final_response_headers = {k.lower(): v[:300] for k, v in resp.headers.items()}
 
-                # Một số server/WAF chặn HEAD => thử GET streaming chỉ đọc header
-                if status_code in (400, 403, 405, 406, 501):
+                # Nếu HEAD bị chặn HOẶC trả 200 text/html (cần đọc phần đầu HTML bắt meta-refresh / JS redirect — Cấp 20)
+                ctype = (resp.headers.get("content-type") or "").lower()
+                need_get_peek = status_code in (400, 403, 405, 406, 501) or (
+                    status_code == 200 and ("html" in ctype or is_short)
+                )
+                if need_get_peek and not location_header:
                     async with client.stream("GET", current.normalized_url) as get_resp:
                         status_code = get_resp.status_code
                         location_header = get_resp.headers.get("location")
+                        final_response_headers = {k.lower(): v[:300] for k, v in get_resp.headers.items()}
+                        if status_code == 200 and not location_header:
+                            get_ctype = (get_resp.headers.get("content-type") or "").lower()
+                            if "html" in get_ctype or not get_ctype:
+                                chunks: list[bytes] = []
+                                total_read = 0
+                                async for chunk in get_resp.aiter_bytes():
+                                    chunks.append(chunk)
+                                    total_read += len(chunk)
+                                    if total_read >= 16_384:
+                                        break
+                                snippet = b"".join(chunks).decode("utf-8", errors="ignore")
+                                redir_url, redir_kind = extract_html_client_redirect(
+                                    snippet, current.normalized_url
+                                )
+                                if redir_url:
+                                    location_header = redir_url
+                                    client_redirect_kind = redir_kind
             except httpx.ConnectError as exc:
                 err_str = str(exc)
                 if "CERTIFICATE" in err_str.upper() or "SSL" in err_str.upper():
@@ -175,7 +285,16 @@ async def trace_redirects(
                 hop_note = f"Lỗi kết nối HTTP: {type(exc).__name__}"
                 conn_error = hop_note
 
-            if status_code in REDIRECT_STATUSES and location_header:
+            is_redirect_hop = bool(
+                location_header and (status_code in REDIRECT_STATUSES or client_redirect_kind is not None)
+            )
+            if client_redirect_kind == "meta_refresh":
+                hop_note = "Phát hiện chuyển hướng ẩn bằng thẻ HTML <meta http-equiv='refresh'>."
+                was_shortened = True
+            elif client_redirect_kind == "js_redirect":
+                hop_note = "Phát hiện chuyển hướng ẩn bằng JavaScript (window.location)."
+                was_shortened = True
+            elif status_code in REDIRECT_STATUSES and location_header:
                 hop_note = f"Chuyển hướng (HTTP {status_code})."
             elif status_code is not None and hop_note is None:
                 hop_note = f"Trang đích phản hồi HTTP {status_code}."
@@ -191,7 +310,7 @@ async def trace_redirects(
                 )
             )
 
-            if status_code not in REDIRECT_STATUSES or not location_header:
+            if not is_redirect_hop or not location_header:
                 break
 
             next_raw = urljoin(current.normalized_url, location_header.strip())
@@ -250,4 +369,5 @@ async def trace_redirects(
         ssrf_redirect_blocked=ssrf_blocked,
         ssrf_block_reason=ssrf_reason,
         connection_error=conn_error,
+        final_response_headers=final_response_headers,
     )

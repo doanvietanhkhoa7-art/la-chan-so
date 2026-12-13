@@ -40,11 +40,70 @@ class SslInfo(BaseModel):
     is_valid: bool | None = None
     issuer: str | None = None
     subject_cn: str | None = None
+    subject_org: str | None = None
+    cert_type: Literal["EV", "OV", "DV", "unknown"] = "unknown"
+    cert_type_label_vi: str | None = None
+    cert_age_days: int | None = None
+    is_newly_issued_dv: bool = False
+    san_count: int = 0
     tls_version: str | None = None
     valid_from: str | None = None
     valid_to: str | None = None
     days_remaining: int | None = None
     error: str | None = None
+
+
+class FreeHostingInfo(BaseModel):
+    is_free_hosting: bool = False
+    platform_domain: str | None = None
+    platform_name: str | None = None
+    category: str | None = None
+    category_label_vi: str | None = None
+    abuse_suspected: bool = False
+    risk_delta: int = 0
+    matched_brand_in_slug: str | None = None
+    matched_lures: list[str] = Field(default_factory=list)
+    explanation_vi: str | None = None
+
+
+class InfraProfileInfo(BaseModel):
+    available: bool = False
+    primary_ip: str | None = None
+    country_code: str | None = None
+    country_name: str | None = None
+    country_display: str | None = None
+    city: str | None = None
+    asn: str | None = None
+    asn_org: str | None = None
+    nameservers: list[str] = Field(default_factory=list)
+    note_vi: str | None = None
+
+
+class SecurityHeadersInfo(BaseModel):
+    available: bool = False
+    grade: str = "N/A"
+    score: int = 0
+    present_headers: list[str] = Field(default_factory=list)
+    missing_headers: list[str] = Field(default_factory=list)
+    summary_vi: str | None = None
+
+
+class EmailAuthInfo(BaseModel):
+    available: bool = False
+    has_spf: bool = False
+    has_dmarc: bool = False
+    dmarc_policy: str | None = None
+    spoofing_protection: Literal["strong", "partial", "weak", "unknown"] = "unknown"
+    summary_vi: str | None = None
+
+
+class WaybackHistoryInfo(BaseModel):
+    available: bool = False
+    has_history: bool = False
+    first_archived_year: int | None = None
+    first_archived_date: str | None = None
+    archive_url: str | None = None
+    summary_vi: str | None = None
 
 
 class RdapInfo(BaseModel):
@@ -263,6 +322,13 @@ class ScanResult(BaseModel):
     dns_info: DnsInfo
     ssl_info: SslInfo
     rdap_info: RdapInfo
+    free_hosting_info: FreeHostingInfo | None = None
+    infra_profile: InfraProfileInfo | None = None
+    security_headers: SecurityHeadersInfo | None = None
+    email_auth: EmailAuthInfo | None = None
+    wayback_history: WaybackHistoryInfo | None = None
+    cleaned_final_url: str | None = None
+    stripped_trackers: list[str] = Field(default_factory=list)
     level2_analysis: Level2AnalysisResult | None = None
     sandbox_audit: SandboxAuditResult | None = None
     vision_audit: VisionAuditResult | None = None

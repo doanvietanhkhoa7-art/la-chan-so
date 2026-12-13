@@ -265,7 +265,7 @@ async def health_check() -> HealthResponse:
         status="ok",
         app_name=settings.app_name,
         version=settings.app_version,
-        level="Cấp 14 / 100 — Lá Chắn Số v1.2 (Full 5 Tầng AI · CT Logs · CSDL Bền Turso · Giữ ấm · Nhật ký KHKT)",
+        level="Cấp 20 / 100 — Lá Chắn Số v1.3 (Hoàn tất 100% Giai đoạn I & II · 5 Tầng AI · CT Logs · Turso · FPR 0% · Hosting/ASN/Headers/Wayback)",
         threat_entries_loaded=total,
         brands_protected=len(brands),
         features_extracted=len(FEATURE_NAMES),
@@ -301,6 +301,18 @@ async def sync_db_with_cloud() -> dict:
         "hydrated_counts": hydrated,
         "message_vi": "Đã đồng bộ hai chiều thành công giữa SQLite cục bộ và Turso Cloud!",
         "status": get_db_persistence_status(),
+    }
+
+
+@app.get("/api/science/phase2-audits", tags=["Level 15-16 - Live Benchmark & FPR Audit"])
+async def read_phase2_audit_reports() -> dict:
+    """Trả báo cáo kiểm chuẩn sống Cấp 15 (>= 2.000 mẫu) và kiểm toán báo nhầm Cấp 16 (1.000+ web Việt)."""
+    reports_dir = settings.repo_root / "ml" / "reports"
+    live_path = reports_dir / "live_benchmark_summary.json"
+    fpr_path = reports_dir / "vn_fpr_audit.json"
+    return {
+        "level15_live_benchmark": json.loads(live_path.read_text(encoding="utf-8")) if live_path.exists() else None,
+        "level16_vn_fpr_audit": json.loads(fpr_path.read_text(encoding="utf-8")) if fpr_path.exists() else None,
     }
 
 
