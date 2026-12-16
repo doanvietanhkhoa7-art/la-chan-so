@@ -13,6 +13,10 @@ class ScanRequest(BaseModel):
         default=True,
         description="Bật AI Trinh sát Hộp cát Playwright (Cấp 3–4): chụp ảnh Desktop/Mobile & kiểm toán mã nguồn.",
     )
+    force_refresh: bool = Field(
+        default=False,
+        description="Cấp 82: Bỏ qua bộ nhớ đệm thông minh theo mức rủi ro và quét mới hoàn toàn.",
+    )
 
 
 class RedirectHop(BaseModel):
@@ -446,6 +450,7 @@ class XaiExplanation(BaseModel):
     action_command_vi: str = ""
     speech_text_vi: str = ""
     family_share_text_vi: str = ""
+    counterfactual_vi: str = ""
 
 
 class LabScenarioSummary(BaseModel):
@@ -515,6 +520,10 @@ class ScanResult(BaseModel):
     official_comparison: OfficialComparisonInfo | None = None
     shop_trust: ShopTrustResult | None = None
     temporal_diff: TemporalDiffInfo | None = None
+    confidence_score: int = Field(default=85, ge=0, le=100)
+    confidence_label_vi: str = "Độ chắc chắn cao"
+    pii_redacted_fields: list[str] = Field(default_factory=list)
+    from_cache: bool = False
     risk_factors: list[RiskFactor] = Field(default_factory=list)
 
 

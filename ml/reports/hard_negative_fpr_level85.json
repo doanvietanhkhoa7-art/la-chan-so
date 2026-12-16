@@ -1,0 +1,10 @@
+{
+  "generated_at": "2026-12-16T08:58:59.613432+00:00",
+  "total_hard_negatives": 100,
+  "safe_count": 100,
+  "suspicious_count": 0,
+  "false_dangerous_count": 0,
+  "hard_negative_fpr_pct": 0.0,
+  "kpi_fpr_le_1_pct_met": true,
+  "false_dangerous_samples": []
+}

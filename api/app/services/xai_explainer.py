@@ -174,6 +174,22 @@ def _build_local_xai(
         f"Con/cháu xem giúp bố mẹ/ông bà xem đường link này có nên mở không nhé!"
     )
 
+    # Cấp 88: Giải thích phản thực (Counterfactual Explanation — "Trang cần gì để đáng tin?") cho mọi kết quả Vàng/Đỏ
+    counterfactual_vi = ""
+    if verdict in ("dangerous", "suspicious"):
+        needs: list[str] = []
+        if brand_imp and brand_imp.detected and brand_imp.official_domains:
+            needs.append(f"sử dụng đúng tên miền chính thức ({', '.join(brand_imp.official_domains[:2])})")
+        elif vision_audit and vision_audit.visual_impersonation_detected and vision_audit.matched_official_domains:
+            needs.append(f"chạy trên tên miền chính chủ ({', '.join(vision_audit.matched_official_domains[:2])})")
+        if sandbox_audit and sandbox_audit.exfiltration_endpoints:
+            needs.append("loại bỏ toàn bộ mã gửi dữ liệu về Telegram/Discord/miền lạ")
+        if has_abused_hosting:
+            needs.append("không đặt trang đăng nhập/OTP trên nền tảng hosting miễn phí")
+        if not needs:
+            needs.append("có tên miền hoạt động lâu năm, chứng chỉ HTTPS hợp lệ, không yêu cầu mật khẩu/OTP bất thường và minh bạch chủ quản")
+        counterfactual_vi = f"Trang cần gì để đáng tin? Trang phải {'; '.join(needs)}."
+
     return XaiExplanation(
         engine_mode="deterministic_xai_vi",
         simple_headline_vi=headline,
@@ -181,6 +197,7 @@ def _build_local_xai(
         action_command_vi=action,
         speech_text_vi=speech,
         family_share_text_vi=family_share,
+        counterfactual_vi=counterfactual_vi,
     )
 
 

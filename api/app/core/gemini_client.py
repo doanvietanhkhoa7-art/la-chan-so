@@ -24,17 +24,25 @@ from pydantic import BaseModel
 
 from app.core.ai_router import AiTask, get_model_profile
 from app.core.config import settings
+from app.services.pii_redactor import redact_sensitive_text
 
 
 class _GeminiHealthState:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self.last_status: str = "untested"  # untested | ok | unconfigured | error
+        self.last_status: str = "untested"  # untested | ok | unconfigured | error | circuit_open
         self.last_model: str | None = None
         self.last_error: str | None = None
         self.last_checked_at: str | None = None
         self.total_calls: int = 0
         self.total_errors: int = 0
+        self.consecutive_errors: int = 0
+        self.circuit_open_until: float = 0.0
+        self.circuit_trips: int = 0
+
+    def is_circuit_open(self) -> bool:
+        with self._lock:
+            return time.monotonic() < self.circuit_open_until
 
     def record_ok(self, model: str) -> None:
         with self._lock:
@@ -43,6 +51,8 @@ class _GeminiHealthState:
             self.last_error = None
             self.last_checked_at = datetime.now(timezone.utc).isoformat()
             self.total_calls += 1
+            self.consecutive_errors = 0
+            self.circuit_open_until = 0.0
 
     def record_error(self, model: str, err: str) -> None:
         with self._lock:
@@ -52,18 +62,34 @@ class _GeminiHealthState:
             self.last_checked_at = datetime.now(timezone.utc).isoformat()
             self.total_calls += 1
             self.total_errors += 1
+            self.consecutive_errors += 1
+            if self.consecutive_errors >= 3:
+                self.circuit_open_until = time.monotonic() + 60.0
+                self.circuit_trips += 1
+                self.last_status = "circuit_open"
+
+    def reset_circuit(self) -> None:
+        with self._lock:
+            self.consecutive_errors = 0
+            self.circuit_open_until = 0.0
+            if self.last_status == "circuit_open":
+                self.last_status = "untested"
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             configured = bool(settings.gemini_api_key.strip())
+            circuit_open = time.monotonic() < self.circuit_open_until
             return {
                 "gemini_configured": configured,
-                "last_status": self.last_status if configured else "unconfigured",
+                "last_status": "circuit_open" if circuit_open else (self.last_status if configured else "unconfigured"),
                 "last_model": self.last_model,
                 "last_error": self.last_error if configured else None,
                 "last_checked_at": self.last_checked_at,
                 "total_calls": self.total_calls,
                 "total_errors": self.total_errors,
+                "consecutive_errors": self.consecutive_errors,
+                "circuit_open": circuit_open,
+                "circuit_trips": self.circuit_trips,
             }
 
 
@@ -173,16 +199,22 @@ async def call_gemini_json(
     api_key = settings.gemini_api_key.strip()
     if not api_key:
         return None, None
+    # Cấp 83: Circuit Breaker chống sập — khi Gemini lỗi 3 lần liên tiếp, tạm ngắt 60s chuyển thẳng AI cục bộ (0% lỗi 500)
+    if gemini_health.is_circuit_open():
+        return None, None
+
+    # Cấp 81: Tự che mật khẩu/OTP/token/JWT trước khi gửi sang Gemini AI
+    safe_user_text = redact_sensitive_text(user_text)
 
     profile = get_model_profile(task)
     if image_bytes:
         b64 = base64.b64encode(image_bytes).decode("ascii")
         input_payload: Any = [
-            {"type": "text", "text": user_text},
+            {"type": "text", "text": safe_user_text},
             {"type": "image", "data": b64, "mime_type": image_mime},
         ]
     else:
-        input_payload = user_text
+        input_payload = safe_user_text
 
     try:
         raw_text = await asyncio.wait_for(

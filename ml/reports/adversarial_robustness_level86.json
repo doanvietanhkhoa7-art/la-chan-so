@@ -1,0 +1,10 @@
+{
+  "generated_at": "2026-12-16T08:59:10.415346+00:00",
+  "total_adversarial_samples": 60,
+  "caught_count": 60,
+  "evaded_count": 0,
+  "detection_rate_pct": 100.0,
+  "evasion_rate_pct": 0.0,
+  "kpi_evasion_lt_2_pct_met": true,
+  "evaded_samples": []
+}

@@ -134,17 +134,28 @@ def run_quick_check(
     dga_res = detect_dga_domain(parsed.ascii_host, is_official=is_official or is_trusted_inst)
 
     score = l2_eval.heuristic_score
+    fv = l2_eval.analysis.feature_vector
+    has_active_risk_cue = bool(
+        imp.detected
+        or db_matches
+        or ct_match
+        or fh_chk.abuse_suspected
+        or dga_res.is_dga
+        or l2_eval.analysis.matched_phishing_keywords
+        or l2_eval.analysis.suspicious_file_extension
+        or fv.get("has_high_risk_tld")
+        or fv.get("has_ip_literal")
+        or fv.get("is_punycode")
+        or fv.get("has_at_symbol")
+    )
     if ml_res.executed:
-        if (
-            l2_eval.heuristic_score == 0
-            and not imp.detected
-            and not db_matches
-            and not ct_match
-            and not fh_chk.abuse_suspected
-            and not dga_res.is_dga
-        ):
-            # Tránh báo nhầm "Nguy hiểm cao" khi chỉ mình hình dáng URL (độ dài/dấu gạch) kích hoạt ML mà 0 có dấu hiệu rủi ro nào khác
-            score = min(38, int(round(0.38 * ml_res.ml_risk_score)))
+        if not has_active_risk_cue and l2_eval.heuristic_score <= 22:
+            # Cấp 85 Hiệu chuẩn Ca Khó: Tránh báo nhầm Đỏ trên dự án học sinh (github.io/vercel.app/netlify.app)
+            # hoặc URL tiếng Việt dài có nhiều dấu gạch ngang khi 0 có bất kỳ dấu hiệu giả mạo / từ khóa lừa đảo / TLD xấu nào!
+            if fh_chk.is_free_hosting and not fh_chk.abuse_suspected:
+                score = min(22, int(round(0.22 * ml_res.ml_risk_score)))
+            else:
+                score = min(38, int(round(0.38 * ml_res.ml_risk_score)))
         else:
             score = max(
                 int(round(0.55 * ml_res.ml_risk_score + 0.45 * l2_eval.heuristic_score)),

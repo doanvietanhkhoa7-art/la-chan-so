@@ -8,7 +8,7 @@ API_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     app_name: str = "Lá Chắn Số API"
-    app_version: str = "80.0.0-visef-v1.9.5"
+    app_version: str = "90.0.0-visef-v1.9.9"
     app_env: str = "development"
     rate_limit_enabled: bool = True
     trust_cloudflare_proxy: bool = False

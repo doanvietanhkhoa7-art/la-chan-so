@@ -1,4 +1,4 @@
-"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.9.5 (Cấp 1 → Cấp 80 / 100 · ViSEF THPT 2027)."""
+"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.9.9 (Cấp 1 → Cấp 90 / 100 · ViSEF THPT 2027)."""
 
 from __future__ import annotations
 
@@ -17,12 +17,13 @@ from typing import Literal
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.ai_router import get_ai_runtime_status
 from app.core.config import settings
-from app.core.gemini_client import ping_gemini_connection
+from app.core.gemini_client import gemini_health, ping_gemini_connection
 from app.core.metrics import metrics
 from app.core.rate_limit import api_rate_limiter
 from app.core.security import InvalidUrlError, UnsafeTargetError, defang_url, normalize_url
@@ -135,6 +136,7 @@ from app.services.qr_scanner import (
     scan_qr_image_bytes,
 )
 from app.services.safety_qa_assistant import ask_safety_assistant
+from app.services.scan_cache import scan_cache
 from app.services.scam_analyzer import analyze_scam_message_or_image
 from app.services.scanner import detonate_lab_scenario, scan_url
 from app.services.simulator_service import (
@@ -218,6 +220,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # Cho phép Chrome Extension MV3 & Widget nhúng trường học gọi Open API công khai
@@ -468,11 +471,13 @@ async def read_master_scientific_summary() -> dict:
 
 @app.get("/api/metrics", tags=["Level 9 - Production & Monitoring"])
 async def read_runtime_metrics() -> dict:
-    """Chỉ số vận hành Production thời gian thực (Uptime, RPS, P50/P95 Latency, SSRF Blocked, ML/Vision status)."""
+    """Chỉ số vận hành Production thời gian thực (Uptime, RPS, P50/P95 Latency, Cache Cấp 82, Circuit Breaker Cấp 83, RAM Cấp 89)."""
     snap = metrics.snapshot()
     snap["ml_model_loaded"] = is_ml_model_ready()
     snap["vision_vault_brands"] = len(load_brand_vault())
     snap["ai_tier"] = settings.ai_tier
+    snap["scan_cache"] = scan_cache.stats()
+    snap["gemini_circuit"] = gemini_health.snapshot()
     return snap
 
 
@@ -579,7 +584,7 @@ async def analyze_features_only(payload: ScanRequest) -> Level2AnalysisResult:
 async def create_scan(payload: ScanRequest) -> ScanResult:
     metrics.inc("scans_total")
     try:
-        return await scan_url(payload.url, deep_scan=payload.deep_scan)
+        return await scan_url(payload.url, deep_scan=payload.deep_scan, force_refresh=payload.force_refresh)
     except UnsafeTargetError as exc:
         metrics.inc("ssrf_blocked_total")
         raise HTTPException(status_code=400, detail={"error_code": "SSRF_BLOCKED", "message": str(exc)}) from exc

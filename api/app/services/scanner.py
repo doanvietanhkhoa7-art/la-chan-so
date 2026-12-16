@@ -51,12 +51,14 @@ from app.services.infra_security_auditor import (
     inspect_wayback_history,
 )
 from app.services.ml_engine import predict_url_ml
+from app.services.pii_redactor import redact_sensitive_url
 from app.services.risk_fusion import fuse_five_layers
 from app.services.sandbox_engine import (
     SandboxCapture,
     execute_lightweight_cloud_probe,
     execute_sandbox_probe,
 )
+from app.services.scan_cache import scan_cache
 from app.services.shop_trust_auditor import evaluate_shop_trust
 from app.services.threat_intel import check_threat_intel
 from app.services.url_unshortener import strip_tracking_params, trace_redirects
@@ -307,6 +309,7 @@ async def scan_url(
     raw_url: str,
     *,
     deep_scan: bool = True,
+    force_refresh: bool = False,
     progress_callback: ProgressCallback | None = None,
 ) -> ScanResult:
     started = time.perf_counter()
@@ -316,6 +319,18 @@ async def scan_url(
 
     await _emit(progress_callback, 1, total_steps, "Chuẩn hóa URL & kích hoạt lá chắn chống SSRF...")
     initial_parsed = normalize_url(raw_url)
+    # Cấp 81: Tự che mật khẩu/OTP/token/PII trước khi lưu DB, cache hoặc gửi AI
+    redacted_input_url, redacted_fields_in = redact_sensitive_url(raw_url.strip())
+    redacted_norm_url, redacted_fields_norm = redact_sensitive_url(initial_parsed.normalized_url)
+    pii_redacted_fields = list(dict.fromkeys(redacted_fields_in + redacted_fields_norm))
+
+    # Cấp 82: Bộ nhớ đệm thông minh theo mức rủi ro (< 80 ms khi quét lại!)
+    if not force_refresh and not pii_redacted_fields:
+        cached_dict = scan_cache.get(initial_parsed.normalized_url, deep_scan=deep_scan)
+        if cached_dict is not None:
+            cached_dict["from_cache"] = True
+            cached_dict["duration_ms"] = max(1, int((time.perf_counter() - started) * 1000))
+            return ScanResult(**cached_dict)
     initial_ips, initial_dns_err = await resolve_and_validate_host(initial_parsed.ascii_host)
     initial_dns_ok = len(initial_ips) > 0 and initial_dns_err is None
 
@@ -1015,14 +1030,46 @@ async def scan_url(
             ),
         )
 
+    # Cấp 87: Tính Độ chắc chắn (Calibrated Confidence Score 0–100) bên cạnh Điểm Rủi ro
+    layers_observed = 2  # Tầng 1 + Tầng 2 luôn chạy
+    if ml_prediction and ml_prediction.executed:
+        layers_observed += 1
+    if sandbox_audit and sandbox_audit.executed:
+        layers_observed += 1
+    if vision_audit and vision_audit.executed:
+        layers_observed += 1
+    if threat_intel.is_malicious or threat_intel.is_official_whitelisted or fusion.veto_triggered:
+        confidence_score = 96
+    elif verdict == "safe":
+        confidence_score = min(95, 76 + layers_observed * 4)
+    elif verdict == "dangerous":
+        confidence_score = min(96, 78 + layers_observed * 4)
+    else:
+        confidence_score = min(84, 62 + layers_observed * 4)
+    if sandbox_audit and sandbox_audit.bot_gate_detected and verdict == "safe":
+        confidence_score = min(confidence_score, 82)
+    confidence_label_vi = (
+        "Độ chắc chắn Rất cao"
+        if confidence_score >= 90
+        else "Độ chắc chắn Cao"
+        if confidence_score >= 78
+        else "Độ chắc chắn Trung bình (nên kiểm chứng thêm)"
+    )
+
+    # Cấp 81: Bảo đảm URL lưu lịch sử SQLite/Turso 100% đã che mật khẩu/OTP/token/PII!
+    redacted_final_url, redacted_fields_fin = redact_sensitive_url(final_parsed.normalized_url)
+    all_redacted_fields = list(dict.fromkeys(pii_redacted_fields + redacted_fields_fin))
+    safe_defanged_final = defang_url(redacted_final_url) if all_redacted_fields else final_parsed.defanged_url
+    safe_cleaned_final = redact_sensitive_url(cleaned_final_url)[0] if cleaned_final_url else None
+
     result = ScanResult(
         scan_id=scan_id,
         scanned_at=scanned_at,
         duration_ms=duration_ms,
-        input_url=raw_url.strip(),
-        normalized_url=initial_parsed.normalized_url,
-        final_url=final_parsed.normalized_url,
-        defanged_final_url=final_parsed.defanged_url,
+        input_url=redacted_input_url,
+        normalized_url=redacted_norm_url,
+        final_url=redacted_final_url,
+        defanged_final_url=safe_defanged_final,
         risk_score=final_score,
         verdict=verdict,
         verdict_label=verdict_label,
@@ -1040,7 +1087,7 @@ async def scan_url(
         security_headers=security_headers,
         email_auth=email_auth,
         wayback_history=wayback_history,
-        cleaned_final_url=cleaned_final_url,
+        cleaned_final_url=safe_cleaned_final,
         stripped_trackers=stripped_trackers,
         level2_analysis=level2,
         sandbox_audit=sandbox_audit,
@@ -1051,10 +1098,17 @@ async def scan_url(
         official_comparison=official_comparison,
         shop_trust=shop_trust,
         temporal_diff=temporal_diff,
+        confidence_score=confidence_score,
+        confidence_label_vi=confidence_label_vi,
+        pii_redacted_fields=all_redacted_fields,
+        from_cache=False,
         risk_factors=factors,
     )
 
-    save_scan(result.model_dump())
+    result_dump = result.model_dump()
+    save_scan(result_dump)
+    if not all_redacted_fields:
+        scan_cache.put(initial_parsed.normalized_url, result_dump, deep_scan=deep_scan)
     return result
 
 

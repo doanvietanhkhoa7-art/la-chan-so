@@ -1044,6 +1044,25 @@
 
     xaiAction.textContent = (xai && xai.action_command_vi) || `Khuyến nghị: ${data.recommendation_vi}`;
     xaiAction.style.borderLeftColor = color;
+    // Cấp 87 & 88 & 81 & 82: Hiển thị Độ chắc chắn, Giải thích phản thực, Cache & Che PII
+    if (typeof data.confidence_score === "number") {
+      verdictBadges.appendChild(createEl("span", "badge badge-official", `Độ chắc chắn: ${data.confidence_score}%`));
+    }
+    if (data.from_cache) {
+      verdictBadges.appendChild(createEl("span", "badge badge-safe", `⚡ Cache ${data.duration_ms} ms`));
+    }
+    if (Array.isArray(data.pii_redacted_fields) && data.pii_redacted_fields.length) {
+      verdictBadges.appendChild(createEl("span", "badge badge-muted", `🔒 Đã tự che ${data.pii_redacted_fields.length} trường nhạy cảm`));
+    }
+    const cfBox = document.getElementById("counterfactualBox");
+    if (cfBox) {
+      if (xai && xai.counterfactual_vi) {
+        cfBox.style.display = "block";
+        cfBox.textContent = `💡 ${xai.counterfactual_vi}`;
+      } else {
+        cfBox.style.display = "none";
+      }
+    }
     lastSpeechText = (xai && xai.speech_text_vi) || `${data.verdict_label}. ${data.summary_vi}`;
     lastFamilyShareText = (xai && xai.family_share_text_vi) || `Nhờ kiểm tra link (đã vô hiệu hóa): ${data.defanged_final_url} — Kết quả: ${data.verdict_label} (${data.risk_score}/100).`;
     lastScanDataForCard = data;
