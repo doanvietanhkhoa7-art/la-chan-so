@@ -8,6 +8,15 @@
   "theme_color": "#0ea5e9",
   "lang": "vi",
   "orientation": "portrait-primary",
+  "share_target": {
+    "action": "/share-target",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "icons": [
     {
       "src": "/static/icon-shield.svg",

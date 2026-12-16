@@ -35,6 +35,9 @@ PERSISTENT_TABLES: tuple[str, ...] = (
     "ct_alerts",
     "scan_feedback",
     "ab_experiment_results",
+    "family_links",
+    "brand_watchlists",
+    "fp_disputes",
 )
 
 REMOTE_SCHEMA_STATEMENTS: tuple[str, ...] = (
@@ -154,6 +157,44 @@ REMOTE_SCHEMA_STATEMENTS: tuple[str, ...] = (
         confidence_rating INTEGER NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS family_links (
+        pair_id TEXT PRIMARY KEY,
+        pair_code TEXT UNIQUE NOT NULL,
+        created_at TEXT NOT NULL,
+        guardian_name TEXT NOT NULL,
+        telegram_chat_id TEXT NOT NULL,
+        senior_label TEXT NOT NULL,
+        consented INTEGER NOT NULL DEFAULT 0,
+        alerts_sent_count INTEGER NOT NULL DEFAULT 0,
+        last_alert_at TEXT DEFAULT ''
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS brand_watchlists (
+        watch_id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        domain TEXT UNIQUE NOT NULL,
+        keyword TEXT NOT NULL,
+        org_name TEXT NOT NULL,
+        contact_channel TEXT DEFAULT '',
+        alerts_matched INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS fp_disputes (
+        dispute_id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        defanged_url TEXT NOT NULL,
+        registered_domain TEXT NOT NULL,
+        owner_org TEXT NOT NULL,
+        contact_email TEXT DEFAULT '',
+        reason_vi TEXT DEFAULT '',
+        auto_recheck_score INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL,
+        resolution_vi TEXT NOT NULL
+    )
+    """,
 )
 
 REMOTE_MIGRATION_STATEMENTS: tuple[str, ...] = (
@@ -262,6 +303,38 @@ TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
         "avg_decision_seconds",
         "confidence_rating",
     ),
+    "family_links": (
+        "pair_id",
+        "pair_code",
+        "created_at",
+        "guardian_name",
+        "telegram_chat_id",
+        "senior_label",
+        "consented",
+        "alerts_sent_count",
+        "last_alert_at",
+    ),
+    "brand_watchlists": (
+        "watch_id",
+        "created_at",
+        "domain",
+        "keyword",
+        "org_name",
+        "contact_channel",
+        "alerts_matched",
+    ),
+    "fp_disputes": (
+        "dispute_id",
+        "created_at",
+        "defanged_url",
+        "registered_domain",
+        "owner_org",
+        "contact_email",
+        "reason_vi",
+        "auto_recheck_score",
+        "status",
+        "resolution_vi",
+    ),
 }
 
 HYDRATE_SELECT_SQL: dict[str, str] = {
@@ -273,6 +346,9 @@ HYDRATE_SELECT_SQL: dict[str, str] = {
     "ct_alerts": f"SELECT {', '.join(TABLE_COLUMNS['ct_alerts'])} FROM ct_alerts ORDER BY detected_at DESC LIMIT 500",
     "scan_feedback": f"SELECT {', '.join(TABLE_COLUMNS['scan_feedback'])} FROM scan_feedback ORDER BY created_at DESC LIMIT 2000",
     "ab_experiment_results": f"SELECT {', '.join(TABLE_COLUMNS['ab_experiment_results'])} FROM ab_experiment_results ORDER BY created_at DESC LIMIT 1000",
+    "family_links": f"SELECT {', '.join(TABLE_COLUMNS['family_links'])} FROM family_links ORDER BY created_at DESC LIMIT 200",
+    "brand_watchlists": f"SELECT {', '.join(TABLE_COLUMNS['brand_watchlists'])} FROM brand_watchlists ORDER BY created_at DESC LIMIT 200",
+    "fp_disputes": f"SELECT {', '.join(TABLE_COLUMNS['fp_disputes'])} FROM fp_disputes ORDER BY created_at DESC LIMIT 300",
 }
 
 # Hàng đợi ghi nền bất đồng bộ giới hạn 500 lô (không bao giờ chặn event loop FastAPI trên Render Free!)

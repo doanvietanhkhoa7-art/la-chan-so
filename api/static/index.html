@@ -10,9 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.7" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.8" />
 </head>
 <body>
+  <a href="#mainContent" class="sr-only">Chuyển nhanh tới nội dung chính</a>
   <!-- ==================== HEADER SIÊU GỌN (1 DÒNG + 4 MỤC CHÍNH) ==================== -->
   <header class="topbar">
     <div class="container topbar-inner">
@@ -26,13 +27,15 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.7</span>
+            <span class="level-pill">v1.8</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
       </div>
 
       <div class="topbar-actions">
+        <button type="button" class="btn btn-sm" id="openEmergencyModalBtn" style="background: #dc2626; color: #fff; font-weight: 800; border: 1px solid #f87171;" title="Tôi lỡ bấm vào link / cài tệp .apk rồi! Hướng dẫn ứng cứu 30 giây & 42 tổng đài khóa thẻ (Cấp 51–55)">🚨 <span class="btn-label-text">Khẩn cấp</span></button>
+        <button type="button" class="btn btn-secondary" id="installPwaBtn" style="display: none;" title="Cài Lá Chắn Số ra màn hình điện thoại (Cấp 59)">📲 <span class="btn-label-text">Cài App</span></button>
         <button type="button" class="btn btn-secondary" id="langToggleBtn" title="Chuyển đổi ngôn ngữ Tiếng Việt / English (Cấp 49)">🌐 <span id="langToggleLabel">EN</span></button>
         <button type="button" class="btn btn-chip-toggle" id="expertModeBtn" aria-pressed="false" title="Bật/tắt chế độ xem toàn bộ bảng phân tích kỹ thuật 5 tầng, SHAP và mã nguồn">
           🔬 <span class="btn-label-text">Chuyên gia</span>
@@ -61,7 +64,14 @@
     </div>
   </div>
 
-  <main class="container">
+  <div id="offlineBanner" class="container" hidden>
+    <div class="warmup-banner" role="alert" style="border-color: rgba(245,158,11,0.5); background: rgba(120,53,15,0.35);">
+      <span>✈️ <strong>Đang ở Chế độ Ngoại tuyến (Offline · Cấp 60)</strong> — Cẩm nang Khẩn cấp, 42 Tổng đài khóa thẻ &amp; Danh bạ 244 thương hiệu vẫn hoạt động bình thường!</span>
+      <button type="button" class="btn btn-secondary btn-sm" id="openEmergencyFromOfflineBtn">🚨 Mở Cẩm nang Khẩn cấp</button>
+    </div>
+  </div>
+
+  <main class="container" id="mainContent">
     <!-- ==================== TAB 1: KIỂM TRA LINK (ĐƠN GIẢN MẶC ĐỊNH ↔ CHUYÊN GIA 1 BẤM) ==================== -->
     <div id="tab-scanner" class="tab-panel active">
       <section class="hero">
@@ -80,10 +90,17 @@
               placeholder="Dán đường link cần kiểm tra... (vd: https://vietcombank.com.vn)"
               aria-label="Đường link cần kiểm tra"
             />
+            <button type="button" class="btn btn-secondary" id="voiceInputBtn" title="Đọc địa chỉ trang web hoặc câu hỏi bằng giọng nói tiếng Việt (Cấp 58)" aria-label="Nhập bằng giọng nói">🎙️</button>
             <button type="submit" class="btn btn-primary" id="scanBtn">
               Quét ngay
             </button>
           </form>
+
+          <div class="btn-row" id="seniorOneTapBar" style="margin-top: 10px;">
+            <button type="button" class="btn btn-senior" id="seniorPasteScanBtn" style="width: 100%; justify-content: center; font-weight: 800;" title="Cấp 57: 1 chạm tự dán đường link vừa sao chép và kiểm tra ngay!">
+              📋 Dán &amp; Kiểm tra ngay (1 Chạm — Người cao tuổi 2.0)
+            </button>
+          </div>
 
           <div class="scan-options-row">
             <label class="toggle-label">
@@ -140,6 +157,7 @@
                 <button type="button" class="btn btn-voice" id="speakAlertBtn">🔊 Nghe đọc</button>
                 <button type="button" class="btn btn-secondary" id="stopSpeakBtn" style="display: none;">⏹️ Dừng đọc</button>
                 <button type="button" class="btn btn-family" id="shareFamilyBtn">👨‍👩‍👧 Gửi hỏi Con/Cháu</button>
+                <button type="button" class="btn btn-secondary" id="downloadZaloCardBtn" title="Cấp 56: Xuất ảnh PNG thẻ cảnh báo rõ ràng để gửi ngay vào nhóm Zalo gia đình (< 1 giây)">📸 Ảnh gửi Zalo</button>
                 <button type="button" class="btn btn-secondary" id="copyCleanUrlBtn" style="display: none;" title="Sao chép đường link an toàn đã xóa sạch mã theo dõi quảng cáo">🧹 Sao chép Link Sạch</button>
                 <button type="button" class="btn btn-expert-inline" id="toggleExpertInlineBtn">🔬 Xem Báo cáo Kỹ thuật 5 Tầng</button>
               </div>
@@ -1198,6 +1216,95 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL TRUNG TÂM ỨNG CỨU KHẨN CẤP & BẢO VỆ GIA ĐÌNH (CẤP 51–55) ==================== -->
+  <div id="emergencyModalBackdrop" class="modal-backdrop" hidden>
+    <div id="emergencyModal" class="system-modal" style="max-width: 760px;" role="dialog" aria-modal="true" aria-labelledby="emergencyModalTitle">
+      <div class="modal-header">
+        <h2 id="emergencyModalTitle">🚨 Trung tâm Ứng cứu Khẩn cấp 30 Giây &amp; Bảo vệ Gia đình</h2>
+        <button type="button" class="modal-close" id="closeEmergencyModalBtn" aria-label="Đóng trung tâm khẩn cấp">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="sub-tabs" role="tablist" aria-label="Công cụ ứng cứu khẩn cấp" style="margin-bottom: 12px;">
+          <button type="button" class="sub-tab active" data-subtab="em-triage" data-group="em">🆘 Lỡ bấm / Cài APK (Cấp 51)</button>
+          <button type="button" class="sub-tab" data-subtab="em-hotlines" data-group="em">📞 42 Tổng đài Khóa thẻ (Cấp 52)</button>
+          <button type="button" class="sub-tab" data-subtab="em-android" data-group="em">📱 Gỡ Spyware Android (Cấp 53)</button>
+          <button type="button" class="sub-tab" data-subtab="em-family" data-group="em">👨‍👩‍👧 Gia đình &amp; Deepfake (Cấp 54–55)</button>
+        </div>
+
+        <div id="sub-em-triage" class="sub-panel active" data-group="em">
+          <p class="muted-p">Chọn đúng tình huống bạn vừa gặp phải để nhận <strong>Checklist ứng cứu từng phút (&lt; 30 giây)</strong>:</p>
+          <form id="emergencyTriageForm" class="stack-form" novalidate>
+            <label for="emIncidentSelect" class="field-lbl">
+              <span>1. Bạn vừa làm hành động nào?</span>
+              <select id="emIncidentSelect" class="url-input">
+                <option value="installed_apk">Đã tải &amp; CÀI ĐẶT tệp .apk lạ (VNeID / Thuế / Điện lực giả)</option>
+                <option value="entered_creds_otp">Đã lỡ NHẬP mật khẩu, số thẻ hoặc đọc mã OTP</option>
+                <option value="transferred_money">Đã lỡ CHUYỂN TIỀN cho đối tượng nghi lừa đảo</option>
+                <option value="clicked_only">Chỉ MỚI BẤM xem link (chưa nhập gì, chưa tải file)</option>
+              </select>
+            </label>
+            <div class="inline-inputs">
+              <label for="emSensitiveSelect" class="field-lbl">
+                <span>2. Đã lộ thông tin nhạy cảm nào?</span>
+                <select id="emSensitiveSelect" class="url-input">
+                  <option value="password_otp">Mật khẩu / Mã OTP</option>
+                  <option value="cccd_card">Ảnh CCCD / Số thẻ ngân hàng</option>
+                  <option value="none">Chưa nhập thông tin gì</option>
+                  <option value="unsure">Không chắc chắn</option>
+                </select>
+              </label>
+              <label for="emBankQuery" class="field-lbl">
+                <span>3. Ngân hàng / Ví đang dùng (tùy chọn)</span>
+                <input type="text" id="emBankQuery" class="url-input" placeholder="vd: Vietcombank, BIDV, MoMo..." />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary" style="background: #dc2626;">🚨 Xem Hướng dẫn Cứu Tài khoản Ngay</button>
+          </form>
+          <div id="emergencyTriageResult" class="panel-result" aria-live="polite"></div>
+        </div>
+
+        <div id="sub-em-hotlines" class="sub-panel" data-group="em">
+          <p class="muted-p"><strong>42 tổng đài chính thức 24/7</strong> (100% có đường link xác thực từ trang chủ — bấm để gọi ngay trên điện thoại):</p>
+          <input type="text" id="hotlineSearchInput" class="url-input" placeholder="Tìm nhanh ngân hàng hoặc ví điện tử (vd: Vietcombank, MB, MoMo...)" style="margin-bottom: 10px;" />
+          <div id="hotlinesListBox" class="evidence-list" style="max-height: 360px; overflow-y: auto;"></div>
+        </div>
+
+        <div id="sub-em-android" class="sub-panel" data-group="em">
+          <div id="androidGuideBox" class="evidence-list">Đang tải hướng dẫn 6 bước gỡ App gián điệp Android...</div>
+        </div>
+
+        <div id="sub-em-family" class="sub-panel" data-group="em">
+          <div class="ai-verdict-box" style="margin-bottom: 12px;">
+            <div class="ai-verdict-title">🔐 Cấp 54 — Bộ "Mật khẩu Gia đình" Chống Video Deepfake (In 1 trang A4)</div>
+            <div class="inline-inputs" style="margin: 8px 0;">
+              <input type="text" id="familyNameInput" class="url-input" value="Gia đình mình" placeholder="Tên gia đình..." />
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="genPassphraseBtn">🎲 Tạo Bộ Mật khẩu</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="printPassphraseBtn">🖨️ In 1 trang A4</button>
+              </div>
+            </div>
+            <div id="familyPassphraseBox" class="panel-result"></div>
+          </div>
+
+          <div class="ai-verdict-box">
+            <div class="ai-verdict-title">📲 Cấp 55 — Ghép cặp Bảo vệ Gia đình Qua Telegram (Có Đồng ý · &lt; 5s)</div>
+            <p class="muted-p">Khi điện thoại của Ông/Bà quét gặp link <strong>ĐỎ (Nguy hiểm cao)</strong>, hệ thống tự báo ngay sang Telegram của Con/Cháu!</p>
+            <div class="inline-inputs">
+              <input type="text" id="pairGuardianInput" class="url-input" placeholder="Tên Con/Cháu (vd: Anh Khoa)" />
+              <input type="text" id="pairChatIdInput" class="url-input" placeholder="Telegram Chat ID nhận tin" />
+            </div>
+            <div class="btn-row" style="margin-top: 8px;">
+              <button type="button" class="btn btn-primary btn-sm" id="createFamilyPairBtn">🔗 Tạo Mã Ghép cặp</button>
+              <input type="text" id="confirmPairCodeInput" class="url-input" placeholder="Nhập mã 6 ký tự trên máy Ông/Bà" style="max-width: 220px;" />
+              <button type="button" class="btn btn-secondary btn-sm" id="confirmFamilyPairBtn">✅ Đồng ý Ghép cặp</button>
+            </div>
+            <div id="familyPairResult" class="panel-result" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL PHÓNG TO ẢNH XEM TRƯỚC AN TOÀN (CẤP 32) ==================== -->
   <div id="previewZoomBackdrop" class="modal-backdrop" hidden>
     <div class="zoom-modal" role="dialog" aria-modal="true" aria-labelledby="zoomModalTitle">
@@ -1216,12 +1323,12 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.7</strong> (Cấp 50/100 · Link Ẩn · Email .eml · Cuộc gọi · 25 Kịch bản · Độ tin cậy Shop · Q&amp;A Có Nguồn · Ablation Sống) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.8</strong> (Cấp 60/100 · Ứng cứu Khẩn cấp 30s · 42 Tổng đài Khóa thẻ · Mật khẩu Gia đình · Ảnh Zalo · PWA Ngoại tuyến) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>
   </footer>
 
-  <script src="/static/app.js?v=1.7"></script>
+  <script src="/static/app.js?v=1.8"></script>
 </body>
 </html>

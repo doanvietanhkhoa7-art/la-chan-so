@@ -8,7 +8,7 @@ API_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     app_name: str = "Lá Chắn Số API"
-    app_version: str = "50.0.0-visef-v1.7"
+    app_version: str = "60.0.0-visef-v1.8"
     app_env: str = "development"
     rate_limit_enabled: bool = True
     trust_cloudflare_proxy: bool = False
@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     google_safe_browsing_api_key: str = ""
     virustotal_api_key: str = ""
     gemini_api_key: str = ""
+    telegram_bot_token: str = ""
+    telegram_webhook_secret: str = ""
 
     cors_origins: str = (
         "http://localhost:3000,http://127.0.0.1:3000,"

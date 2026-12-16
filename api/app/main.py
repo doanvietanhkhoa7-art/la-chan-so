@@ -1,4 +1,4 @@
-"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.7 (Cấp 1 → Cấp 50 / 100 · ViSEF THPT 2027)."""
+"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.8 (Cấp 1 → Cấp 60 / 100 · ViSEF THPT 2027)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from typing import Literal
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.ai_router import get_ai_runtime_status
@@ -42,6 +42,10 @@ from app.models.schemas import (
     CommunityReportResponse,
     CtIngestRequest,
     CtPollRequest,
+    EmergencyTriageRequest,
+    FamilyAlertDispatchRequest,
+    FamilyConfirmRequest,
+    FamilyPairRequest,
     FeedStatusResponse,
     FileAuditResult,
     HealthResponse,
@@ -84,6 +88,18 @@ from app.services.ct_monitor import (
     run_ct_demo_burst,
 )
 from app.services.eml_auditor import MAX_EML_BYTES, audit_eml_bytes, build_demo_eml_sample
+from app.services.emergency_service import (
+    generate_family_passphrase_card,
+    get_android_spyware_removal_guide,
+    list_bank_hotlines,
+    triage_emergency,
+)
+from app.services.family_alert_service import (
+    confirm_family_pairing,
+    create_family_pairing,
+    dispatch_family_red_alert,
+    list_family_pairings,
+)
 from app.services.feature_extractor import FEATURE_NAMES, analyze_url_level2
 from app.services.feedback_service import get_feedback_stats, submit_scan_feedback
 from app.services.file_auditor import (
@@ -1046,6 +1062,129 @@ async def ask_safety_assistant_endpoint(payload: SafetyQaRequest) -> dict:
         return await ask_safety_assistant(payload.question)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# ======================== CẤP 51–60: ỨNG CỨU KHẨN CẤP 30S, 42 TỔNG ĐÀI, GIA ĐÌNH & PWA NGOẠI TUYẾN ========================
+
+
+@app.post("/api/emergency/triage", tags=["Level 51-54 - Emergency Rescue Center"])
+async def emergency_triage_endpoint(payload: EmergencyTriageRequest) -> dict:
+    """Cấp 51: Phân loại sự cố từ 3 câu hỏi → Checklist ứng cứu tài khoản từng phút (< 30 giây)."""
+    return triage_emergency(
+        incident_type=payload.incident_type,
+        shared_sensitive=payload.shared_sensitive,
+        bank_query=payload.bank_query,
+    )
+
+
+@app.get("/api/emergency/hotlines", tags=["Level 51-54 - Emergency Rescue Center"])
+async def read_bank_hotlines_endpoint(
+    q: str = Query(default="", max_length=80),
+    type: str = Query(default="", max_length=20),
+) -> dict:
+    """Cấp 52: Danh bạ 1 chạm 42 tổng đài khóa thẻ Ngân hàng, Ví điện tử & Công an (100% có nguồn chính thức)."""
+    return list_bank_hotlines(q=q, item_type=type)
+
+
+@app.get("/api/emergency/android-guide", tags=["Level 51-54 - Emergency Rescue Center"])
+async def read_android_spyware_guide_endpoint() -> dict:
+    """Cấp 53: Hướng dẫn trực quan 6 bước tắt quyền Trợ năng (Accessibility) & gỡ App gián điệp Android."""
+    return get_android_spyware_removal_guide()
+
+
+@app.get("/api/emergency/family-passphrase", tags=["Level 51-54 - Emergency Rescue Center"])
+async def read_family_passphrase_endpoint(family_name: str = Query(default="Gia đình mình", max_length=60)) -> dict:
+    """Cấp 54: Sinh bộ 'Mật khẩu Gia đình' chống lừa đảo Deepfake Video/Giọng nói (1 trang in được)."""
+    return generate_family_passphrase_card(family_name=family_name)
+
+
+@app.post("/api/family/pair", tags=["Level 55 - Family Telegram Protection"])
+async def create_family_pair_endpoint(payload: FamilyPairRequest) -> dict:
+    """Cấp 55: Tạo mã ghép cặp Bảo vệ Gia đình 6 ký tự (chờ thiết bị ông bà xác nhận đồng ý)."""
+    try:
+        return create_family_pairing(
+            guardian_name=payload.guardian_name,
+            telegram_chat_id=payload.telegram_chat_id,
+            senior_label=payload.senior_label,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/family/confirm", tags=["Level 55 - Family Telegram Protection"])
+async def confirm_family_pair_endpoint(payload: FamilyConfirmRequest) -> dict:
+    """Cấp 55: Xác nhận đồng thuận từ thiết bị người được bảo vệ."""
+    try:
+        return confirm_family_pairing(pair_code=payload.pair_code, consent_agreed=payload.consent_agreed)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/family/links", tags=["Level 55 - Family Telegram Protection"])
+async def read_family_links_endpoint() -> list[dict]:
+    """Cấp 55: Liệt kê danh sách liên kết gia đình đã tạo (không lộ Chat ID riêng tư)."""
+    return list_family_pairings()
+
+
+@app.post("/api/family/alert", tags=["Level 55 - Family Telegram Protection"])
+async def dispatch_family_alert_endpoint(payload: FamilyAlertDispatchRequest) -> dict:
+    """Cấp 55: Gửi tức thì cảnh báo link Đỏ tới người thân đã đồng thuận (< 5 giây)."""
+    try:
+        return await dispatch_family_red_alert(
+            pair_code=payload.pair_code,
+            defanged_url=payload.defanged_url,
+            risk_score=payload.risk_score,
+            verdict_label=payload.verdict_label,
+            summary_vi=payload.summary_vi,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/share-target", tags=["Level 59 - PWA Web Share Target"])
+async def pwa_share_target_endpoint(
+    url: str = Query(default="", max_length=2048),
+    text: str = Query(default="", max_length=4096),
+    title: str = Query(default="", max_length=300),
+):
+    """Cấp 59: Cổng nhận chia sẻ 2 chạm từ Zalo/SMS/Chrome trên Android (PWA Web Share Target)."""
+    from urllib.parse import quote
+
+    candidate = url.strip()
+    if not candidate and text:
+        m = re.search(r"https?://[^\s<>'\"]+", text, re.IGNORECASE)
+        if m:
+            candidate = m.group(0).strip()
+    if candidate:
+        return RedirectResponse(url=f"/?scan={quote(candidate, safe='')}", status_code=302)
+    merged = f"{title} {text}".strip()
+    if merged:
+        return RedirectResponse(url=f"/?shared_text={quote(merged[:1200], safe='')}", status_code=302)
+    return RedirectResponse(url="/", status_code=302)
+
+
+@app.get("/api/offline-pack", tags=["Level 60 - Offline Emergency Pack"])
+async def read_offline_emergency_pack() -> dict:
+    """Cấp 60: Gói dữ liệu Khẩn cấp Ngoại tuyến (42 tổng đài, hướng dẫn gỡ APK Android & 244 thương hiệu chính chủ) cho chế độ máy bay."""
+    hotlines = list_bank_hotlines()
+    android_guide = get_android_spyware_removal_guide()
+    brands = [
+        {
+            "name": b.name,
+            "category": b.category,
+            "domains": list(b.official_domains[:2]),
+            "hotline": b.official_hotline,
+        }
+        for b in load_brands_registry()
+    ]
+    return {
+        "pack_version": "1.8.0-offline",
+        "hotlines_total": hotlines["total"],
+        "hotlines": hotlines["hotlines"],
+        "android_guide": android_guide,
+        "brands_total": len(brands),
+        "brands": brands,
+    }
 
 
 # ======================== CẤP 10: OPEN API v1, API KEYS & DEMO DỰ PHÒNG ========================

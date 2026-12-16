@@ -160,6 +160,41 @@ def init_db(db_path: Path | None = None) -> None:
             CREATE INDEX IF NOT EXISTS idx_ab_experiment_created
                 ON ab_experiment_results (created_at DESC);
 
+            CREATE TABLE IF NOT EXISTS family_links (
+                pair_id TEXT PRIMARY KEY,
+                pair_code TEXT UNIQUE NOT NULL,
+                created_at TEXT NOT NULL,
+                guardian_name TEXT NOT NULL,
+                telegram_chat_id TEXT NOT NULL,
+                senior_label TEXT NOT NULL,
+                consented INTEGER NOT NULL DEFAULT 0,
+                alerts_sent_count INTEGER NOT NULL DEFAULT 0,
+                last_alert_at TEXT DEFAULT ''
+            );
+
+            CREATE TABLE IF NOT EXISTS brand_watchlists (
+                watch_id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                domain TEXT UNIQUE NOT NULL,
+                keyword TEXT NOT NULL,
+                org_name TEXT NOT NULL,
+                contact_channel TEXT DEFAULT '',
+                alerts_matched INTEGER NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS fp_disputes (
+                dispute_id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                defanged_url TEXT NOT NULL,
+                registered_domain TEXT NOT NULL,
+                owner_org TEXT NOT NULL,
+                contact_email TEXT DEFAULT '',
+                reason_vi TEXT DEFAULT '',
+                auto_recheck_score INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL,
+                resolution_vi TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS api_keys (
                 key_id TEXT PRIMARY KEY,
                 key_hash TEXT UNIQUE NOT NULL,

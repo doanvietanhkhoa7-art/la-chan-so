@@ -1045,9 +1045,11 @@
     xaiAction.style.borderLeftColor = color;
     lastSpeechText = (xai && xai.speech_text_vi) || `${data.verdict_label}. ${data.summary_vi}`;
     lastFamilyShareText = (xai && xai.family_share_text_vi) || `Nhờ kiểm tra link (đã vô hiệu hóa): ${data.defanged_final_url} — Kết quả: ${data.verdict_label} (${data.risk_score}/100).`;
+    lastScanDataForCard = data;
     familyShareFeedback.textContent = "";
     scanMetaText.textContent = `Mã #${data.scan_id} · ${data.duration_ms} ms`;
     resetScanFeedbackUi(data.scan_id, data.verdict);
+    maybeDispatchFamilyRedAlert(data);
 
     if (isSeniorMode && data.verdict !== "safe" && lastSpeechText) {
       speakVietnamese(lastSpeechText, "main");
@@ -3245,6 +3247,345 @@
   }
   if (currentLang === "en") applyUiLanguage("en");
 
+  // ==================== GIAI ĐOẠN VI (CẤP 51–60: KHẨN CẤP 30S, 42 TỔNG ĐÀI, GIA ĐÌNH, ẢNH ZALO, PWA) ====================
+  let lastScanDataForCard = null;
+  const emergencyModalBackdrop = document.getElementById("emergencyModalBackdrop");
+  const openEmergencyModalBtn = document.getElementById("openEmergencyModalBtn");
+  const closeEmergencyModalBtn = document.getElementById("closeEmergencyModalBtn");
+  const openEmergencyFromOfflineBtn = document.getElementById("openEmergencyFromOfflineBtn");
+
+  async function loadHotlinesUi(query = "") {
+    const box = document.getElementById("hotlinesListBox");
+    if (!box) return;
+    const res = await safeFetchJson(`/api/emergency/hotlines${query ? `?q=${encodeURIComponent(query)}` : ""}`);
+    if (!res.ok || !res.data) return;
+    const list = res.data.hotlines || [];
+    box.innerHTML = "";
+    list.forEach((h) => {
+      const card = createEl("div", "factor-item positive");
+      const left = createEl("div");
+      left.appendChild(createEl("div", "factor-title", `${h.name} — ${h.hotline}`));
+      left.appendChild(createEl("div", "factor-desc", `Nguồn chính thức: ${h.source_url} · Kiểm tra: ${h.verified_date}`));
+      card.appendChild(left);
+      const callA = document.createElement("a");
+      callA.href = `tel:${h.tel}`;
+      callA.className = "btn btn-primary btn-sm";
+      callA.textContent = "📞 Gọi ngay";
+      card.appendChild(callA);
+      box.appendChild(card);
+    });
+  }
+
+  async function loadAndroidGuideUi() {
+    const box = document.getElementById("androidGuideBox");
+    if (!box) return;
+    const res = await safeFetchJson("/api/emergency/android-guide");
+    if (!res.ok || !res.data) return;
+    box.innerHTML = "";
+    (res.data.steps || []).forEach((s) => {
+      const card = createEl("div", "factor-item warning");
+      const left = createEl("div");
+      left.appendChild(createEl("div", "factor-title", `Bước ${s.step} ${s.icon}: ${s.title_vi}`));
+      left.appendChild(createEl("div", "factor-desc", s.detail_vi));
+      card.appendChild(left);
+      box.appendChild(card);
+    });
+  }
+
+  function openEmergencyModal() {
+    if (!emergencyModalBackdrop) return;
+    emergencyModalBackdrop.hidden = false;
+    loadHotlinesUi("");
+    loadAndroidGuideUi();
+  }
+  if (openEmergencyModalBtn) openEmergencyModalBtn.addEventListener("click", openEmergencyModal);
+  if (openEmergencyFromOfflineBtn) openEmergencyFromOfflineBtn.addEventListener("click", openEmergencyModal);
+  if (closeEmergencyModalBtn) closeEmergencyModalBtn.addEventListener("click", () => { emergencyModalBackdrop.hidden = true; });
+  if (emergencyModalBackdrop) {
+    emergencyModalBackdrop.addEventListener("click", (e) => {
+      if (e.target === emergencyModalBackdrop) emergencyModalBackdrop.hidden = true;
+    });
+  }
+
+  const hotlineSearchInput = document.getElementById("hotlineSearchInput");
+  if (hotlineSearchInput) {
+    hotlineSearchInput.addEventListener("input", () => loadHotlinesUi(hotlineSearchInput.value.trim()));
+  }
+
+  // Cấp 51: Form phân loại khẩn cấp 3 câu hỏi
+  const emergencyTriageForm = document.getElementById("emergencyTriageForm");
+  const emergencyTriageResult = document.getElementById("emergencyTriageResult");
+  if (emergencyTriageForm && emergencyTriageResult) {
+    emergencyTriageForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await safeFetchJson("/api/emergency/triage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          incident_type: document.getElementById("emIncidentSelect").value,
+          shared_sensitive: document.getElementById("emSensitiveSelect").value,
+          bank_query: document.getElementById("emBankQuery").value.trim(),
+        }),
+      });
+      if (!res.ok || !res.data) return;
+      const d = res.data;
+      emergencyTriageResult.className = `panel-result show ${d.urgency === "low" ? "safe" : "dangerous"}`;
+      emergencyTriageResult.innerHTML = "";
+      const hdr = createEl("div", "", d.headline_vi);
+      hdr.style.fontWeight = "800";
+      emergencyTriageResult.appendChild(hdr);
+      (d.steps || []).forEach((st) => {
+        const box = createEl("div", "factor-item danger");
+        box.style.marginTop = "6px";
+        const left = createEl("div");
+        left.appendChild(createEl("div", "factor-title", `[${st.minute}] ${st.title_vi}`));
+        left.appendChild(createEl("div", "factor-desc", st.detail_vi));
+        box.appendChild(left);
+        emergencyTriageResult.appendChild(box);
+      });
+      if (Array.isArray(d.recommended_hotlines) && d.recommended_hotlines.length) {
+        const row = createEl("div", "btn-row");
+        row.style.marginTop = "8px";
+        d.recommended_hotlines.slice(0, 4).forEach((h) => {
+          const a = document.createElement("a");
+          a.href = `tel:${h.tel}`;
+          a.className = "btn btn-primary btn-sm";
+          a.textContent = `📞 ${h.name}: ${h.hotline}`;
+          row.appendChild(a);
+        });
+        emergencyTriageResult.appendChild(row);
+      }
+    });
+  }
+
+  // Cấp 54: Mật khẩu Gia đình (1 trang in A4)
+  const genPassphraseBtn = document.getElementById("genPassphraseBtn");
+  const printPassphraseBtn = document.getElementById("printPassphraseBtn");
+  const familyPassphraseBox = document.getElementById("familyPassphraseBox");
+  let lastPassphraseCard = null;
+  async function generateFamilyPassphraseUi() {
+    if (!familyPassphraseBox) return;
+    const fname = (document.getElementById("familyNameInput")?.value || "Gia đình mình").trim();
+    const res = await safeFetchJson(`/api/emergency/family-passphrase?family_name=${encodeURIComponent(fname)}`);
+    if (!res.ok || !res.data) return;
+    lastPassphraseCard = res.data;
+    familyPassphraseBox.className = "panel-result show safe";
+    familyPassphraseBox.innerHTML = "";
+    const hdr = createEl("div", "", res.data.title_vi);
+    hdr.style.fontWeight = "800";
+    familyPassphraseBox.appendChild(hdr);
+    familyPassphraseBox.appendChild(createEl("div", "factor-desc", res.data.golden_rule_vi));
+    const ul = createEl("ul", "ai-notes-list");
+    (res.data.suggested_passphrases || []).forEach((p) => {
+      ul.appendChild(createEl("li", "", `🔑 "${p.phrase}" (${p.hint_vi})`));
+    });
+    familyPassphraseBox.appendChild(ul);
+  }
+  if (genPassphraseBtn) genPassphraseBtn.addEventListener("click", generateFamilyPassphraseUi);
+  if (printPassphraseBtn) {
+    printPassphraseBtn.addEventListener("click", async () => {
+      if (!lastPassphraseCard) await generateFamilyPassphraseUi();
+      if (!lastPassphraseCard) return;
+      const w = window.open("", "_blank", "width=760,height=920");
+      if (!w) { window.print(); return; }
+      const rows = (lastPassphraseCard.suggested_passphrases || []).map((p) => `<li><strong>${p.phrase}</strong> — ${p.hint_vi}</li>`).join("");
+      const rules = (lastPassphraseCard.verification_checklist_vi || []).map((r) => `<li>${r}</li>`).join("");
+      w.document.write(
+        `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>${lastPassphraseCard.title_vi}</title>` +
+        `<style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a;line-height:1.6}h1{color:#b91c1c;font-size:20px}ul{padding-left:20px}.box{border:2px solid #0284c7;padding:16px;border-radius:10px;margin:14px 0}</style></head><body>` +
+        `<h1>🛡️ ${lastPassphraseCard.title_vi}</h1><p><strong>${lastPassphraseCard.golden_rule_vi}</strong></p>` +
+        `<div class="box"><h3>Gợi ý Mật khẩu Gia đình (chọn 1 câu &amp; ghi nhớ cùng nhau):</h3><ul>${rows}</ul></div>` +
+        `<h3>Quy tắc kiểm chứng chống Deepfake:</h3><ul>${rules}</ul></body></html>`
+      );
+      w.document.close();
+      w.print();
+    });
+  }
+
+  // Cấp 55: Ghép cặp Bảo vệ Gia đình Qua Telegram (Có đồng thuận)
+  const createFamilyPairBtn = document.getElementById("createFamilyPairBtn");
+  const confirmFamilyPairBtn = document.getElementById("confirmFamilyPairBtn");
+  const familyPairResult = document.getElementById("familyPairResult");
+  if (createFamilyPairBtn && familyPairResult) {
+    createFamilyPairBtn.addEventListener("click", async () => {
+      const gName = (document.getElementById("pairGuardianInput")?.value || "").trim();
+      const chatId = (document.getElementById("pairChatIdInput")?.value || "").trim();
+      if (!gName || !chatId) {
+        familyPairResult.className = "panel-result show suspicious";
+        familyPairResult.textContent = "Vui lòng nhập Tên Con/Cháu và Telegram Chat ID.";
+        return;
+      }
+      const res = await safeFetchJson("/api/family/pair", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guardian_name: gName, telegram_chat_id: chatId }),
+      });
+      if (!res.ok || !res.data) {
+        familyPairResult.className = "panel-result show dangerous";
+        familyPairResult.textContent = res.error || "Không tạo được mã ghép cặp.";
+        return;
+      }
+      familyPairResult.className = "panel-result show safe";
+      familyPairResult.textContent = `Mã ghép cặp: ${res.data.pair_code} — ${res.data.instruction_vi}`;
+      const confIn = document.getElementById("confirmPairCodeInput");
+      if (confIn) confIn.value = res.data.pair_code;
+    });
+  }
+  if (confirmFamilyPairBtn && familyPairResult) {
+    confirmFamilyPairBtn.addEventListener("click", async () => {
+      const code = (document.getElementById("confirmPairCodeInput")?.value || "").trim().toUpperCase();
+      if (!code) return;
+      const res = await safeFetchJson("/api/family/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pair_code: code, consent_agreed: true }),
+      });
+      if (!res.ok || !res.data) {
+        familyPairResult.className = "panel-result show dangerous";
+        familyPairResult.textContent = res.error || "Xác nhận ghép cặp thất bại.";
+        return;
+      }
+      localStorage.setItem("lachanso_family_pair_code", code);
+      familyPairResult.className = "panel-result show safe";
+      familyPairResult.textContent = `✓ ${res.data.message_vi}`;
+    });
+  }
+  async function maybeDispatchFamilyRedAlert(scanData) {
+    const savedCode = localStorage.getItem("lachanso_family_pair_code") || "";
+    if (!savedCode || !scanData || scanData.verdict !== "dangerous") return;
+    await safeFetchJson("/api/family/alert", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pair_code: savedCode,
+        defanged_url: scanData.defanged_final_url || "",
+        risk_score: Number(scanData.risk_score || 0),
+        verdict_label: scanData.verdict_label || "Nguy hiểm cao",
+        summary_vi: scanData.summary_vi || "",
+      }),
+    });
+  }
+
+  // Cấp 56: Xuất Ảnh PNG Thẻ Cảnh báo Gửi Nhóm Zalo Gia đình (< 1 giây trên HTML5 Canvas)
+  const downloadZaloCardBtn = document.getElementById("downloadZaloCardBtn");
+  if (downloadZaloCardBtn) {
+    downloadZaloCardBtn.addEventListener("click", () => {
+      if (!lastScanDataForCard) return;
+      const d = lastScanDataForCard;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 640;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = "#0b1324";
+      ctx.fillRect(0, 0, 1080, 640);
+      const accent = verdictColor(d.verdict);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 0, 1080, 18);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 36px Arial, sans-serif";
+      ctx.fillText("🛡️ THẺ CẢNH BÁO AN TOÀN — LÁ CHẮN SỐ AI", 48, 84);
+      ctx.fillStyle = accent;
+      ctx.font = "bold 46px Arial, sans-serif";
+      ctx.fillText(`${String(d.verdict_label || "").toUpperCase()} (${d.risk_score}/100)`, 48, 154);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "24px monospace";
+      ctx.fillText(`Link đã vô hiệu hóa: ${String(d.defanged_final_url || "").slice(0, 68)}`, 48, 212);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "25px Arial, sans-serif";
+      const bullets = (d.xai_explanation && d.xai_explanation.simple_bullets_vi && d.xai_explanation.simple_bullets_vi.length)
+        ? d.xai_explanation.simple_bullets_vi
+        : [d.summary_vi || ""];
+      let y = 278;
+      bullets.slice(0, 3).forEach((b) => {
+        const line = `• ${String(b).slice(0, 82)}`;
+        ctx.fillText(line, 48, y);
+        y += 58;
+      });
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "bold 24px Arial, sans-serif";
+      ctx.fillText(`Khuyến nghị: ${String(d.recommendation_vi || "").slice(0, 82)}`, 48, 520);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "20px Arial, sans-serif";
+      ctx.fillText("Kiểm tra miễn phí 24/7 tại https://la-chan-so.onrender.com (STEM ViSEF 2027)", 48, 590);
+      const a = document.createElement("a");
+      a.download = `canh-bao-la-chan-so-${d.scan_id || "card"}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+  }
+
+  // Cấp 57: Nút "Dán & Kiểm tra ngay" 1 Chạm cho Người cao tuổi 2.0
+  const seniorPasteScanBtn = document.getElementById("seniorPasteScanBtn");
+  if (seniorPasteScanBtn) {
+    seniorPasteScanBtn.addEventListener("click", async () => {
+      try {
+        const clip = (await navigator.clipboard.readText()).trim();
+        if (clip) {
+          urlInput.value = clip;
+          runScan(clip);
+          return;
+        }
+      } catch { /* fallback to focus */ }
+      if (urlInput.value.trim()) {
+        runScan(urlInput.value.trim());
+      } else {
+        showAlert("Hãy sao chép đường link từ Zalo/SMS trước, hoặc dán vào ô bên trên rồi bấm nút này nhé!", "warn");
+        urlInput.focus();
+      }
+    });
+  }
+
+  // Cấp 58: Ra lệnh Giọng nói tiếng Việt (Web Speech API)
+  const voiceInputBtn = document.getElementById("voiceInputBtn");
+  if (voiceInputBtn) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      voiceInputBtn.style.display = "none";
+    } else {
+      voiceInputBtn.addEventListener("click", () => {
+        const rec = new SpeechRec();
+        rec.lang = "vi-VN";
+        rec.interimResults = false;
+        voiceInputBtn.textContent = "🔴";
+        rec.onresult = (ev) => {
+          const spoken = ev.results?.[0]?.[0]?.transcript || "";
+          if (spoken) urlInput.value = spoken.replace(/\s+chấm\s+/gi, ".").replace(/\s+/g, "");
+        };
+        rec.onend = () => { voiceInputBtn.textContent = "🎙️"; };
+        rec.onerror = () => { voiceInputBtn.textContent = "🎙️"; };
+        rec.start();
+      });
+    }
+  }
+
+  // Cấp 59: Nút Cài PWA ra màn hình điện thoại (beforeinstallprompt) & Share Target
+  const installPwaBtn = document.getElementById("installPwaBtn");
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installPwaBtn) installPwaBtn.style.display = "inline-flex";
+  });
+  if (installPwaBtn) {
+    installPwaBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installPwaBtn.style.display = "none";
+    });
+  }
+
+  // Cấp 60: Theo dõi Trạng thái Ngoại tuyến (Offline Mode Banner)
+  const offlineBanner = document.getElementById("offlineBanner");
+  function syncOnlineBanner() {
+    if (offlineBanner) offlineBanner.hidden = navigator.onLine !== false;
+  }
+  window.addEventListener("online", syncOnlineBanner);
+  window.addEventListener("offline", syncOnlineBanner);
+  syncOnlineBanner();
+
   // ==================== INIT LOADERS ====================
   async function loadFeedsStatus() {
     const res = await safeFetchJson("/api/feeds/status");
@@ -3331,9 +3672,17 @@
   // Tự động quét khi được mở từ Chrome Extension MV3 / Widget (`/?scan=...`) hoặc mở thẳng Hồ sơ BGK (`/?mode=judge`)
   const qs = new URLSearchParams(window.location.search);
   const autoScanUrl = qs.get("scan");
+  const sharedText = qs.get("shared_text");
   if (autoScanUrl) {
     urlInput.value = autoScanUrl;
     runScan(autoScanUrl);
+  } else if (sharedText) {
+    switchTab("qr-scam");
+    const scamIn = document.getElementById("scamTextInput");
+    if (scamIn) {
+      scamIn.value = sharedText;
+      document.getElementById("scamForm")?.dispatchEvent(new Event("submit"));
+    }
   } else if (qs.get("mode") === "judge" || window.location.hash === "#judge") {
     switchTab("judge-tools");
   }

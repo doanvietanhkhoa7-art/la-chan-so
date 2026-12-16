@@ -1,17 +1,23 @@
-/* Service Worker PWA — Lá Chắn Số (Cấp 7 → v1.7: Cài đặt điện thoại & hỗ trợ tài nguyên tĩnh ngoại tuyến) */
-const CACHE_NAME = "lachanso-pwa-v17";
+/* Service Worker PWA — Lá Chắn Số v1.8 (Cấp 59 Share Target + Cấp 60 Gói Khẩn cấp Ngoại tuyến) */
+const CACHE_NAME = "lachanso-pwa-v18";
 const STATIC_ASSETS = [
   "/",
-  "/static/styles.css?v=1.7",
-  "/static/app.js?v=1.7",
+  "/static/styles.css?v=1.8",
+  "/static/app.js?v=1.8",
   "/static/manifest.json",
   "/static/icon-shield.svg",
   "/static/shield-widget.js"
 ];
+const OFFLINE_API_ENDPOINTS = [
+  "/api/offline-pack",
+  "/api/emergency/hotlines",
+  "/api/emergency/android-guide",
+  "/api/bulletins"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) => cache.addAll([...STATIC_ASSETS, ...OFFLINE_API_ENDPOINTS])).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -29,7 +35,9 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith("/api/")) return;
+
+  const isOfflineCacheableApi = OFFLINE_API_ENDPOINTS.some((p) => url.pathname === p);
+  if (url.pathname.startsWith("/api/") && !isOfflineCacheableApi) return;
 
   event.respondWith(
     fetch(req)

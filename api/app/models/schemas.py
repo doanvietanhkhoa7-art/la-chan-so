@@ -686,6 +686,31 @@ class CallTextAnalyzeRequest(BaseModel):
     transcript: str = Field(..., min_length=5, max_length=12000, description="Nội dung lời thoại cuộc gọi tiếng Việt")
 
 
+class EmergencyTriageRequest(BaseModel):
+    incident_type: Literal["clicked_only", "entered_creds_otp", "installed_apk", "transferred_money"]
+    shared_sensitive: Literal["none", "password_otp", "cccd_card", "unsure"] = Field(default="unsure")
+    bank_query: str = Field(default="", max_length=80)
+
+
+class FamilyPairRequest(BaseModel):
+    guardian_name: str = Field(..., min_length=2, max_length=60)
+    telegram_chat_id: str = Field(..., min_length=3, max_length=48)
+    senior_label: str = Field(default="Ông/Bà trong gia đình", max_length=60)
+
+
+class FamilyConfirmRequest(BaseModel):
+    pair_code: str = Field(..., min_length=4, max_length=16)
+    consent_agreed: bool = Field(default=True)
+
+
+class FamilyAlertDispatchRequest(BaseModel):
+    pair_code: str = Field(..., min_length=4, max_length=16)
+    defanged_url: str = Field(..., min_length=3, max_length=2048)
+    risk_score: int = Field(..., ge=0, le=100)
+    verdict_label: str = Field(default="Nguy hiểm cao", max_length=80)
+    summary_vi: str = Field(default="", max_length=500)
+
+
 class ApiKeyIssueRequest(BaseModel):
     owner_name: str = Field(..., min_length=2, max_length=80)
     organization: str = Field(default="Trường THPT / CLB STEM", max_length=100)
