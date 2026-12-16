@@ -457,6 +457,16 @@ class LabScenarioSummary(BaseModel):
     description: str
 
 
+class ShopTrustResult(BaseModel):
+    triggered: bool = False
+    trust_score: int = Field(default=0, ge=0, le=100)
+    trust_level: Literal["high", "medium", "low", "none"] = "none"
+    trust_label_vi: str = ""
+    summary_vi: str = ""
+    positive_signals_vi: list[str] = Field(default_factory=list)
+    warning_signals_vi: list[str] = Field(default_factory=list)
+
+
 class ScanResult(BaseModel):
     scan_id: str
     scanned_at: str
@@ -491,6 +501,7 @@ class ScanResult(BaseModel):
     risk_fusion: RiskFusionBreakdown | None = None
     xai_explanation: XaiExplanation | None = None
     official_comparison: OfficialComparisonInfo | None = None
+    shop_trust: ShopTrustResult | None = None
     risk_factors: list[RiskFactor] = Field(default_factory=list)
 
 
@@ -657,6 +668,22 @@ class AbTrialSubmitRequest(BaseModel):
     )
     avg_decision_seconds: float = Field(default=8.0, ge=0.5, le=300.0)
     confidence_rating: int = Field(default=4, ge=1, le=5)
+
+
+class LinkBatchAuditRequest(BaseModel):
+    content: str = Field(..., min_length=3, max_length=25000, description="Nội dung tin nhắn/HTML/Markdown chứa liên kết")
+
+
+class JobScamRequest(BaseModel):
+    text: str = Field(..., min_length=5, max_length=12000, description="Nội dung tin tuyển dụng cần kiểm tra")
+
+
+class SafetyQaRequest(BaseModel):
+    question: str = Field(..., min_length=3, max_length=1000, description="Câu hỏi tình huống an toàn mạng")
+
+
+class CallTextAnalyzeRequest(BaseModel):
+    transcript: str = Field(..., min_length=5, max_length=12000, description="Nội dung lời thoại cuộc gọi tiếng Việt")
 
 
 class ApiKeyIssueRequest(BaseModel):

@@ -42,7 +42,7 @@ class _ScamRule:
     explanation_vi: str
 
 
-# 12 Kịch bản lừa đảo qua tin nhắn SMS/Zalo/Facebook phổ biến nhất tại Việt Nam
+# 25 Kịch bản lừa đảo qua tin nhắn SMS/Zalo/Facebook/Email phổ biến nhất tại Việt Nam (Cấp 44 · Kho 2.0)
 VN_SCAM_SCENARIOS: tuple[_ScamRule, ...] = (
     _ScamRule(
         id="fake_police_court",
@@ -156,13 +156,144 @@ VN_SCAM_SCENARIOS: tuple[_ScamRule, ...] = (
     ),
     _ScamRule(
         id="fake_support_refund",
-        title_vi="Giả mạo CSKH Hoàn tiền / Mở khóa Sim / Khôi phục tiền bị lừa",
+        title_vi="Giả mạo CSKH Hoàn tiền / Khôi phục tiền bị lừa (Recovery Scam)",
         severity="danger",
         weight=66,
         tactic_vi="Lừa đảo chồng lừa đảo (Recovery Scam)",
-        keywords=("lấy lại tiền bị lừa", "hỗ trợ thu hồi tiền", "khóa sim 2 chiều", "chuẩn hóa thuê bao", "cskh hoàn tiền", "bồi thường đơn hàng", "phí kích hoạt rút tiền"),
+        keywords=("lấy lại tiền bị lừa", "hỗ trợ thu hồi tiền", "cskh hoàn tiền", "bồi thường đơn hàng", "phí kích hoạt rút tiền", "luật sư lấy lại tiền", "thu hồi vốn bị treo"),
         min_hits=2,
         explanation_vi="Cảnh giác đặc biệt chiêu trò 'hỗ trợ lấy lại tiền bị lừa' trên mạng xã hội — đây là bẫy lừa lần 2 nhằm chiếm đoạt thêm tiền!",
+    ),
+    # === 13 KỊCH BẢN MỞ RỘNG KHO 25 KỊCH BẢN LỪA ĐẢO VIỆT NAM 2.0 (CẤP 44) ===
+    _ScamRule(
+        id="fake_sim_lock_standardize",
+        title_vi="Giả mạo nhà mạng dọa khóa SIM 2 chiều / Chuẩn hóa thuê bao khẩn cấp",
+        severity="danger",
+        weight=66,
+        tactic_vi="Hù dọa khóa liên lạc để dụ bấm link hoặc bấm cú pháp chuyển tiếp cuộc gọi",
+        keywords=("khóa sim", "khóa 2 chiều", "chuẩn hóa thuê bao", "thuê bao sẽ bị khóa", "nhà mạng viettel", "nhà mạng vinaphone", "nhà mạng mobifone", "bấm cú pháp", "**21*"),
+        min_hits=2,
+        explanation_vi="Nhà mạng KHÔNG nhắn tin lạ dọa khóa SIM trong 2 giờ hay yêu cầu bấm cú pháp **21* chuyển tiếp cuộc gọi (dùng để cướp mã OTP!).",
+    ),
+    _ScamRule(
+        id="fake_deepfake_video_borrow",
+        title_vi="Lừa đảo Video Call Deepfake (ghép mặt/giọng người thân) mượn tiền gấp",
+        severity="danger",
+        weight=70,
+        tactic_vi="Dùng AI giả khuôn mặt/giọng nói chớp nhoáng rồi tắt máy vì 'sóng yếu'",
+        keywords=("video call", "gọi video", "sóng yếu", "mạng lag", "chuyển gấp vào stk", "mượn tiền gấp", "tài khoản người khác", "không nghe rõ", "lát anh gửi lại"),
+        min_hits=2,
+        explanation_vi="Kẻ gian cắt ghép video ngắn bằng AI giả người thân gọi vài giây rồi tắt máy và nhắn STK lạ. Luôn gọi ĐT thường hỏi Mật khẩu Gia đình!",
+    ),
+    _ScamRule(
+        id="fake_cheap_travel_flight",
+        title_vi="Lừa đảo Combo du lịch, Khách sạn, Vé máy bay giá rẻ bất thường",
+        severity="danger",
+        weight=64,
+        tactic_vi="Đánh vào tâm lý ham rẻ mùa lễ Tết để thu tiền cọc 50%–100%",
+        keywords=("combo du lịch", "vé máy bay giá rẻ", "voucher resort", "phòng khách sạn giảm", "thanh lý vé", "chuyển cọc giữ phòng", "chỉ còn 2 suất", "giữ chỗ ngay"),
+        min_hits=2,
+        explanation_vi="Chiêu lập fanpage tích xanh giả bán combo du lịch/vé máy bay rẻ hơn 50% rồi chặn liên lạc ngay sau khi nạn nhân chuyển cọc.",
+    ),
+    _ScamRule(
+        id="fake_ecom_refund_compensation",
+        title_vi="Giả mạo CSKH Shopee/TikTok/Lazada báo hàng lỗi, tặng quà hoàn tiền",
+        severity="danger",
+        weight=66,
+        tactic_vi="Biết đúng tên sản phẩm từng mua để lấy lòng tin rồi dụ vào nhóm Telegram",
+        keywords=("hoàn tiền đơn hàng", "bồi thường 300%", "sản phẩm bị lỗi", "hàng kém chất lượng", "cskh shopee", "cskh tiktok", "nhận quà tri ân", "vào nhóm telegram", "tải telegram"),
+        min_hits=2,
+        explanation_vi="Các sàn TMĐT chính thức chỉ xử lý hoàn tiền trực tiếp trong ứng dụng, KHÔNG bao giờ mời sang Telegram làm nhiệm vụ nhận bồi thường!",
+    ),
+    _ScamRule(
+        id="black_credit_loan_app",
+        title_vi="App vay tiền nhanh / Tín dụng đen đòi phí bảo hiểm khoản vay & chiếm danh bạ",
+        severity="danger",
+        weight=68,
+        tactic_vi="Bẫy vay lãi suất 0%, giải ngân 5 phút rồi dựng lỗi sai STK ép đóng phí mở khóa",
+        keywords=("vay tiền nhanh", "giải ngân 5 phút", "chỉ cần cccd", "không thẩm định", "phí bảo hiểm khoản vay", "sai số tài khoản", "đóng phí giải ngân", "hạn mức vay", "lãi suất 0%"),
+        min_hits=2,
+        explanation_vi="Tuyệt đối không đóng 'phí bảo hiểm/phí sửa sai STK' để giải ngân khoản vay và không cài app vay ngoài kho đòi quyền đọc danh bạ!",
+    ),
+    _ScamRule(
+        id="fake_overseas_gift_customs",
+        title_vi="Lừa đảo Tình cảm / Quà tặng từ nước ngoài bị giữ tại Hải quan đòi đóng thuế",
+        severity="danger",
+        weight=66,
+        tactic_vi="Nuôi tình cảm ảo rồi dựng kịch bản kiện hàng giá trị cao mắc kẹt hải quan",
+        keywords=("quà từ nước ngoài", "gửi quà về việt nam", "hải quan giữ hàng", "phí hải quan", "phí thông quan", "kiện hàng có tiền mặt", "nhân viên sân bay", "chuyển khoản đóng thuế"),
+        min_hits=2,
+        explanation_vi="Hải quan Việt Nam KHÔNG gọi điện hay nhắn Zalo yêu cầu chuyển phí thông quan vào tài khoản cá nhân!",
+    ),
+    _ScamRule(
+        id="fake_teacher_child_hospital",
+        title_vi="Giả mạo Thầy cô / Bệnh viện báo con bị tai nạn cấp cứu đòi chuyển tiền mổ gấp",
+        severity="danger",
+        weight=76,
+        tactic_vi="Đánh vào nỗi hoảng loạn của phụ huynh để ép chuyển tiền trước khi kịp xác minh",
+        keywords=("con bị tai nạn", "chấn thương sọ não", "đang cấp cứu", "phòng mổ", "chuyển tiền viện phí", "chuyển gấp cho bác sĩ", "thầy chủ nhiệm báo", "té cầu thang ở trường"),
+        min_hits=2,
+        explanation_vi="Bình tĩnh tắt máy ngay và GỌI TRỰC TIẾP cho giáo viên chủ nhiệm hoặc văn phòng nhà trường trước khi chuyển bất kỳ đồng nào!",
+    ),
+    _ScamRule(
+        id="fake_vssid_social_insurance",
+        title_vi="Giả mạo Bảo hiểm Xã hội (VssID) yêu cầu đồng bộ dữ liệu / nhận tiền trợ cấp",
+        severity="danger",
+        weight=66,
+        tactic_vi="Mạo danh cán bộ BHXH dụ cài app VssID giả hoặc bấm link rút tiền BHXH",
+        keywords=("bảo hiểm xã hội", "vssid", "cán bộ bhxh", "tích hợp thẻ bhyt", "đồng bộ vssid", "cài đặt vssid", "tiền trợ cấp thất nghiệp", "rút bhxh 1 lần"),
+        min_hits=2,
+        explanation_vi="Cơ quan Bảo hiểm Xã hội chỉ vận hành ứng dụng VssID trên Google Play/App Store và cổng baohiemxahoi.gov.vn.",
+    ),
+    _ScamRule(
+        id="fake_rental_deposit_scam",
+        title_vi="Lừa đảo Cho thuê phòng trọ / Căn hộ giá rẻ ép chuyển tiền cọc giữ phòng",
+        severity="warning",
+        weight=58,
+        tactic_vi="Dùng ảnh phòng đẹp giá rẻ bất thường, viện cớ 'nhiều người hỏi' để ép cọc trước",
+        keywords=("phòng trọ giá rẻ", "cọc giữ phòng", "chuyển cọc trước", "nhiều người đang hỏi", "chưa xem phòng", "full nội thất giá rẻ", "cọc 500k", "cọc 1 triệu"),
+        min_hits=2,
+        explanation_vi="Tuyệt đối không chuyển tiền đặt cọc thuê phòng trọ khi chưa đến tận nơi xem phòng và kiểm tra giấy tờ chủ nhà!",
+    ),
+    _ScamRule(
+        id="fake_child_model_contest",
+        title_vi="Lừa đảo Cuộc thi 'Mẫu nhí / Bình chọn ảnh bé' kéo vào nhóm làm nhiệm vụ nạp tiền",
+        severity="danger",
+        weight=66,
+        tactic_vi="Lợi dụng tình cảm phụ huynh muốn ủng hộ con rồi chuyển hướng sang nhiệm vụ nạp tiền",
+        keywords=("mẫu nhí", "bình chọn cho bé", "tài năng nhí", "tăng lượt bình chọn", "vòng chung kết", "nhiệm vụ tài trợ", "chuyển khoản ủng hộ thương hiệu", "hoàn lại cộng hoa hồng"),
+        min_hits=2,
+        explanation_vi="Chiêu trò mời thi mẫu nhí / bình chọn ảnh rồi yêu cầu phụ huynh nạp tiền 'nhiệm vụ nhà tài trợ' để tăng điểm là 100% lừa đảo!",
+    ),
+    _ScamRule(
+        id="fake_facebook_copyright_lock",
+        title_vi="Giả mạo Meta / Facebook cảnh báo vi phạm bản quyền sắp khóa Fanpage trong 24 giờ",
+        severity="danger",
+        weight=66,
+        tactic_vi="Dọa xóa trang/tài khoản trong 24h để chủ shop/học sinh nhập mật khẩu & mã 2FA",
+        keywords=("vi phạm bản quyền", "tài khoản sẽ bị vô hiệu hóa", "khóa fanpage", "meta support", "kháng nghị ngay", "trong vòng 24 giờ", "xác minh danh tính facebook", "policy violation"),
+        min_hits=2,
+        explanation_vi="Meta/Facebook không gửi thông báo khóa tài khoản qua bình luận/tin nhắn Messenger chứa link ngoài miền facebook.com/meta.com!",
+    ),
+    _ScamRule(
+        id="fake_crypto_airdrop_wallet",
+        title_vi="Lừa đảo Nhận Airdrop / Mở khóa ví tiền số đòi 12–24 từ khôi phục (Seed Phrase)",
+        severity="danger",
+        weight=74,
+        tactic_vi="Dụ nhập cụm từ khôi phục ví hoặc ký giao dịch rút sạch tài sản Web3",
+        keywords=("airdrop miễn phí", "nhận usdt", "seed phrase", "12 từ khôi phục", "24 từ khôi phục", "kết nối ví nhận thưởng", "mở khóa ví", "phí gas rút tiền"),
+        min_hits=2,
+        explanation_vi="TUYỆT ĐỐI không bao giờ nhập 12/24 từ khôi phục ví (Seed Phrase) vào bất kỳ trang web hay biểu mẫu nào!",
+    ),
+    _ScamRule(
+        id="fake_social_charity_disaster",
+        title_vi="Giả mạo Từ thiện / Cứu trợ thiên tai kêu gọi chuyển khoản vào tài khoản cá nhân lạ",
+        severity="warning",
+        weight=56,
+        tactic_vi="Lợi dụng lòng trắc ẩn cộng đồng bằng ảnh ghép/fanpage giả mạo Mặt trận Tổ quốc",
+        keywords=("kêu gọi từ thiện", "cứu trợ khẩn cấp", "ủng hộ đồng bào", "chuyển khoản vào stk cá nhân", "mặt trận tổ quốc", "hội chữ thập đỏ", "mảnh đời bất hạnh", "gấp lắm rồi"),
+        min_hits=2,
+        explanation_vi="Hãy chỉ quyên góp qua số tài khoản công bố chính thức trên trang .gov.vn, Mặt trận Tổ quốc Việt Nam hoặc Hội Chữ thập đỏ!",
     ),
 )
 
@@ -186,7 +317,7 @@ async def analyze_scam_message_or_image(
     image_mime: str = "image/png",
 ) -> ScamAnalysisResult:
     combined_text = (text or "").strip()
-    engine_mode = "local_scam_nlp_12_scenarios"
+    engine_mode = "local_scam_nlp_25_scenarios"
     extra_tactics: list[str] = []
     gemini_summary = ""
 

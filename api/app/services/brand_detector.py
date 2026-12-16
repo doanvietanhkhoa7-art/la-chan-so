@@ -98,6 +98,8 @@ class BrandEntry:
     short_aliases: tuple[str, ...]
     verified_url: str = ""
     verified_date: str = ""
+    official_hotline: str = ""
+    hotline_source_url: str = ""
 
 
 @dataclass(frozen=True)
@@ -149,6 +151,8 @@ def load_brands_registry() -> list[BrandEntry]:
                 short_aliases=tuple(a.lower() for a in item.get("short_aliases", [])),
                 verified_url=str(item.get("verified_url") or (f"https://{doms[0]}" if doms else "")),
                 verified_date=str(item.get("verified_date") or ""),
+                official_hotline=str(item.get("official_hotline") or ""),
+                hotline_source_url=str(item.get("hotline_source_url") or item.get("verified_url") or (f"https://{doms[0]}" if doms else "")),
             )
             entries.append(entry)
             for dom in entry.official_domains:

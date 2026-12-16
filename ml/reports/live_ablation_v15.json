@@ -1,0 +1,97 @@
+{
+  "generated_at": "2026-12-16T08:34:02.310948+00:00",
+  "frozen_model_version": "v1.5-frozen-level50",
+  "model_sha256": "1b16a81bda3b16bdeeab2a71baefe613cbadac72f206b3bff83d84dd5e0f23cf",
+  "dataset": "ml/live_benchmarks/vn_live_benchmark_2026_12.csv (Cấp 15)",
+  "total_samples": 2200,
+  "clean_samples": 1100,
+  "malicious_samples": 1100,
+  "bootstrap_rounds": 500,
+  "configurations": [
+    {
+      "tp": 774,
+      "tn": 1100,
+      "fp": 0,
+      "fn": 326,
+      "accuracy": 0.8518,
+      "precision": 1.0,
+      "recall": 0.7036,
+      "f1_score": 0.826,
+      "f1_ci_95": [
+        0.8071,
+        0.8449
+      ],
+      "fpr": 0.0,
+      "config": "M1: Chỉ Blacklist (Tầng 1 OpenPhish/Phishing Army)",
+      "latency_ms_avg": 6.88
+    },
+    {
+      "tp": 1052,
+      "tn": 903,
+      "fp": 197,
+      "fn": 48,
+      "accuracy": 0.8886,
+      "precision": 0.8423,
+      "recall": 0.9564,
+      "f1_score": 0.8957,
+      "f1_ci_95": [
+        0.8827,
+        0.9084
+      ],
+      "fpr": 0.1791,
+      "config": "M2: Chỉ ML XGBoost Zero-Day (37 Đặc trưng URL)",
+      "latency_ms_avg": 38.57
+    },
+    {
+      "tp": 90,
+      "tn": 1100,
+      "fp": 0,
+      "fn": 1010,
+      "accuracy": 0.5409,
+      "precision": 1.0,
+      "recall": 0.0818,
+      "f1_score": 0.1513,
+      "f1_ci_95": [
+        0.1247,
+        0.1778
+      ],
+      "fpr": 0.0,
+      "config": "M3: 244 Thương hiệu VN + Heuristic + Hosting Cấp 17 + DGA",
+      "latency_ms_avg": 0.5
+    },
+    {
+      "tp": 839,
+      "tn": 1100,
+      "fp": 0,
+      "fn": 261,
+      "accuracy": 0.8814,
+      "precision": 1.0,
+      "recall": 0.7627,
+      "f1_score": 0.8654,
+      "f1_ci_95": [
+        0.8483,
+        0.8805
+      ],
+      "fpr": 0.0,
+      "config": "M4: Tầng 1 Blacklist + Tầng 2 Brand/Hosting (Không ML)",
+      "latency_ms_avg": 1.0
+    },
+    {
+      "tp": 953,
+      "tn": 1091,
+      "fp": 9,
+      "fn": 147,
+      "accuracy": 0.9291,
+      "precision": 0.9906,
+      "recall": 0.8664,
+      "f1_score": 0.9243,
+      "f1_ci_95": [
+        0.9112,
+        0.9354
+      ],
+      "fpr": 0.0082,
+      "config": "M5: Hệ thống Hợp nhất Đầy đủ Lá Chắn Số v1.5 (Tầng 1+2+ML+C17+C30A)",
+      "latency_ms_avg": 49.18
+    }
+  ]
+}

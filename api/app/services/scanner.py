@@ -56,6 +56,7 @@ from app.services.sandbox_engine import (
     execute_lightweight_cloud_probe,
     execute_sandbox_probe,
 )
+from app.services.shop_trust_auditor import evaluate_shop_trust
 from app.services.threat_intel import check_threat_intel
 from app.services.url_unshortener import strip_tracking_params, trace_redirects
 from app.services.vision_auditor import run_vision_impersonation_audit
@@ -937,6 +938,20 @@ async def scan_url(
         wayback_history=wayback_history,
     )
 
+    # Cấp 46: Kiểm tra Độ Tin cậy Shop Online (chỉ kích hoạt với trang bán lẻ / sàn TMĐT)
+    shop_trust = evaluate_shop_trust(
+        final_url=final_parsed.normalized_url,
+        registered_domain=final_parsed.registered_domain,
+        level2=level2,
+        rdap_info=rdap_info,
+        is_official_whitelisted=threat_intel.is_official_whitelisted,
+        official_brand_name=threat_intel.official_brand_name,
+        wayback=wayback_history,
+        free_hosting=free_hosting_info,
+        sandbox_audit=sandbox_audit,
+        html_snippet=capture.html if capture else "",
+    )
+
     # Tầng 5: Explainable AI (XAI Hai chế độ + TTS + Gửi hỏi Con/Cháu)
     xai_exp = await build_xai_explanation(
         verdict=verdict,
@@ -991,6 +1006,7 @@ async def scan_url(
         risk_fusion=fusion,
         xai_explanation=xai_exp,
         official_comparison=official_comparison,
+        shop_trust=shop_trust,
         risk_factors=factors,
     )
 

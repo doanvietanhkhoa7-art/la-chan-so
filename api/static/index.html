@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.6" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.7" />
 </head>
 <body>
   <!-- ==================== HEADER SIÊU GỌN (1 DÒNG + 4 MỤC CHÍNH) ==================== -->
@@ -26,13 +26,14 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.6</span>
+            <span class="level-pill">v1.7</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
       </div>
 
       <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="langToggleBtn" title="Chuyển đổi ngôn ngữ Tiếng Việt / English (Cấp 49)">🌐 <span id="langToggleLabel">EN</span></button>
         <button type="button" class="btn btn-chip-toggle" id="expertModeBtn" aria-pressed="false" title="Bật/tắt chế độ xem toàn bộ bảng phân tích kỹ thuật 5 tầng, SHAP và mã nguồn">
           🔬 <span class="btn-label-text">Chuyên gia</span>
         </button>
@@ -172,6 +173,16 @@
           <p class="muted-p" id="officialCompareReason" style="margin-bottom: 10px;"></p>
           <div class="comparison-grid" id="officialComparisonGrid"></div>
           <div id="officialCompareAction" style="margin-top: 10px;"></div>
+        </div>
+
+        <!-- KHỐI 1D (CẤP 46 — THẺ ĐỘ TIN CẬY CỬA HÀNG / SHOP ONLINE) -->
+        <div class="card" id="shopTrustCard" style="display: none;">
+          <div class="card-title">
+            <span>🛒 Độ Tin cậy Cửa hàng / Shop Online (Cấp 46)</span>
+            <span class="badge badge-official" id="shopTrustBadge">Độ tin cậy: —/100</span>
+          </div>
+          <p class="muted-p" id="shopTrustSummary" style="margin-bottom: 8px;"></p>
+          <div id="shopTrustSignals" class="evidence-list"></div>
         </div>
 
         <!-- KHỐI 2 (LUÔN HIỂN THỊ KHI CÓ ẢNH CHỤP): ẢNH XEM TRƯỚC WEBSITE AN TOÀN -->
@@ -437,7 +448,7 @@
         <div class="card">
           <div class="card-title">
             <span>Phân tích Tin nhắn &amp; Ảnh Chụp màn hình</span>
-            <span class="badge badge-official">12 Kịch bản VN</span>
+            <span class="badge badge-official">25 Kịch bản VN 2.0</span>
           </div>
           <p class="muted-p">Dán đoạn tin nhắn Zalo/SMS/Facebook hoặc tải ảnh chụp màn hình khả nghi lên để AI phát hiện chiêu trò:</p>
           <form id="scamForm" class="stack-form" novalidate>
@@ -526,6 +537,69 @@
           </div>
         </form>
         <div id="imageSignalsResult" class="panel-result" aria-live="polite"></div>
+      </div>
+
+      <!-- CẤP 41, 42, 43, 45: HỘP CÔNG CỤ SOI LINK ẨN · FILE .EML · CUỘC GỌI · TUYỂN DỤNG -->
+      <div class="card" id="lifeShieldToolbox" style="margin-top: 16px;">
+        <div class="card-title">
+          <span>🧰 Bảo vệ Đời sống Số: Link Ẩn · Email .eml · Cuộc gọi · Tuyển dụng (Cấp 41–45)</span>
+          <span class="badge badge-official">4 Công cụ Thực chiến</span>
+        </div>
+        <div class="sub-tabs" role="tablist" aria-label="Công cụ bảo vệ đời sống số" style="margin-bottom: 12px;">
+          <button type="button" class="sub-tab active" data-subtab="life-links" data-group="life">🔗 Soi Link Ẩn (Cấp 41)</button>
+          <button type="button" class="sub-tab" data-subtab="life-eml" data-group="life">📧 Soi Email .eml (Cấp 42)</button>
+          <button type="button" class="sub-tab" data-subtab="life-call" data-group="life">📞 Cuộc gọi Lừa đảo (Cấp 43)</button>
+          <button type="button" class="sub-tab" data-subtab="life-job" data-group="life">💼 Việc nhẹ Lương cao (Cấp 45)</button>
+        </div>
+
+        <div id="sub-life-links" class="sub-panel active" data-group="life">
+          <p class="muted-p">Dán tin nhắn/HTML/Markdown có nhiều đường link — hệ thống tự lột link bọc Facebook/YouTube/Google, bắt link ngụy trang chữ hiển thị khác đích thật và quét đồng loạt 1 bấm!</p>
+          <textarea id="linkBatchInput" rows="3" class="textarea-input" placeholder='Ví dụ: <a href="https://v1etcombank-otp.xyz">https://vietcombank.com.vn</a> hoặc link l.facebook.com/l.php?u=...'></textarea>
+          <div class="btn-row" style="margin-top: 8px;">
+            <button type="button" class="btn btn-primary" id="linkBatchBtn">🔍 Tách &amp; Quét Mọi Link</button>
+            <button type="button" class="chip chip-danger" id="demoAnchorMismatchBtn">Thử mẫu ngụy trang chữ hiển thị</button>
+          </div>
+          <div id="linkBatchResult" class="panel-result" aria-live="polite"></div>
+        </div>
+
+        <div id="sub-life-eml" class="sub-panel" data-group="life">
+          <p class="muted-p">Tải tệp email gốc <code>.eml</code> (≤ 12 MB) để soi giả mạo người gửi, SPF/DKIM/DMARC, link ngụy trang và tệp đính kèm trong <code>&lt; 2 giây</code>:</p>
+          <form id="emlAuditForm" class="stack-form" novalidate>
+            <input type="file" id="emlFileInput" accept=".eml,.txt" class="url-input" />
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="emlAuditBtn">📧 Soi File Email .eml</button>
+              <button type="button" class="chip chip-danger" data-eml-demo="fake_bank_eml">Mẫu giả Vietcombank .eml</button>
+              <button type="button" class="chip chip-danger" data-eml-demo="fake_tax_attachment_eml">Mẫu Hoàn thuế + PDF độc</button>
+              <button type="button" class="chip" data-eml-demo="clean_school_eml">Mẫu Email STEM sạch</button>
+            </div>
+          </form>
+          <div id="emlAuditResult" class="panel-result" aria-live="polite"></div>
+        </div>
+
+        <div id="sub-life-call" class="sub-panel" data-group="life">
+          <p class="muted-p">Tải tệp ghi âm cuộc gọi (<code>.mp3/.wav/.m4a</code> ≤ 10 MB) hoặc dán lời thoại cuộc gọi để phát hiện 8 kịch bản giả Công an, Viện kiểm sát, Điện lực EVN, Shipper, Thuế, VNeID:</p>
+          <form id="callAuditForm" class="stack-form" novalidate>
+            <textarea id="callTranscriptInput" rows="3" class="textarea-input" placeholder="Dán tóm tắt hoặc lời thoại cuộc gọi đáng ngờ vào đây..."></textarea>
+            <input type="file" id="callAudioInput" accept="audio/*" class="url-input" />
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="callAuditBtn">📞 Phân tích Cuộc gọi</button>
+              <button type="button" class="chip chip-danger" data-call-demo="police_call">Mẫu giả Công an</button>
+              <button type="button" class="chip chip-danger" data-call-demo="evn_call">Mẫu giả Điện lực EVN</button>
+              <button type="button" class="chip" data-call-demo="clean_family_call">Mẫu cuộc gọi sạch</button>
+            </div>
+          </form>
+          <div id="callAuditResult" class="panel-result" aria-live="polite"></div>
+        </div>
+
+        <div id="sub-life-job" class="sub-panel" data-group="life">
+          <p class="muted-p">Dán tin tuyển dụng cộng tác viên / việc làm thêm — phát hiện bẫy đòi đóng cọc, kéo sang Telegram làm nhiệm vụ nạp tiền &amp; lương phi lý:</p>
+          <textarea id="jobScamInput" rows="3" class="textarea-input" placeholder="Dán tin tuyển dụng cần kiểm tra vào đây..."></textarea>
+          <div class="btn-row" style="margin-top: 8px;">
+            <button type="button" class="btn btn-primary" id="jobScamBtn">💼 Kiểm tra Tin Tuyển dụng</button>
+            <button type="button" class="chip chip-danger" id="demoJobScamBtn">Thử mẫu CTV chốt đơn Telegram</button>
+          </div>
+          <div id="jobScamResult" class="panel-result" aria-live="polite"></div>
+        </div>
       </div>
     </div>
 
@@ -662,6 +736,27 @@
           </div>
           <p class="muted-p">Tổng hợp khuyến cáo thủ đoạn lừa đảo nổi bật tại Việt Nam, 100% có đường dẫn nguồn chính thống (<code>.gov.vn</code> / cơ quan chức năng) để người dân đối chiếu.</p>
           <div id="officialBulletinsList" class="evidence-list"></div>
+        </div>
+
+        <!-- CẤP 48: TRỢ LÝ HỎI-ĐÁP AN TOÀN MẠNG CÓ DẪN NGUỒN -->
+        <div class="card" id="safetyQaCard" style="margin-top: 16px;">
+          <div class="card-title">
+            <span>💬 Trợ lý Hỏi-Đáp An toàn Mạng Có Dẫn nguồn (Cấp 48)</span>
+            <span class="badge badge-safe">100% Có Nguồn .gov.vn</span>
+          </div>
+          <p class="muted-p">Hỏi nhanh tình huống thực tế (lỡ bấm link, lỡ cài APK VNeID, gọi video giả người thân, trình báo ở đâu...) — luôn trả lời ngắn gọn kèm nguồn chính thống:</p>
+          <form id="safetyQaForm" class="scan-form" novalidate>
+            <input type="text" id="safetyQaInput" class="url-input" placeholder="Nhập câu hỏi an toàn mạng... (vd: Lỡ cài file APK giả VNeID phải làm sao?)" />
+            <button type="submit" class="btn btn-primary" id="safetyQaBtn">Hỏi ngay</button>
+          </form>
+          <div class="quick-demos" style="margin-top: 8px;">
+            <span class="quick-label">Hỏi nhanh:</span>
+            <button type="button" class="chip" data-qa-q="Lỡ cài file APK giả VNeID phải làm sao?">Lỡ cài APK VNeID?</button>
+            <button type="button" class="chip" data-qa-q="Lỡ bấm link lạ và nhập OTP ngân hàng phải xử lý thế nào?">Lỡ nhập OTP?</button>
+            <button type="button" class="chip" data-qa-q="Công an gọi Zalo báo rửa tiền có thật không?">Giả Công an gọi?</button>
+            <button type="button" class="chip" data-qa-q="Bị lừa đảo trực tuyến trình báo ở đâu?">Trình báo ở đâu?</button>
+          </div>
+          <div id="safetyQaResult" class="panel-result" aria-live="polite"></div>
         </div>
       </div>
 
@@ -850,11 +945,12 @@
                   <th>Tổ chức / Thương hiệu</th>
                   <th>Lĩnh vực</th>
                   <th>Tên miền Chính chủ</th>
+                  <th>Hotline Chính thức (Cấp 47)</th>
                   <th>Xác thực</th>
                 </tr>
               </thead>
               <tbody id="brandDirBody">
-                <tr><td colspan="4" class="table-empty">Đang tải danh mục thương hiệu chính chủ...</td></tr>
+                <tr><td colspan="5" class="table-empty">Đang tải danh mục thương hiệu chính chủ...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1120,12 +1216,12 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.6</strong> (Cấp 40/100 · 244 Thương hiệu VN · Phản hồi H1 · Thí nghiệm A/B H2 · Bản tin Chính thống) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.7</strong> (Cấp 50/100 · Link Ẩn · Email .eml · Cuộc gọi · 25 Kịch bản · Độ tin cậy Shop · Q&amp;A Có Nguồn · Ablation Sống) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>
   </footer>
 
-  <script src="/static/app.js?v=1.6"></script>
+  <script src="/static/app.js?v=1.7"></script>
 </body>
 </html>

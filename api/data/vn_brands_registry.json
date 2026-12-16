@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0-level31",
+  "version": "4.7.0-level47-hotlines",
   "description": "Kho 244 Thương hiệu Chính chủ Việt Nam & Quốc tế trọng yếu (317 tên miền xác thực có link kiểm chứng — Cấp 31).",
   "brands": [
     {
@@ -19,7 +19,9 @@
         "vcb"
       ],
       "verified_url": "https://vietcombank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 545413",
+      "hotline_source_url": "https://vietcombank.com.vn"
     },
     {
       "id": "bidv",
@@ -36,7 +38,9 @@
         "bidv"
       ],
       "verified_url": "https://bidv.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 9247",
+      "hotline_source_url": "https://bidv.com.vn"
     },
     {
       "id": "vietinbank",
@@ -54,7 +58,9 @@
         "ctg"
       ],
       "verified_url": "https://vietinbank.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 558868",
+      "hotline_source_url": "https://vietinbank.vn"
     },
     {
       "id": "agribank",
@@ -69,7 +75,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://agribank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 558818",
+      "hotline_source_url": "https://agribank.com.vn"
     },
     {
       "id": "mbbank",
@@ -87,7 +95,9 @@
         "mb"
       ],
       "verified_url": "https://mbbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 545426",
+      "hotline_source_url": "https://mbbank.com.vn"
     },
     {
       "id": "techcombank",
@@ -105,7 +115,9 @@
         "tcb"
       ],
       "verified_url": "https://techcombank.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 588822",
+      "hotline_source_url": "https://techcombank.com"
     },
     {
       "id": "acb",
@@ -123,7 +135,9 @@
         "acb"
       ],
       "verified_url": "https://acb.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 545486",
+      "hotline_source_url": "https://acb.com.vn"
     },
     {
       "id": "vpbank",
@@ -141,7 +155,9 @@
         "vpb"
       ],
       "verified_url": "https://vpbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 545415",
+      "hotline_source_url": "https://vpbank.com.vn"
     },
     {
       "id": "tpbank",
@@ -159,7 +175,9 @@
         "tpb"
       ],
       "verified_url": "https://tpb.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 585885",
+      "hotline_source_url": "https://tpb.vn"
     },
     {
       "id": "sacombank",
@@ -177,7 +195,9 @@
         "stb"
       ],
       "verified_url": "https://sacombank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 585888",
+      "hotline_source_url": "https://sacombank.com.vn"
     },
     {
       "id": "vib",
@@ -194,7 +214,9 @@
         "vib"
       ],
       "verified_url": "https://vib.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 2200",
+      "hotline_source_url": "https://vib.com.vn"
     },
     {
       "id": "hdbank",
@@ -208,7 +230,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hdbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6060",
+      "hotline_source_url": "https://hdbank.com.vn"
     },
     {
       "id": "shb",
@@ -225,7 +249,9 @@
         "shb"
       ],
       "verified_url": "https://shb.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "6688",
+      "hotline_source_url": "https://shb.com.vn"
     },
     {
       "id": "msb",
@@ -242,7 +268,9 @@
         "msb"
       ],
       "verified_url": "https://msb.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6083",
+      "hotline_source_url": "https://msb.com.vn"
     },
     {
       "id": "ocb",
@@ -259,7 +287,9 @@
         "ocb"
       ],
       "verified_url": "https://ocb.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 6678",
+      "hotline_source_url": "https://ocb.com.vn"
     },
     {
       "id": "seabank",
@@ -274,7 +304,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://seabank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 555587",
+      "hotline_source_url": "https://seabank.com.vn"
     },
     {
       "id": "eximbank",
@@ -289,7 +321,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://eximbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6655",
+      "hotline_source_url": "https://eximbank.com.vn"
     },
     {
       "id": "lpbank",
@@ -305,7 +339,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://lpbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 577758",
+      "hotline_source_url": "https://lpbank.com.vn"
     },
     {
       "id": "namabank",
@@ -320,7 +356,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://namabank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6679",
+      "hotline_source_url": "https://namabank.com.vn"
     },
     {
       "id": "bacabank",
@@ -335,7 +373,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://baca-bank.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 588828",
+      "hotline_source_url": "https://baca-bank.vn"
     },
     {
       "id": "abbank",
@@ -349,7 +389,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://abbank.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 1159",
+      "hotline_source_url": "https://abbank.vn"
     },
     {
       "id": "pvcombank",
@@ -363,7 +405,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://pvcombank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 555592",
+      "hotline_source_url": "https://pvcombank.com.vn"
     },
     {
       "id": "kienlongbank",
@@ -377,7 +421,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://kienlongbank.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6929",
+      "hotline_source_url": "https://kienlongbank.com"
     },
     {
       "id": "vietabank",
@@ -391,7 +437,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vietabank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 555590",
+      "hotline_source_url": "https://vietabank.com.vn"
     },
     {
       "id": "ncb",
@@ -408,7 +456,9 @@
         "ncb"
       ],
       "verified_url": "https://ncb-bank.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 6166",
+      "hotline_source_url": "https://ncb-bank.vn"
     },
     {
       "id": "bvbank",
@@ -424,7 +474,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://bvbank.net.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại bvbank.net.vn",
+      "hotline_source_url": "https://bvbank.net.vn"
     },
     {
       "id": "saigonbank",
@@ -438,7 +490,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://saigonbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 555511",
+      "hotline_source_url": "https://saigonbank.com.vn"
     },
     {
       "id": "pgbank",
@@ -452,7 +506,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://pgbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 555574",
+      "hotline_source_url": "https://pgbank.com.vn"
     },
     {
       "id": "vietbank",
@@ -466,7 +522,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vietbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 1122",
+      "hotline_source_url": "https://vietbank.com.vn"
     },
     {
       "id": "vikki",
@@ -482,7 +540,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vikkibank.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vikkibank.vn",
+      "hotline_source_url": "https://vikkibank.vn"
     },
     {
       "id": "cake",
@@ -497,7 +557,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://cake.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 636686",
+      "hotline_source_url": "https://cake.vn"
     },
     {
       "id": "timo",
@@ -511,7 +573,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://timo.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 6788",
+      "hotline_source_url": "https://timo.vn"
     },
     {
       "id": "shinhan",
@@ -528,7 +592,9 @@
         "shinhan"
       ],
       "verified_url": "https://shinhan.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1577",
+      "hotline_source_url": "https://shinhan.com.vn"
     },
     {
       "id": "hsbc",
@@ -546,7 +612,9 @@
         "hsbc"
       ],
       "verified_url": "https://hsbc.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "(028) 3724 7247",
+      "hotline_source_url": "https://hsbc.com.vn"
     },
     {
       "id": "standardchartered",
@@ -560,7 +628,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://sc.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6999",
+      "hotline_source_url": "https://sc.com"
     },
     {
       "id": "momo",
@@ -578,7 +648,9 @@
         "momo"
       ],
       "verified_url": "https://momo.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 545441",
+      "hotline_source_url": "https://momo.vn"
     },
     {
       "id": "zalopay",
@@ -592,7 +664,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://zalopay.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 545436",
+      "hotline_source_url": "https://zalopay.vn"
     },
     {
       "id": "vnpay",
@@ -609,7 +683,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vnpay.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 555577",
+      "hotline_source_url": "https://vnpay.vn"
     },
     {
       "id": "viettelmoney",
@@ -625,7 +701,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://viettelmoney.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 9000",
+      "hotline_source_url": "https://viettelmoney.vn"
     },
     {
       "id": "vnptmoney",
@@ -641,7 +719,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vnptmoney.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 1091",
+      "hotline_source_url": "https://vnptmoney.vn"
     },
     {
       "id": "shopeepay",
@@ -655,7 +735,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://shopeepay.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6906",
+      "hotline_source_url": "https://shopeepay.vn"
     },
     {
       "id": "napas",
@@ -671,7 +753,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://napas.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại napas.com.vn",
+      "hotline_source_url": "https://napas.com.vn"
     },
     {
       "id": "payoo",
@@ -685,7 +769,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://payoo.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 545478",
+      "hotline_source_url": "https://payoo.vn"
     },
     {
       "id": "fecredit",
@@ -699,7 +785,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://fecredit.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại fecredit.com.vn",
+      "hotline_source_url": "https://fecredit.com.vn"
     },
     {
       "id": "homecredit",
@@ -713,7 +801,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://homecredit.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại homecredit.vn",
+      "hotline_source_url": "https://homecredit.vn"
     },
     {
       "id": "vneid",
@@ -728,7 +818,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vneid.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 0368",
+      "hotline_source_url": "https://vneid.gov.vn"
     },
     {
       "id": "dichvucong",
@@ -745,7 +837,9 @@
         "dvcqg"
       ],
       "verified_url": "https://dichvucong.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 1096",
+      "hotline_source_url": "https://dichvucong.gov.vn"
     },
     {
       "id": "bocongan",
@@ -763,7 +857,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://bocongan.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "069.234.2593",
+      "hotline_source_url": "https://bocongan.gov.vn"
     },
     {
       "id": "tongcucthue",
@@ -783,7 +879,9 @@
         "etax"
       ],
       "verified_url": "https://gdt.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại gdt.gov.vn",
+      "hotline_source_url": "https://gdt.gov.vn"
     },
     {
       "id": "baohiemxahoi",
@@ -800,7 +898,9 @@
         "bhxh"
       ],
       "verified_url": "https://baohiemxahoi.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại baohiemxahoi.gov.vn",
+      "hotline_source_url": "https://baohiemxahoi.gov.vn"
     },
     {
       "id": "chinhphu",
@@ -816,7 +916,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://chinhphu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại chinhphu.vn",
+      "hotline_source_url": "https://chinhphu.vn"
     },
     {
       "id": "moet",
@@ -832,7 +934,9 @@
         "moet"
       ],
       "verified_url": "https://moet.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại moet.gov.vn",
+      "hotline_source_url": "https://moet.gov.vn"
     },
     {
       "id": "ncsc",
@@ -851,7 +955,9 @@
         "ncsc"
       ],
       "verified_url": "https://ncsc.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại ncsc.gov.vn",
+      "hotline_source_url": "https://ncsc.gov.vn"
     },
     {
       "id": "csgt",
@@ -868,7 +974,9 @@
         "csgt"
       ],
       "verified_url": "https://csgt.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại csgt.vn",
+      "hotline_source_url": "https://csgt.vn"
     },
     {
       "id": "evn",
@@ -892,7 +1000,9 @@
         "evn"
       ],
       "verified_url": "https://evn.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1909",
+      "hotline_source_url": "https://evn.com.vn"
     },
     {
       "id": "haiquan",
@@ -906,7 +1016,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://customs.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại customs.gov.vn",
+      "hotline_source_url": "https://customs.gov.vn"
     },
     {
       "id": "mic",
@@ -920,7 +1032,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://mic.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại mic.gov.vn",
+      "hotline_source_url": "https://mic.gov.vn"
     },
     {
       "id": "moh",
@@ -934,7 +1048,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://moh.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại moh.gov.vn",
+      "hotline_source_url": "https://moh.gov.vn"
     },
     {
       "id": "chongluadao",
@@ -948,7 +1064,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://chongluadao.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại chongluadao.vn",
+      "hotline_source_url": "https://chongluadao.vn"
     },
     {
       "id": "shopee",
@@ -964,7 +1082,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://shopee.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1221",
+      "hotline_source_url": "https://shopee.vn"
     },
     {
       "id": "lazada",
@@ -979,7 +1099,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://lazada.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6509",
+      "hotline_source_url": "https://lazada.vn"
     },
     {
       "id": "tiki",
@@ -996,7 +1118,9 @@
         "tiki"
       ],
       "verified_url": "https://tiki.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6035",
+      "hotline_source_url": "https://tiki.vn"
     },
     {
       "id": "sendo",
@@ -1010,7 +1134,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://sendo.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại sendo.vn",
+      "hotline_source_url": "https://sendo.vn"
     },
     {
       "id": "thegioididong",
@@ -1026,7 +1152,9 @@
         "tgdd"
       ],
       "verified_url": "https://thegioididong.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 232460",
+      "hotline_source_url": "https://thegioididong.com"
     },
     {
       "id": "dienmayxanh",
@@ -1042,7 +1170,9 @@
         "dmx"
       ],
       "verified_url": "https://dienmayxanh.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 232461",
+      "hotline_source_url": "https://dienmayxanh.com"
     },
     {
       "id": "fptshop",
@@ -1056,7 +1186,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://fptshop.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 6601",
+      "hotline_source_url": "https://fptshop.com.vn"
     },
     {
       "id": "cellphones",
@@ -1070,7 +1202,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://cellphones.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 2097",
+      "hotline_source_url": "https://cellphones.com.vn"
     },
     {
       "id": "bachhoaxanh",
@@ -1084,7 +1218,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://bachhoaxanh.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại bachhoaxanh.com",
+      "hotline_source_url": "https://bachhoaxanh.com"
     },
     {
       "id": "viettelpost",
@@ -1099,7 +1235,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://viettelpost.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 8095",
+      "hotline_source_url": "https://viettelpost.com.vn"
     },
     {
       "id": "ghn",
@@ -1115,7 +1253,9 @@
         "ghn"
       ],
       "verified_url": "https://ghn.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 636677",
+      "hotline_source_url": "https://ghn.vn"
     },
     {
       "id": "ghtk",
@@ -1132,7 +1272,9 @@
         "ghtk"
       ],
       "verified_url": "https://ghtk.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6092",
+      "hotline_source_url": "https://ghtk.vn"
     },
     {
       "id": "jtexpress",
@@ -1146,7 +1288,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://jtexpress.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1088",
+      "hotline_source_url": "https://jtexpress.vn"
     },
     {
       "id": "vnpost",
@@ -1162,7 +1306,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vnpost.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 545481",
+      "hotline_source_url": "https://vnpost.vn"
     },
     {
       "id": "spx",
@@ -1178,7 +1324,9 @@
         "spx"
       ],
       "verified_url": "https://spx.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại spx.vn",
+      "hotline_source_url": "https://spx.vn"
     },
     {
       "id": "grab",
@@ -1196,7 +1344,9 @@
         "grab"
       ],
       "verified_url": "https://grab.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại grab.com",
+      "hotline_source_url": "https://grab.com"
     },
     {
       "id": "xanhsm",
@@ -1210,7 +1360,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://xanhsm.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại xanhsm.com",
+      "hotline_source_url": "https://xanhsm.com"
     },
     {
       "id": "vietnamairlines",
@@ -1224,7 +1376,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vietnamairlines.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1100",
+      "hotline_source_url": "https://vietnamairlines.com"
     },
     {
       "id": "vietjetair",
@@ -1239,7 +1393,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vietjetair.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1886",
+      "hotline_source_url": "https://vietjetair.com"
     },
     {
       "id": "viettel",
@@ -1256,7 +1412,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://viettel.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 8098",
+      "hotline_source_url": "https://viettel.vn"
     },
     {
       "id": "vnpt",
@@ -1275,7 +1433,9 @@
         "vnpt"
       ],
       "verified_url": "https://vnpt.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 1166",
+      "hotline_source_url": "https://vnpt.com.vn"
     },
     {
       "id": "mobifone",
@@ -1290,7 +1450,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://mobifone.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 1090",
+      "hotline_source_url": "https://mobifone.vn"
     },
     {
       "id": "fpt",
@@ -1307,7 +1469,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://fpt.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại fpt.vn",
+      "hotline_source_url": "https://fpt.vn"
     },
     {
       "id": "vnexpress",
@@ -1321,7 +1485,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vnexpress.net",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vnexpress.net",
+      "hotline_source_url": "https://vnexpress.net"
     },
     {
       "id": "tuoitre",
@@ -1335,7 +1501,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://tuoitre.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại tuoitre.vn",
+      "hotline_source_url": "https://tuoitre.vn"
     },
     {
       "id": "thanhnien",
@@ -1349,7 +1517,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://thanhnien.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại thanhnien.vn",
+      "hotline_source_url": "https://thanhnien.vn"
     },
     {
       "id": "vietnamnet",
@@ -1363,7 +1533,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vietnamnet.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vietnamnet.vn",
+      "hotline_source_url": "https://vietnamnet.vn"
     },
     {
       "id": "dantri",
@@ -1377,7 +1549,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://dantri.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại dantri.com.vn",
+      "hotline_source_url": "https://dantri.com.vn"
     },
     {
       "id": "vtv",
@@ -1392,7 +1566,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vtv.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vtv.vn",
+      "hotline_source_url": "https://vtv.vn"
     },
     {
       "id": "zalo",
@@ -1413,7 +1589,9 @@
         "zalo"
       ],
       "verified_url": "https://zalo.me",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại zalo.me",
+      "hotline_source_url": "https://zalo.me"
     },
     {
       "id": "facebook",
@@ -1432,7 +1610,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://facebook.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại facebook.com",
+      "hotline_source_url": "https://facebook.com"
     },
     {
       "id": "instagram",
@@ -1446,7 +1626,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://instagram.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại instagram.com",
+      "hotline_source_url": "https://instagram.com"
     },
     {
       "id": "tiktok",
@@ -1461,7 +1643,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://tiktok.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại tiktok.com",
+      "hotline_source_url": "https://tiktok.com"
     },
     {
       "id": "google",
@@ -1479,7 +1663,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://google.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại google.com",
+      "hotline_source_url": "https://google.com"
     },
     {
       "id": "youtube",
@@ -1494,7 +1680,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://youtube.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại youtube.com",
+      "hotline_source_url": "https://youtube.com"
     },
     {
       "id": "microsoft",
@@ -1514,7 +1702,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://microsoft.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại microsoft.com",
+      "hotline_source_url": "https://microsoft.com"
     },
     {
       "id": "apple",
@@ -1532,7 +1722,9 @@
         "apple"
       ],
       "verified_url": "https://apple.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại apple.com",
+      "hotline_source_url": "https://apple.com"
     },
     {
       "id": "github",
@@ -1546,7 +1738,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://github.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại github.com",
+      "hotline_source_url": "https://github.com"
     },
     {
       "id": "telegram",
@@ -1561,7 +1755,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://telegram.org",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại telegram.org",
+      "hotline_source_url": "https://telegram.org"
     },
     {
       "id": "netflix",
@@ -1575,7 +1771,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://netflix.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại netflix.com",
+      "hotline_source_url": "https://netflix.com"
     },
     {
       "id": "paypal",
@@ -1589,7 +1787,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://paypal.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại paypal.com",
+      "hotline_source_url": "https://paypal.com"
     },
     {
       "id": "binance",
@@ -1603,7 +1803,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://binance.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại binance.com",
+      "hotline_source_url": "https://binance.com"
     },
     {
       "id": "garena",
@@ -1621,7 +1823,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://garena.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại garena.vn",
+      "hotline_source_url": "https://garena.vn"
     },
     {
       "id": "vng",
@@ -1639,7 +1843,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vng.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vng.com.vn",
+      "hotline_source_url": "https://vng.com.vn"
     },
     {
       "id": "steam",
@@ -1655,7 +1861,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://steampowered.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại steampowered.com",
+      "hotline_source_url": "https://steampowered.com"
     },
     {
       "id": "wikipedia",
@@ -1669,7 +1877,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://wikipedia.org",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại wikipedia.org",
+      "hotline_source_url": "https://wikipedia.org"
     },
     {
       "id": "baovietbank",
@@ -1683,7 +1893,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://baovietbank.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 558848",
+      "hotline_source_url": "https://baovietbank.vn"
     },
     {
       "id": "gpbank",
@@ -1697,7 +1909,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://gpbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại gpbank.com.vn",
+      "hotline_source_url": "https://gpbank.com.vn"
     },
     {
       "id": "cbbank",
@@ -1713,7 +1927,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://cbbank.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại cbbank.vn",
+      "hotline_source_url": "https://cbbank.vn"
     },
     {
       "id": "mbv",
@@ -1729,7 +1945,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://mbv.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại mbv.com.vn",
+      "hotline_source_url": "https://mbv.com.vn"
     },
     {
       "id": "uobvn",
@@ -1743,7 +1961,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://uob.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại uob.com.vn",
+      "hotline_source_url": "https://uob.com.vn"
     },
     {
       "id": "wooribank",
@@ -1758,7 +1978,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://woori.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1800 6003",
+      "hotline_source_url": "https://woori.com.vn"
     },
     {
       "id": "publicbank",
@@ -1772,7 +1994,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://publicbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại publicbank.com.vn",
+      "hotline_source_url": "https://publicbank.com.vn"
     },
     {
       "id": "hongleongbank",
@@ -1787,7 +2011,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hlbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hlbank.com.vn",
+      "hotline_source_url": "https://hlbank.com.vn"
     },
     {
       "id": "indovinabank",
@@ -1801,7 +2027,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://indovinabank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại indovinabank.com.vn",
+      "hotline_source_url": "https://indovinabank.com.vn"
     },
     {
       "id": "vrbank",
@@ -1815,7 +2043,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vrbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vrbank.com.vn",
+      "hotline_source_url": "https://vrbank.com.vn"
     },
     {
       "id": "citibankvn",
@@ -1829,7 +2059,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://citibank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại citibank.com.vn",
+      "hotline_source_url": "https://citibank.com.vn"
     },
     {
       "id": "vbsp",
@@ -1844,7 +2076,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vbsp.org.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vbsp.org.vn",
+      "hotline_source_url": "https://vbsp.org.vn"
     },
     {
       "id": "coopbank",
@@ -1858,7 +2092,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://co-opbank.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại co-opbank.com.vn",
+      "hotline_source_url": "https://co-opbank.com.vn"
     },
     {
       "id": "ssi",
@@ -1873,7 +2109,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://ssi.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại ssi.com.vn",
+      "hotline_source_url": "https://ssi.com.vn"
     },
     {
       "id": "vndirect",
@@ -1887,7 +2125,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vndirect.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vndirect.com.vn",
+      "hotline_source_url": "https://vndirect.com.vn"
     },
     {
       "id": "tcbs",
@@ -1902,7 +2142,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://tcbs.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại tcbs.com.vn",
+      "hotline_source_url": "https://tcbs.com.vn"
     },
     {
       "id": "vps",
@@ -1917,7 +2159,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vps.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vps.com.vn",
+      "hotline_source_url": "https://vps.com.vn"
     },
     {
       "id": "hsc",
@@ -1931,7 +2175,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hsc.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hsc.com.vn",
+      "hotline_source_url": "https://hsc.com.vn"
     },
     {
       "id": "vietcap",
@@ -1945,7 +2191,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vietcap.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vietcap.com.vn",
+      "hotline_source_url": "https://vietcap.com.vn"
     },
     {
       "id": "mbs",
@@ -1959,7 +2207,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://mbs.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại mbs.com.vn",
+      "hotline_source_url": "https://mbs.com.vn"
     },
     {
       "id": "fpts",
@@ -1974,7 +2224,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://fpts.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại fpts.com.vn",
+      "hotline_source_url": "https://fpts.com.vn"
     },
     {
       "id": "dnse",
@@ -1989,7 +2241,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://dnse.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại dnse.com.vn",
+      "hotline_source_url": "https://dnse.com.vn"
     },
     {
       "id": "miraeassetvn",
@@ -2003,7 +2257,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://masvn.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại masvn.com",
+      "hotline_source_url": "https://masvn.com"
     },
     {
       "id": "baokim",
@@ -2017,7 +2273,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://baokim.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại baokim.vn",
+      "hotline_source_url": "https://baokim.vn"
     },
     {
       "id": "nganluong",
@@ -2031,7 +2289,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://nganluong.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại nganluong.vn",
+      "hotline_source_url": "https://nganluong.vn"
     },
     {
       "id": "onepay",
@@ -2045,7 +2305,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://onepay.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại onepay.vn",
+      "hotline_source_url": "https://onepay.vn"
     },
     {
       "id": "foxpay",
@@ -2059,7 +2321,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://foxpay.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại foxpay.vn",
+      "hotline_source_url": "https://foxpay.vn"
     },
     {
       "id": "ninepay",
@@ -2073,7 +2337,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://9pay.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại 9pay.vn",
+      "hotline_source_url": "https://9pay.vn"
     },
     {
       "id": "appotapay",
@@ -2087,7 +2353,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://appotapay.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại appotapay.com",
+      "hotline_source_url": "https://appotapay.com"
     },
     {
       "id": "hdsaison",
@@ -2101,7 +2369,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hdsaison.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hdsaison.com.vn",
+      "hotline_source_url": "https://hdsaison.com.vn"
     },
     {
       "id": "shinhanfinance",
@@ -2115,7 +2385,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://shinhanfinance.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại shinhanfinance.com.vn",
+      "hotline_source_url": "https://shinhanfinance.com.vn"
     },
     {
       "id": "kredivovn",
@@ -2129,7 +2401,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://kredivo.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại kredivo.vn",
+      "hotline_source_url": "https://kredivo.vn"
     },
     {
       "id": "baoviet",
@@ -2145,7 +2419,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://baoviet.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 558899",
+      "hotline_source_url": "https://baoviet.com.vn"
     },
     {
       "id": "prudentialvn",
@@ -2159,7 +2435,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://prudential.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại prudential.com.vn",
+      "hotline_source_url": "https://prudential.com.vn"
     },
     {
       "id": "manulifevn",
@@ -2173,7 +2451,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://manulife.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại manulife.com.vn",
+      "hotline_source_url": "https://manulife.com.vn"
     },
     {
       "id": "aiavn",
@@ -2187,7 +2467,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://aia.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại aia.com.vn",
+      "hotline_source_url": "https://aia.com.vn"
     },
     {
       "id": "daiichilife",
@@ -2201,7 +2483,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://dai-ichi-life.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "028 3810 0888",
+      "hotline_source_url": "https://dai-ichi-life.com.vn"
     },
     {
       "id": "generalivn",
@@ -2215,7 +2499,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://generali.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại generali.vn",
+      "hotline_source_url": "https://generali.vn"
     },
     {
       "id": "sunlifevn",
@@ -2229,7 +2515,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://sunlife.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại sunlife.com.vn",
+      "hotline_source_url": "https://sunlife.com.vn"
     },
     {
       "id": "hanwhalife",
@@ -2243,7 +2531,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hanwhalife.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hanwhalife.com.vn",
+      "hotline_source_url": "https://hanwhalife.com.vn"
     },
     {
       "id": "fwdvn",
@@ -2257,7 +2547,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://fwd.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại fwd.com.vn",
+      "hotline_source_url": "https://fwd.com.vn"
     },
     {
       "id": "chubblife",
@@ -2271,7 +2563,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://chubb.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại chubb.com",
+      "hotline_source_url": "https://chubb.com"
     },
     {
       "id": "pvi",
@@ -2286,7 +2580,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://pvi.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại pvi.com.vn",
+      "hotline_source_url": "https://pvi.com.vn"
     },
     {
       "id": "pti",
@@ -2300,7 +2596,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://pti.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại pti.com.vn",
+      "hotline_source_url": "https://pti.com.vn"
     },
     {
       "id": "bic",
@@ -2314,7 +2612,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://bic.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại bic.vn",
+      "hotline_source_url": "https://bic.vn"
     },
     {
       "id": "pjico",
@@ -2328,7 +2628,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://pjico.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại pjico.com.vn",
+      "hotline_source_url": "https://pjico.com.vn"
     },
     {
       "id": "mof",
@@ -2342,7 +2644,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://mof.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại mof.gov.vn",
+      "hotline_source_url": "https://mof.gov.vn"
     },
     {
       "id": "moit",
@@ -2356,7 +2660,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://moit.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại moit.gov.vn",
+      "hotline_source_url": "https://moit.gov.vn"
     },
     {
       "id": "mofa",
@@ -2370,7 +2676,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://mofa.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại mofa.gov.vn",
+      "hotline_source_url": "https://mofa.gov.vn"
     },
     {
       "id": "moj",
@@ -2384,7 +2692,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://moj.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại moj.gov.vn",
+      "hotline_source_url": "https://moj.gov.vn"
     },
     {
       "id": "moc",
@@ -2398,7 +2708,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://moc.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại moc.gov.vn",
+      "hotline_source_url": "https://moc.gov.vn"
     },
     {
       "id": "moha",
@@ -2412,7 +2724,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://moha.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại moha.gov.vn",
+      "hotline_source_url": "https://moha.gov.vn"
     },
     {
       "id": "mard",
@@ -2426,7 +2740,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://mard.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại mard.gov.vn",
+      "hotline_source_url": "https://mard.gov.vn"
     },
     {
       "id": "monre",
@@ -2440,7 +2756,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://monre.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại monre.gov.vn",
+      "hotline_source_url": "https://monre.gov.vn"
     },
     {
       "id": "most",
@@ -2454,7 +2772,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://most.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại most.gov.vn",
+      "hotline_source_url": "https://most.gov.vn"
     },
     {
       "id": "molisa",
@@ -2468,7 +2788,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://molisa.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại molisa.gov.vn",
+      "hotline_source_url": "https://molisa.gov.vn"
     },
     {
       "id": "mpi",
@@ -2483,7 +2805,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://mpi.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại mpi.gov.vn",
+      "hotline_source_url": "https://mpi.gov.vn"
     },
     {
       "id": "sbv",
@@ -2497,7 +2821,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://sbv.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại sbv.gov.vn",
+      "hotline_source_url": "https://sbv.gov.vn"
     },
     {
       "id": "xuatnhapcanh",
@@ -2512,7 +2838,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://xuatnhapcanh.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại xuatnhapcanh.gov.vn",
+      "hotline_source_url": "https://xuatnhapcanh.gov.vn"
     },
     {
       "id": "toaan",
@@ -2526,7 +2854,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://toaan.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại toaan.gov.vn",
+      "hotline_source_url": "https://toaan.gov.vn"
     },
     {
       "id": "vksndtc",
@@ -2540,7 +2870,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vksndtc.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vksndtc.gov.vn",
+      "hotline_source_url": "https://vksndtc.gov.vn"
     },
     {
       "id": "hanoigov",
@@ -2554,7 +2886,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hanoi.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hanoi.gov.vn",
+      "hotline_source_url": "https://hanoi.gov.vn"
     },
     {
       "id": "hcmgov",
@@ -2568,7 +2902,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hochiminhcity.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hochiminhcity.gov.vn",
+      "hotline_source_url": "https://hochiminhcity.gov.vn"
     },
     {
       "id": "dananggov",
@@ -2582,7 +2918,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://danang.gov.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại danang.gov.vn",
+      "hotline_source_url": "https://danang.gov.vn"
     },
     {
       "id": "vnnic",
@@ -2598,7 +2936,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vnnic.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vnnic.vn",
+      "hotline_source_url": "https://vnnic.vn"
     },
     {
       "id": "vnu",
@@ -2612,7 +2952,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vnu.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vnu.edu.vn",
+      "hotline_source_url": "https://vnu.edu.vn"
     },
     {
       "id": "vnuhcm",
@@ -2627,7 +2969,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vnuhcm.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vnuhcm.edu.vn",
+      "hotline_source_url": "https://vnuhcm.edu.vn"
     },
     {
       "id": "hust",
@@ -2641,7 +2985,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hust.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hust.edu.vn",
+      "hotline_source_url": "https://hust.edu.vn"
     },
     {
       "id": "hcmut",
@@ -2655,7 +3001,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hcmut.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hcmut.edu.vn",
+      "hotline_source_url": "https://hcmut.edu.vn"
     },
     {
       "id": "hcmus",
@@ -2669,7 +3017,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hcmus.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hcmus.edu.vn",
+      "hotline_source_url": "https://hcmus.edu.vn"
     },
     {
       "id": "uit",
@@ -2683,7 +3033,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://uit.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại uit.edu.vn",
+      "hotline_source_url": "https://uit.edu.vn"
     },
     {
       "id": "neu",
@@ -2697,7 +3049,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://neu.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại neu.edu.vn",
+      "hotline_source_url": "https://neu.edu.vn"
     },
     {
       "id": "ftu",
@@ -2711,7 +3065,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://ftu.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại ftu.edu.vn",
+      "hotline_source_url": "https://ftu.edu.vn"
     },
     {
       "id": "ueh",
@@ -2725,7 +3081,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://ueh.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại ueh.edu.vn",
+      "hotline_source_url": "https://ueh.edu.vn"
     },
     {
       "id": "hmu",
@@ -2739,7 +3097,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hmu.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hmu.edu.vn",
+      "hotline_source_url": "https://hmu.edu.vn"
     },
     {
       "id": "hlu",
@@ -2753,7 +3113,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hlu.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hlu.edu.vn",
+      "hotline_source_url": "https://hlu.edu.vn"
     },
     {
       "id": "hnue",
@@ -2767,7 +3129,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hnue.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hnue.edu.vn",
+      "hotline_source_url": "https://hnue.edu.vn"
     },
     {
       "id": "hcmue",
@@ -2781,7 +3145,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hcmue.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hcmue.edu.vn",
+      "hotline_source_url": "https://hcmue.edu.vn"
     },
     {
       "id": "ptit",
@@ -2795,7 +3161,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://ptit.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại ptit.edu.vn",
+      "hotline_source_url": "https://ptit.edu.vn"
     },
     {
       "id": "hvtc",
@@ -2809,7 +3177,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hvtc.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hvtc.edu.vn",
+      "hotline_source_url": "https://hvtc.edu.vn"
     },
     {
       "id": "hvnh",
@@ -2823,7 +3193,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hvnh.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hvnh.edu.vn",
+      "hotline_source_url": "https://hvnh.edu.vn"
     },
     {
       "id": "ctu",
@@ -2837,7 +3209,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://ctu.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại ctu.edu.vn",
+      "hotline_source_url": "https://ctu.edu.vn"
     },
     {
       "id": "udn",
@@ -2851,7 +3225,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://udn.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại udn.vn",
+      "hotline_source_url": "https://udn.vn"
     },
     {
       "id": "hueuni",
@@ -2865,7 +3241,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hueuni.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hueuni.edu.vn",
+      "hotline_source_url": "https://hueuni.edu.vn"
     },
     {
       "id": "fptedu",
@@ -2880,7 +3258,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://fpt.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại fpt.edu.vn",
+      "hotline_source_url": "https://fpt.edu.vn"
     },
     {
       "id": "tdtu",
@@ -2894,7 +3274,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://tdtu.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại tdtu.edu.vn",
+      "hotline_source_url": "https://tdtu.edu.vn"
     },
     {
       "id": "rmitvn",
@@ -2908,7 +3290,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://rmit.edu.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại rmit.edu.vn",
+      "hotline_source_url": "https://rmit.edu.vn"
     },
     {
       "id": "hocmai",
@@ -2922,7 +3306,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hocmai.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hocmai.vn",
+      "hotline_source_url": "https://hocmai.vn"
     },
     {
       "id": "olm",
@@ -2936,7 +3322,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://olm.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại olm.vn",
+      "hotline_source_url": "https://olm.vn"
     },
     {
       "id": "azota",
@@ -2950,7 +3338,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://azota.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại azota.vn",
+      "hotline_source_url": "https://azota.vn"
     },
     {
       "id": "tuyensinh247",
@@ -2964,7 +3354,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://tuyensinh247.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại tuyensinh247.com",
+      "hotline_source_url": "https://tuyensinh247.com"
     },
     {
       "id": "evnhanoi",
@@ -2978,7 +3370,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://evnhanoi.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1288",
+      "hotline_source_url": "https://evnhanoi.com.vn"
     },
     {
       "id": "evnnpc",
@@ -2993,7 +3387,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://npc.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 6769",
+      "hotline_source_url": "https://npc.com.vn"
     },
     {
       "id": "evncpc",
@@ -3008,7 +3404,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://cpc.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1909",
+      "hotline_source_url": "https://cpc.vn"
     },
     {
       "id": "evnspc",
@@ -3022,7 +3420,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://cskh.evnspc.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1006",
+      "hotline_source_url": "https://cskh.evnspc.vn"
     },
     {
       "id": "sawaco",
@@ -3036,7 +3436,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://sawaco.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại sawaco.com.vn",
+      "hotline_source_url": "https://sawaco.com.vn"
     },
     {
       "id": "hawacom",
@@ -3051,7 +3453,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hawacom.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hawacom.vn",
+      "hotline_source_url": "https://hawacom.vn"
     },
     {
       "id": "petrolimex",
@@ -3065,7 +3469,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://petrolimex.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại petrolimex.com.vn",
+      "hotline_source_url": "https://petrolimex.com.vn"
     },
     {
       "id": "pvn",
@@ -3079,7 +3485,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://pvn.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại pvn.vn",
+      "hotline_source_url": "https://pvn.vn"
     },
     {
       "id": "bambooairways",
@@ -3093,7 +3501,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://bambooairways.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "1900 1166",
+      "hotline_source_url": "https://bambooairways.com"
     },
     {
       "id": "vietravelairlines",
@@ -3109,7 +3519,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vietravelairlines.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vietravelairlines.com",
+      "hotline_source_url": "https://vietravelairlines.com"
     },
     {
       "id": "dsvn",
@@ -3125,7 +3537,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://dsvn.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại dsvn.vn",
+      "hotline_source_url": "https://dsvn.vn"
     },
     {
       "id": "futabus",
@@ -3140,7 +3554,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://futabus.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại futabus.vn",
+      "hotline_source_url": "https://futabus.vn"
     },
     {
       "id": "vexere",
@@ -3154,7 +3570,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vexere.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vexere.com",
+      "hotline_source_url": "https://vexere.com"
     },
     {
       "id": "begroup",
@@ -3168,7 +3586,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://be.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại be.com.vn",
+      "hotline_source_url": "https://be.com.vn"
     },
     {
       "id": "vinfast",
@@ -3184,7 +3604,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vinfastauto.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vinfastauto.com",
+      "hotline_source_url": "https://vinfastauto.com"
     },
     {
       "id": "vinpearl",
@@ -3198,7 +3620,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vinpearl.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vinpearl.com",
+      "hotline_source_url": "https://vinpearl.com"
     },
     {
       "id": "traveloka",
@@ -3212,7 +3636,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://traveloka.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại traveloka.com",
+      "hotline_source_url": "https://traveloka.com"
     },
     {
       "id": "agoda",
@@ -3226,7 +3652,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://agoda.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại agoda.com",
+      "hotline_source_url": "https://agoda.com"
     },
     {
       "id": "booking",
@@ -3240,7 +3668,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://booking.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại booking.com",
+      "hotline_source_url": "https://booking.com"
     },
     {
       "id": "nguyenkim",
@@ -3254,7 +3684,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://nguyenkim.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại nguyenkim.com",
+      "hotline_source_url": "https://nguyenkim.com"
     },
     {
       "id": "longchau",
@@ -3268,7 +3700,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://nhathuoclongchau.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại nhathuoclongchau.com.vn",
+      "hotline_source_url": "https://nhathuoclongchau.com.vn"
     },
     {
       "id": "pharmacity",
@@ -3282,7 +3716,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://pharmacity.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại pharmacity.vn",
+      "hotline_source_url": "https://pharmacity.vn"
     },
     {
       "id": "pnj",
@@ -3296,7 +3732,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://pnj.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại pnj.com.vn",
+      "hotline_source_url": "https://pnj.com.vn"
     },
     {
       "id": "sjc",
@@ -3310,7 +3748,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://sjc.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại sjc.com.vn",
+      "hotline_source_url": "https://sjc.com.vn"
     },
     {
       "id": "doji",
@@ -3324,7 +3764,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://doji.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại doji.vn",
+      "hotline_source_url": "https://doji.vn"
     },
     {
       "id": "hasaki",
@@ -3338,7 +3780,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://hasaki.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại hasaki.vn",
+      "hotline_source_url": "https://hasaki.vn"
     },
     {
       "id": "winmart",
@@ -3352,7 +3796,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://winmart.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại winmart.vn",
+      "hotline_source_url": "https://winmart.vn"
     },
     {
       "id": "aeonvn",
@@ -3367,7 +3813,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://aeon.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại aeon.com.vn",
+      "hotline_source_url": "https://aeon.com.vn"
     },
     {
       "id": "chotot",
@@ -3381,7 +3829,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://chotot.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại chotot.com",
+      "hotline_source_url": "https://chotot.com"
     },
     {
       "id": "cmctelecom",
@@ -3396,7 +3846,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://cmctelecom.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại cmctelecom.vn",
+      "hotline_source_url": "https://cmctelecom.vn"
     },
     {
       "id": "vietnamobile",
@@ -3410,7 +3862,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vietnamobile.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vietnamobile.com.vn",
+      "hotline_source_url": "https://vietnamobile.com.vn"
     },
     {
       "id": "bestexpress",
@@ -3424,7 +3878,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://best-inc.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại best-inc.vn",
+      "hotline_source_url": "https://best-inc.vn"
     },
     {
       "id": "ninjavan",
@@ -3438,7 +3894,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://ninjavan.co",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại ninjavan.co",
+      "hotline_source_url": "https://ninjavan.co"
     },
     {
       "id": "ahamove",
@@ -3452,7 +3910,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://ahamove.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại ahamove.com",
+      "hotline_source_url": "https://ahamove.com"
     },
     {
       "id": "lalamove",
@@ -3466,7 +3926,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://lalamove.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại lalamove.com",
+      "hotline_source_url": "https://lalamove.com"
     },
     {
       "id": "emsvn",
@@ -3480,7 +3942,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://ems.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại ems.com.vn",
+      "hotline_source_url": "https://ems.com.vn"
     },
     {
       "id": "dhl",
@@ -3494,7 +3958,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://dhl.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại dhl.com",
+      "hotline_source_url": "https://dhl.com"
     },
     {
       "id": "topcv",
@@ -3508,7 +3974,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://topcv.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại topcv.vn",
+      "hotline_source_url": "https://topcv.vn"
     },
     {
       "id": "vietnamworks",
@@ -3522,7 +3990,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vietnamworks.com",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vietnamworks.com",
+      "hotline_source_url": "https://vietnamworks.com"
     },
     {
       "id": "batdongsan",
@@ -3536,7 +4006,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://batdongsan.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại batdongsan.com.vn",
+      "hotline_source_url": "https://batdongsan.com.vn"
     },
     {
       "id": "cgvvn",
@@ -3550,7 +4022,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://cgv.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại cgv.vn",
+      "hotline_source_url": "https://cgv.vn"
     },
     {
       "id": "laodong",
@@ -3564,7 +4038,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://laodong.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại laodong.vn",
+      "hotline_source_url": "https://laodong.vn"
     },
     {
       "id": "nhandan",
@@ -3578,7 +4054,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://nhandan.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại nhandan.vn",
+      "hotline_source_url": "https://nhandan.vn"
     },
     {
       "id": "nld",
@@ -3592,7 +4070,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://nld.com.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại nld.com.vn",
+      "hotline_source_url": "https://nld.com.vn"
     },
     {
       "id": "sggp",
@@ -3606,7 +4086,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://sggp.org.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại sggp.org.vn",
+      "hotline_source_url": "https://sggp.org.vn"
     },
     {
       "id": "tienphong",
@@ -3620,7 +4102,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://tienphong.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại tienphong.vn",
+      "hotline_source_url": "https://tienphong.vn"
     },
     {
       "id": "plo",
@@ -3634,7 +4118,9 @@
       ],
       "short_aliases": [],
       "verified_url": "https://plo.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại plo.vn",
+      "hotline_source_url": "https://plo.vn"
     },
     {
       "id": "vnanet",
@@ -3650,7 +4136,10 @@
       ],
       "short_aliases": [],
       "verified_url": "https://vnanet.vn",
-      "verified_date": "2026-12-13"
+      "verified_date": "2026-12-13",
+      "official_hotline": "Tra cứu tại vnanet.vn",
+      "hotline_source_url": "https://vnanet.vn"
     }
-  ]
+  ],
+  "verified_date": "2026-12-16"
 }

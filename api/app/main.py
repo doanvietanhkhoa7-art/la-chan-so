@@ -1,4 +1,4 @@
-"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.6 (Cấp 1 → Cấp 40 / 100 · ViSEF THPT 2027)."""
+"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.7 (Cấp 1 → Cấp 50 / 100 · ViSEF THPT 2027)."""
 
 from __future__ import annotations
 
@@ -36,6 +36,7 @@ from app.models.schemas import (
     AbTrialSubmitRequest,
     ApiKeyIssueRequest,
     BrandRegistrySummary,
+    CallTextAnalyzeRequest,
     CommunityRadarResponse,
     CommunityReportRequest,
     CommunityReportResponse,
@@ -44,11 +45,14 @@ from app.models.schemas import (
     FeedStatusResponse,
     FileAuditResult,
     HealthResponse,
+    JobScamRequest,
     LabScenarioSummary,
     Level2AnalysisResult,
+    LinkBatchAuditRequest,
     OcrExtractResult,
     QrScanResult,
     QuickCheckRequest,
+    SafetyQaRequest,
     ScamAnalysisResult,
     ScamAnalyzeRequest,
     ScanFeedbackRequest,
@@ -65,6 +69,11 @@ from app.services.ab_experiment_service import (
 )
 from app.services.brand_detector import get_official_domain_map, load_brands_registry
 from app.services.bulletins_service import get_official_bulletins
+from app.services.call_audio_auditor import (
+    CALL_DEMO_SCRIPTS,
+    MAX_CALL_AUDIO_BYTES,
+    analyze_call_audio_or_transcript,
+)
 from app.services.community_service import get_scam_radar, submit_community_report
 from app.services.ct_monitor import (
     ct_stream_worker,
@@ -74,6 +83,7 @@ from app.services.ct_monitor import (
     poll_crtsh_live,
     run_ct_demo_burst,
 )
+from app.services.eml_auditor import MAX_EML_BYTES, audit_eml_bytes, build_demo_eml_sample
 from app.services.feature_extractor import FEATURE_NAMES, analyze_url_level2
 from app.services.feedback_service import get_feedback_stats, submit_scan_feedback
 from app.services.file_auditor import (
@@ -82,6 +92,8 @@ from app.services.file_auditor import (
     build_demo_sample_file,
 )
 from app.services.image_forensics import inspect_image_editing_signals
+from app.services.job_scam_auditor import audit_job_posting
+from app.services.message_link_auditor import audit_links_in_message
 from app.services.ml_engine import is_ml_model_ready
 from app.services.ocr_extractor import extract_ocr_links_and_phones
 from app.services.open_api import (
@@ -95,6 +107,7 @@ from app.services.qr_scanner import (
     build_demo_multi_qr_overlay_image,
     scan_qr_image_bytes,
 )
+from app.services.safety_qa_assistant import ask_safety_assistant
 from app.services.scam_analyzer import analyze_scam_message_or_image
 from app.services.scanner import detonate_lab_scenario, scan_url
 from app.services.simulator_service import (
@@ -394,6 +407,17 @@ async def read_phase4b_benchmark_report() -> dict:
     }
 
 
+@app.get("/api/science/phase5-benchmark", tags=["Level 41-50 - Phase V & Live Ablation"])
+async def read_phase5_benchmark_report() -> dict:
+    """Trả kết quả kiểm chuẩn Giai đoạn V (Cấp 41–50) & Báo cáo Ablation M1→M5 trên Bộ Kiểm chuẩn Sống (Cấp 50)."""
+    ab_path = settings.repo_root / "ml" / "reports" / "live_ablation_v15.json"
+    p5_path = settings.repo_root / "ml" / "reports" / "phase5_levels41_50.json"
+    return {
+        "live_ablation_v15": json.loads(ab_path.read_text(encoding="utf-8")) if ab_path.exists() else None,
+        "phase5_benchmark": json.loads(p5_path.read_text(encoding="utf-8")) if p5_path.exists() else None,
+    }
+
+
 @app.get("/api/metrics", tags=["Level 9 - Production & Monitoring"])
 async def read_runtime_metrics() -> dict:
     """Chỉ số vận hành Production thời gian thực (Uptime, RPS, P50/P95 Latency, SSRF Blocked, ML/Vision status)."""
@@ -480,6 +504,8 @@ async def read_brands_directory(
                 "official_domains": list(b.official_domains),
                 "verified_url": b.verified_url,
                 "verified_date": b.verified_date,
+                "official_hotline": b.official_hotline,
+                "hotline_source_url": b.hotline_source_url,
             }
         )
     return {
@@ -932,6 +958,94 @@ async def read_official_bulletins_endpoint(
 ) -> dict:
     """Cấp 40: Bản tin cảnh báo thủ đoạn lừa đảo chính thống có dẫn nguồn (.gov.vn / Bộ Công an / Cục ATTT / NHNN)."""
     return get_official_bulletins(category=category, limit=limit)
+
+
+# ======================== CẤP 41–50: GIAI ĐOẠN V (LINK ẨN, .EML, GHI ÂM, 25 KỊCH BẢN, TUYỂN DỤNG, Q&A) ========================
+
+
+@app.post("/api/analyze/links-batch", tags=["Level 41 - Message Link & Anchor Mismatch Auditor"])
+async def analyze_links_batch_endpoint(payload: LinkBatchAuditRequest) -> dict:
+    """Cấp 41: Tách mọi liên kết từ tin nhắn/HTML/Markdown, bắt chữ hiển thị khác link thật, lột link bọc FB/YouTube/Google & quét đồng loạt."""
+    return audit_links_in_message(payload.content)
+
+
+@app.post("/api/email/audit-eml", tags=["Level 42 - Email .eml Security Auditor"])
+async def audit_eml_upload_endpoint(file: UploadFile = File(...)) -> dict:
+    """Cấp 42: Soi tĩnh tệp email gốc `.eml` (< 2s, 100% trong RAM): giả người gửi, SPF/DKIM/DMARC, link ẩn & tệp đính kèm."""
+    raw = await file.read(MAX_EML_BYTES + 1)
+    if not raw:
+        raise HTTPException(status_code=400, detail="Tệp .eml tải lên rỗng.")
+    if len(raw) > MAX_EML_BYTES:
+        raise HTTPException(status_code=413, detail="Tệp .eml vượt quá giới hạn an toàn 12 MB.")
+    try:
+        return audit_eml_bytes(raw, filename=file.filename or "message.eml")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/email/audit-demo/{sample_id}", tags=["Level 42 - Email .eml Security Auditor"])
+async def audit_eml_demo_endpoint(sample_id: str) -> dict:
+    """Cấp 42: Chạy kiểm thử tức thì trên 3 mẫu .eml vô hại (fake_bank_eml, fake_tax_attachment_eml, clean_school_eml)."""
+    try:
+        fname, raw = build_demo_eml_sample(sample_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return audit_eml_bytes(raw, filename=fname)
+
+
+@app.get("/api/call/demos", tags=["Level 43 - Call Audio & Transcript Scam Auditor"])
+async def list_call_demo_scripts() -> dict:
+    """Cấp 43: Danh sách 3 kịch bản cuộc gọi mẫu mô phỏng (Giả Công an, Giả Điện lực EVN, Đối chứng sạch)."""
+    return {"demos": CALL_DEMO_SCRIPTS}
+
+
+@app.post("/api/call/analyze", tags=["Level 43 - Call Audio & Transcript Scam Auditor"])
+async def analyze_call_upload_endpoint(
+    transcript: str = Form(default=""),
+    file: UploadFile | None = File(default=None),
+) -> dict:
+    """Cấp 43: Phân tích tệp ghi âm cuộc gọi (.mp3/.wav/.m4a/.ogg ≤ 10 MB) hoặc lời thoại phát hiện 8 kịch bản gọi lừa đảo VN."""
+    audio_bytes: bytes | None = None
+    audio_mime = "audio/mpeg"
+    if file is not None:
+        audio_bytes = await file.read(MAX_CALL_AUDIO_BYTES + 1)
+        if len(audio_bytes) > MAX_CALL_AUDIO_BYTES:
+            raise HTTPException(status_code=413, detail="Tệp ghi âm vượt quá giới hạn an toàn 10 MB.")
+        audio_mime = file.content_type or "audio/mpeg"
+    if not transcript.strip() and not audio_bytes:
+        raise HTTPException(status_code=400, detail="Vui lòng tải tệp ghi âm hoặc dán lời thoại cuộc gọi.")
+    try:
+        return await analyze_call_audio_or_transcript(
+            transcript=transcript,
+            audio_bytes=audio_bytes,
+            audio_mime=audio_mime,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/call/analyze-text", tags=["Level 43 - Call Audio & Transcript Scam Auditor"])
+async def analyze_call_text_endpoint(payload: CallTextAnalyzeRequest) -> dict:
+    """Cấp 43: Phân tích nhanh lời thoại cuộc gọi tiếng Việt qua JSON."""
+    return await analyze_call_audio_or_transcript(transcript=payload.transcript)
+
+
+@app.post("/api/analyze/job-scam", tags=["Level 45 - Job Scam Auditor"])
+async def analyze_job_scam_endpoint(payload: JobScamRequest) -> dict:
+    """Cấp 45: Kiểm tra tin tuyển dụng 'Việc nhẹ lương cao' (đòi cọc, Telegram nhiệm vụ, lương phi lý, thiếu MST)."""
+    try:
+        return audit_job_posting(payload.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/assistant/ask", tags=["Level 48 - Grounded Cybersecurity Q&A Assistant"])
+async def ask_safety_assistant_endpoint(payload: SafetyQaRequest) -> dict:
+    """Cấp 48: Trợ lý Hỏi-Đáp An toàn Mạng tiếng Việt ngắn gọn — 100% câu trả lời có dẫn nguồn cơ quan chính thống."""
+    try:
+        return await ask_safety_assistant(payload.question)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 # ======================== CẤP 10: OPEN API v1, API KEYS & DEMO DỰ PHÒNG ========================
