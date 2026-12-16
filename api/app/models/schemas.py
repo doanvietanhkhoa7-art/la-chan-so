@@ -711,6 +711,16 @@ class FamilyAlertDispatchRequest(BaseModel):
     summary_vi: str = Field(default="", max_length=500)
 
 
+class BatchScanRequest(BaseModel):
+    urls: list[str] = Field(..., min_length=1, max_length=200, description="Danh sách tối đa 200 URL cần quét hàng loạt (< 30 giây)")
+
+
+class WatchlistCreateRequest(BaseModel):
+    domain: str = Field(..., min_length=3, max_length=255)
+    org_name: str = Field(..., min_length=2, max_length=100)
+    contact_channel: str = Field(default="", max_length=120)
+
+
 class ApiKeyIssueRequest(BaseModel):
     owner_name: str = Field(..., min_length=2, max_length=80)
     organization: str = Field(default="Trường THPT / CLB STEM", max_length=100)

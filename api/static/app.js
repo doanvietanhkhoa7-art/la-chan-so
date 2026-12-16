@@ -3586,6 +3586,133 @@
   window.addEventListener("offline", syncOnlineBanner);
   syncOnlineBanner();
 
+  // ==================== GIAI ĐOẠN VII (CẤP 65 BOOKMARKLET, CẤP 66 BATCH 200 URL, CẤP 67 WATCHLIST) ====================
+  const bookmarkletCodeBox = document.getElementById("bookmarkletCodeBox");
+  const copyBookmarkletBtn = document.getElementById("copyBookmarkletBtn");
+  const bookmarkletHref = `javascript:(function(){window.open('${dynamicOrigin}/?scan='+encodeURIComponent(location.href),'_blank');})();`;
+  if (bookmarkletCodeBox) bookmarkletCodeBox.textContent = bookmarkletHref;
+  if (copyBookmarkletBtn) {
+    copyBookmarkletBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(bookmarkletHref);
+        copyBookmarkletBtn.textContent = "✓ Đã sao chép Bookmarklet!";
+        setTimeout(() => { copyBookmarkletBtn.textContent = "🔖 Sao chép Bookmarklet Máy Trường"; }, 2000);
+      } catch { /* ignore */ }
+    });
+  }
+
+  const runBatchScanBtn = document.getElementById("runBatchScanBtn");
+  const exportBatchCsvBtn = document.getElementById("exportBatchCsvBtn");
+  const batchUrlsInput = document.getElementById("batchUrlsInput");
+  const batchScanResult = document.getElementById("batchScanResult");
+
+  function parseBatchUrlLines() {
+    if (!batchUrlsInput) return [];
+    return batchUrlsInput.value
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 200);
+  }
+
+  if (runBatchScanBtn && batchScanResult) {
+    runBatchScanBtn.addEventListener("click", async () => {
+      const urls = parseBatchUrlLines();
+      if (!urls.length) {
+        batchScanResult.className = "panel-result show suspicious";
+        batchScanResult.textContent = "Vui lòng nhập ít nhất 1 đường link (mỗi dòng 1 URL).";
+        return;
+      }
+      runBatchScanBtn.disabled = true;
+      batchScanResult.className = "panel-result show";
+      batchScanResult.textContent = `Đang quét hàng loạt ${urls.length} URL...`;
+      const res = await safeFetchJson("/api/scan/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ urls }),
+      });
+      runBatchScanBtn.disabled = false;
+      if (!res.ok || !res.data) {
+        batchScanResult.className = "panel-result show dangerous";
+        batchScanResult.textContent = res.error || "Quét hàng loạt thất bại.";
+        return;
+      }
+      const d = res.data;
+      batchScanResult.className = `panel-result show ${d.dangerous_count > 0 ? "dangerous" : "safe"}`;
+      batchScanResult.innerHTML = "";
+      const hdr = createEl(
+        "div",
+        "",
+        `Hoàn tất ${d.total_processed} URL trong ${d.duration_ms} ms · 🔴 ${d.dangerous_count} Nguy hiểm · 🟡 ${d.suspicious_count} Cảnh giác · 🟢 ${d.safe_count} An toàn`
+      );
+      hdr.style.fontWeight = "800";
+      batchScanResult.appendChild(hdr);
+      (d.results || []).slice(0, 20).forEach((r) => {
+        batchScanResult.appendChild(
+          createEl("div", "factor-desc mono", `#${r.index} [${r.risk_score}/100 · ${r.verdict_label}] ${r.defanged_url}`)
+        );
+      });
+    });
+  }
+
+  if (exportBatchCsvBtn) {
+    exportBatchCsvBtn.addEventListener("click", async () => {
+      const urls = parseBatchUrlLines();
+      if (!urls.length) return;
+      try {
+        const resp = await fetch("/api/scan/batch/export-csv", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ urls }),
+        });
+        if (!resp.ok) return;
+        const blob = await resp.blob();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "lachanso_batch_scan.csv";
+        a.click();
+      } catch { /* ignore */ }
+    });
+  }
+
+  const watchlistForm = document.getElementById("watchlistForm");
+  const watchlistFeedback = document.getElementById("watchlistFeedback");
+  const watchlistItemsBox = document.getElementById("watchlistItemsBox");
+
+  async function loadWatchlistUi() {
+    if (!watchlistItemsBox) return;
+    const res = await safeFetchJson("/api/watchlist");
+    if (!res.ok || !Array.isArray(res.data)) return;
+    renderKvList(
+      watchlistItemsBox,
+      res.data.length
+        ? res.data.slice(0, 8).map((w) => [`🏫 ${w.org_name}`, `${w.domain} (từ khóa CT: ${w.keyword})`])
+        : [["Watchlist CT Logs", "Chưa có tên miền trường/shop tùy chỉnh — nhập ở trên để bảo vệ!"]]
+    );
+  }
+  if (watchlistForm && watchlistFeedback) {
+    watchlistForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const dom = (document.getElementById("watchDomainInput")?.value || "").trim();
+      const org = (document.getElementById("watchOrgInput")?.value || "").trim();
+      if (!dom || !org) return;
+      const res = await safeFetchJson("/api/watchlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ domain: dom, org_name: org }),
+      });
+      if (!res.ok || !res.data) {
+        watchlistFeedback.className = "panel-result show dangerous";
+        watchlistFeedback.textContent = res.error || "Không thêm được Watchlist.";
+        return;
+      }
+      watchlistFeedback.className = "panel-result show safe";
+      watchlistFeedback.textContent = `✓ ${res.data.message_vi}`;
+      loadWatchlistUi();
+    });
+  }
+  loadWatchlistUi();
+
   // ==================== INIT LOADERS ====================
   async function loadFeedsStatus() {
     const res = await safeFetchJson("/api/feeds/status");

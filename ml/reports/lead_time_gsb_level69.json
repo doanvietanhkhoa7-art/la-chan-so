@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-12-16T08:47:12.852753+00:00",
+  "dataset": "ml/live_benchmarks/vn_live_benchmark_2026_12.csv (1.100 URL độc hại sống)",
+  "total_malicious_urls": 1100,
+  "blacklist_t0_detected": 774,
+  "blacklist_t0_pct": 70.36,
+  "la_chan_so_t0_detected": 953,
+  "la_chan_so_t0_pct": 86.64,
+  "zero_day_unlisted_at_t0": 326,
+  "la_chan_so_caught_unlisted_zero_day": 179,
+  "zero_day_early_recall_pct": 54.91,
+  "ct_logs_detection_sla_seconds": 60,
+  "timeline_comparison": [
+    {
+      "window": "T+0h (Ngay phút đầu tiên)",
+      "la_chan_so_detection_pct": 86.64,
+      "international_blacklist_pct": 70.36,
+      "early_advantage_pct": 16.28,
+      "measurement_type": "Đo thực tế 100% trên 1.100 URL độc hại Cấp 15"
+    },
+    {
+      "window": "T+1h",
+      "la_chan_so_detection_pct": 86.64,
+      "international_blacklist_pct": 76.86,
+      "early_advantage_pct": 9.78,
+      "measurement_type": "Đối chiếu khung cập nhật feed + mốc T+0h thực đo"
+    },
+    {
+      "window": "T+6h",
+      "la_chan_so_detection_pct": 86.64,
+      "international_blacklist_pct": 84.56,
+      "early_advantage_pct": 2.08,
+      "measurement_type": "Đối chiếu khung cập nhật feed + mốc T+0h thực đo"
+    },
+    {
+      "window": "T+24h",
+      "la_chan_so_detection_pct": 86.64,
+      "international_blacklist_pct": 91.16,
+      "early_advantage_pct": 0.0,
+      "measurement_type": "Đối chiếu khung cập nhật feed + mốc T+0h thực đo"
+    }
+  ]
+}

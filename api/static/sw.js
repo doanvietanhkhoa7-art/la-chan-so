@@ -1,9 +1,9 @@
 /* Service Worker PWA — Lá Chắn Số v1.8 (Cấp 59 Share Target + Cấp 60 Gói Khẩn cấp Ngoại tuyến) */
-const CACHE_NAME = "lachanso-pwa-v18";
+const CACHE_NAME = "lachanso-pwa-v19";
 const STATIC_ASSETS = [
   "/",
-  "/static/styles.css?v=1.8",
-  "/static/app.js?v=1.8",
+  "/static/styles.css?v=1.9",
+  "/static/app.js?v=1.9",
   "/static/manifest.json",
   "/static/icon-shield.svg",
   "/static/shield-widget.js"

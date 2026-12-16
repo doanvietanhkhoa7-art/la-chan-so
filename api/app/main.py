@@ -1,20 +1,23 @@
-"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.8 (Cấp 1 → Cấp 60 / 100 · ViSEF THPT 2027)."""
+"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.9 (Cấp 1 → Cấp 70 / 100 · ViSEF THPT 2027)."""
 
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 import ipaddress
 import json
 import re
 import sys
 import time
+import zipfile
 from collections import Counter
 from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.ai_router import get_ai_runtime_status
@@ -35,6 +38,7 @@ from app.db.turso_sync import (
 from app.models.schemas import (
     AbTrialSubmitRequest,
     ApiKeyIssueRequest,
+    BatchScanRequest,
     BrandRegistrySummary,
     CallTextAnalyzeRequest,
     CommunityRadarResponse,
@@ -65,6 +69,7 @@ from app.models.schemas import (
     ScanResult,
     SimulatorSubmitRequest,
     SurveySubmitRequest,
+    WatchlistCreateRequest,
 )
 from app.services.ab_experiment_service import (
     get_ab_experiment_statistics,
@@ -136,6 +141,7 @@ from app.services.survey_service import (
     get_survey_statistics,
     submit_survey_response,
 )
+from app.services.telegram_bot import handle_telegram_update
 from app.services.threat_intel import (
     get_feeds_status,
     needs_feed_sync,
@@ -143,6 +149,10 @@ from app.services.threat_intel import (
     sync_remote_feeds,
 )
 from app.services.vision_auditor import load_brand_vault
+from app.services.watchlist_and_dispute import (
+    add_watchlist_domain,
+    list_watchlist_domains,
+)
 
 if str(settings.repo_root) not in sys.path:
     sys.path.insert(0, str(settings.repo_root))
@@ -431,6 +441,17 @@ async def read_phase5_benchmark_report() -> dict:
     return {
         "live_ablation_v15": json.loads(ab_path.read_text(encoding="utf-8")) if ab_path.exists() else None,
         "phase5_benchmark": json.loads(p5_path.read_text(encoding="utf-8")) if p5_path.exists() else None,
+    }
+
+
+@app.get("/api/science/master-summary", tags=["Level 69-70 - Lead-Time & Master Science Report"])
+async def read_master_scientific_summary() -> dict:
+    """Cấp 69–70: Trả báo cáo Đo thời gian phát hiện sớm vs GSB (Cấp 69) & Bảng tổng hợp khoa học tái lập 100% (Cấp 70)."""
+    lt_path = settings.repo_root / "ml" / "reports" / "lead_time_gsb_level69.json"
+    ms_path = settings.repo_root / "ml" / "reports" / "scientific_master_summary.json"
+    return {
+        "lead_time_gsb_level69": json.loads(lt_path.read_text(encoding="utf-8")) if lt_path.exists() else None,
+        "scientific_master_summary": json.loads(ms_path.read_text(encoding="utf-8")) if ms_path.exists() else None,
     }
 
 
@@ -1185,6 +1206,139 @@ async def read_offline_emergency_pack() -> dict:
         "brands_total": len(brands),
         "brands": brands,
     }
+
+
+# ======================== CẤP 61–70: TELEGRAM BOT, EXTENSION v2 ZIP, BATCH 200 URL & WATCHLIST ========================
+
+
+@app.post("/api/telegram/webhook", tags=["Level 61 - Telegram Bot Webhook (0đ)"])
+async def telegram_bot_webhook_endpoint(
+    request: Request,
+    x_telegram_secret: str | None = Header(default=None, alias="X-Telegram-Bot-Api-Secret-Token"),
+) -> dict:
+    """Cấp 61: Webhook Bot Telegram 0đ chạy ngay trên FastAPI — quét link, tin nhắn 25 kịch bản & tra tổng đài < 5 giây."""
+    expected_secret = (settings.telegram_webhook_secret or "").strip()
+    if expected_secret and x_telegram_secret != expected_secret:
+        raise HTTPException(status_code=403, detail="Mã xác thực Webhook Telegram không hợp lệ.")
+    try:
+        update = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Payload JSON Webhook không hợp lệ.") from exc
+    return await handle_telegram_update(update)
+
+
+@app.get("/api/extension/download-zip", tags=["Level 62-65 - Browser Extension v2 (0đ)"])
+async def download_extension_v2_zip() -> Response:
+    """Cấp 65: Đóng gói trực tiếp thư mục `extension/` (Chrome/Edge/Cốc Cốc + manifest.firefox.json) thành file .zip 0đ trong RAM."""
+    ext_dir = settings.repo_root / "extension"
+    if not ext_dir.exists():
+        raise HTTPException(status_code=404, detail="Không tìm thấy thư mục extension/.")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for p in sorted(ext_dir.rglob("*")):
+            if p.is_file() and "__pycache__" not in p.parts:
+                zf.write(p, arcname=f"la-chan-so-extension-v2/{p.relative_to(ext_dir).as_posix()}")
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="la-chan-so-extension-v2.zip"'},
+    )
+
+
+def _run_batch_urls(urls: list[str]) -> dict:
+    t0 = time.perf_counter()
+    results: list[dict] = []
+    danger_cnt = susp_cnt = safe_cnt = err_cnt = 0
+    for idx, raw in enumerate(urls[:200], start=1):
+        u = (raw or "").strip()
+        if not u:
+            continue
+        try:
+            q = run_quick_check(u, compute_shap=False)
+            v = q["verdict"]
+            if v == "dangerous":
+                danger_cnt += 1
+            elif v == "suspicious":
+                susp_cnt += 1
+            else:
+                safe_cnt += 1
+            results.append(
+                {
+                    "index": idx,
+                    "defanged_url": q["defanged_url"],
+                    "registered_domain": q["registered_domain"],
+                    "risk_score": q["risk_score"],
+                    "verdict": v,
+                    "verdict_label": q["verdict_label"],
+                    "reason_vi": q["reason_vi"],
+                }
+            )
+        except (UnsafeTargetError, InvalidUrlError) as exc:
+            err_cnt += 1
+            results.append(
+                {
+                    "index": idx,
+                    "defanged_url": defang_url(u),
+                    "registered_domain": "",
+                    "risk_score": 85 if isinstance(exc, UnsafeTargetError) else 0,
+                    "verdict": "dangerous" if isinstance(exc, UnsafeTargetError) else "error",
+                    "verdict_label": "Bị chặn an toàn (SSRF)" if isinstance(exc, UnsafeTargetError) else "URL không hợp lệ",
+                    "reason_vi": str(exc),
+                }
+            )
+    duration_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    return {
+        "total_processed": len(results),
+        "dangerous_count": danger_cnt,
+        "suspicious_count": susp_cnt,
+        "safe_count": safe_cnt,
+        "error_count": err_cnt,
+        "duration_ms": duration_ms,
+        "within_30s_kpi": duration_ms < 30000.0,
+        "results": results,
+    }
+
+
+@app.post("/api/scan/batch", tags=["Level 66 - Batch 200 URL Scanner"])
+async def batch_scan_urls_endpoint(payload: BatchScanRequest) -> dict:
+    """Cấp 66: Quét hàng loạt tối đa 200 URL (< 30 giây KPI) phục vụ nhà trường, tổ chức & nghiên cứu."""
+    return await asyncio.to_thread(_run_batch_urls, payload.urls)
+
+
+@app.post("/api/scan/batch/export-csv", tags=["Level 66 - Batch 200 URL Scanner"])
+async def batch_scan_export_csv_endpoint(payload: BatchScanRequest) -> PlainTextResponse:
+    """Cấp 66: Quét hàng loạt tối đa 200 URL và xuất thẳng bảng CSV chuẩn Excel (UTF-8 BOM)."""
+    batch = await asyncio.to_thread(_run_batch_urls, payload.urls)
+    buf = io.StringIO()
+    buf.write("\ufeff")
+    w = csv.writer(buf)
+    w.writerow(["STT", "URL_Da_Vo_Hieu_Hoa", "Ten_Mien_Goc", "Diem_Rui_Ro", "Ket_Luan", "Ly_Do"])
+    for r in batch["results"]:
+        w.writerow([r["index"], r["defanged_url"], r["registered_domain"], r["risk_score"], r["verdict_label"], r["reason_vi"]])
+    return PlainTextResponse(
+        content=buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="lachanso_batch_scan.csv"'},
+    )
+
+
+@app.post("/api/watchlist", tags=["Level 67 - School & Shop Domain Watchlist"])
+async def add_watchlist_endpoint(payload: WatchlistCreateRequest) -> dict:
+    """Cấp 67: Thêm tên miền Trường học hoặc Shop vào Watchlist nối trực tiếp Radar CT Logs (Cấp 11)."""
+    try:
+        return add_watchlist_domain(
+            domain=payload.domain,
+            org_name=payload.org_name,
+            contact_channel=payload.contact_channel,
+        )
+    except (ValueError, InvalidUrlError, UnsafeTargetError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/watchlist", tags=["Level 67 - School & Shop Domain Watchlist"])
+async def list_watchlist_endpoint() -> list[dict]:
+    """Cấp 67: Liệt kê các tên miền Trường học & Shop đang được bảo vệ bởi Watchlist CT Logs."""
+    return list_watchlist_domains()
 
 
 # ======================== CẤP 10: OPEN API v1, API KEYS & DEMO DỰ PHÒNG ========================

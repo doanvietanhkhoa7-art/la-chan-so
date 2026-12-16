@@ -170,3 +170,31 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
   return false;
 });
+
+// 4. Cấp 64: Cảnh báo tức thì khi tải tệp nguy hiểm (.apk, .exe, .scr, .msi, .bat, .ps1) từ tên miền lạ!
+const DANGEROUS_DOWNLOAD_EXT_RE = /\.(apk|exe|scr|msi|bat|cmd|ps1|vbs|jar)(\?.*)?$/i;
+if (chrome.downloads && chrome.downloads.onCreated) {
+  chrome.downloads.onCreated.addListener(async (item) => {
+    const dlUrl = item.finalUrl || item.url || "";
+    const fname = item.filename || dlUrl;
+    if (!DANGEROUS_DOWNLOAD_EXT_RE.test(fname) && !DANGEROUS_DOWNLOAD_EXT_RE.test(dlUrl)) return;
+    const cfg = await getConfig();
+    if (!isInspectableUrl(dlUrl, cfg.apiBase)) return;
+    const result = await quickCheckUrl(dlUrl);
+    if (result && result.verdict === "safe" && Number(result.risk_score || 0) <= 10) return;
+
+    const noteMsg =
+      `⚠️ CẢNH BÁO TẢI TỆP NGUY HIỂM (.apk/.exe/.scr)! ` +
+      `Tệp từ nguồn không chính thức (${(result && result.defanged_url) || dlUrl.slice(0, 70)}). ` +
+      `Hãy kiểm tra tĩnh tệp này trên Lá Chắn Số trước khi mở!`;
+    if (chrome.notifications && chrome.notifications.create) {
+      chrome.notifications.create(`lcs-dl-${item.id || Date.now()}`, {
+        type: "basic",
+        iconUrl: "icons/icon128.png",
+        title: "🚨 Lá Chắn Số — Cảnh báo Tải Tệp Rủi ro",
+        message: noteMsg,
+        priority: 2
+      });
+    }
+  });
+}

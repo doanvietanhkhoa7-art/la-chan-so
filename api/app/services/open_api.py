@@ -92,8 +92,13 @@ def touch_api_key_if_present(raw_key: str | None) -> bool:
     return matched
 
 
-def run_quick_check(raw_url: str, *, api_key: str | None = None) -> dict[str, Any]:
-    """API siêu tốc `< 25ms` (không cần ra mạng ngoài) cho Chrome Extension & Widget Trường học."""
+def run_quick_check(
+    raw_url: str,
+    *,
+    api_key: str | None = None,
+    compute_shap: bool = True,
+) -> dict[str, Any]:
+    """API siêu tốc `< 25ms` (không cần ra mạng ngoài) cho Chrome Extension v2, Widget Trường học & Batch 200 URL."""
     t0 = time.perf_counter()
     key_authenticated = touch_api_key_if_present(api_key)
 
@@ -114,7 +119,7 @@ def run_quick_check(raw_url: str, *, api_key: str | None = None) -> dict[str, An
 
     l2_eval = analyze_url_level2(parsed)
     is_trusted_inst = bool(l2_eval.analysis.feature_vector.get("is_trusted_vn_institutional_tld"))
-    ml_res = predict_url_ml(l2_eval.analysis.feature_vector)
+    ml_res = predict_url_ml(l2_eval.analysis.feature_vector, compute_shap=compute_shap)
     db_matches = query_threat_matches([parsed.normalized_url], [parsed.ascii_host, reg_dom])
     ct_match = None if (is_official or is_trusted_inst) else query_ct_alert_match([parsed.ascii_host, reg_dom])
     imp = l2_eval.analysis.brand_impersonation

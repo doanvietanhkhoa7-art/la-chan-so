@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-16T08:47:13.566268+00:00",
+  "reproducibility_complete": true,
+  "reports_verified_count": 9,
+  "missing_reports": [],
+  "key_findings_h1": {
+    "live_benchmark_samples": 2200,
+    "m1_blacklist_only_f1": 0.826,
+    "m5_full_system_f1": 0.9243,
+    "m5_full_system_f1_ci95": [
+      0.9112,
+      0.9354
+    ],
+    "m5_precision": 0.9906,
+    "m5_recall": 0.8664,
+    "vn_clean_urls_audited": 1476,
+    "vn_red_fpr_pct": 0.0,
+    "zero_day_unlisted_caught_t0_pct": 54.91,
+    "early_advantage_t0_pct": 16.28
+  },
+  "phase_kpis": {
+    "phase3_10_of_10": true,
+    "phase4a_5_of_5": true,
+    "phase4b_5_of_5": true
+  },
+  "reproduce_commands": [
+    "api\\.venv\\Scripts\\python.exe api/scripts/audit_vn_fpr_level16.py",
+    "api\\.venv\\Scripts\\python.exe api/scripts/evaluate_phase3_levels21_30.py",
+    "api\\.venv\\Scripts\\python.exe api/scripts/evaluate_phase4a_levels31_35.py",
+    "api\\.venv\\Scripts\\python.exe api/scripts/evaluate_phase4b_levels36_40.py",
+    "api\\.venv\\Scripts\\python.exe ml/run_live_ablation_level50.py",
+    "api\\.venv\\Scripts\\python.exe api/scripts/evaluate_lead_time_gsb_level69.py",
+    "api\\.venv\\Scripts\\python.exe api/scripts/reproduce_all_scientific_metrics.py"
+  ]
+}

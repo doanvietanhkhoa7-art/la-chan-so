@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.8" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.9" />
 </head>
 <body>
   <a href="#mainContent" class="sr-only">Chuyển nhanh tới nội dung chính</a>
@@ -27,7 +27,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.8</span>
+            <span class="level-pill">v1.9</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -1135,15 +1135,54 @@
 
           <div class="card">
             <div class="card-title">
-              <span>🧩 Chrome / Edge Extension &amp; Demo Dự phòng</span>
-              <span class="badge badge-official">100% Offline Fail-Safe</span>
+              <span>🧩 Extension v2 Đa Trình duyệt (0đ) &amp; Bookmarklet Máy Trường (Cấp 62–65)</span>
+              <span class="badge badge-official">Chrome · Edge · Cốc Cốc · Firefox</span>
             </div>
-            <p class="muted-p"><strong>Cài Tiện ích trình duyệt trong 30 giây:</strong> Mở <code>chrome://extensions</code> hoặc <code>edge://extensions</code> → bật <em>Developer mode</em> → bấm <em>Load unpacked</em> → chọn thư mục <code>extension/</code> của dự án.</p>
+            <p class="muted-p"><strong>Cài Tiện ích v2.0.0 miễn phí 0đ (&lt; 2 phút):</strong> Tải gói <code>.zip</code> bên dưới → giải nén → mở <code>chrome://extensions</code> hoặc <code>edge://extensions</code> → bật <em>Developer mode</em> → chọn <em>Load unpacked</em> (Firefox dùng <code>manifest.firefox.json</code>). Tích hợp sẵn chấm màu khi rê chuột (Cấp 62), nhắc dừng nhập Mật khẩu/OTP (Cấp 63) &amp; cảnh báo tải <code>.apk/.exe/.scr</code> (Cấp 64)!</p>
+            <div class="btn-row" style="margin: 10px 0;">
+              <a href="/api/extension/download-zip" class="btn btn-primary btn-sm" download="la-chan-so-extension-v2.zip">📦 Tải Extension v2 (.zip · 0đ)</a>
+              <button type="button" class="btn btn-secondary btn-sm" id="copyBookmarkletBtn">🔖 Sao chép Bookmarklet Máy Trường</button>
+            </div>
+            <pre class="code-block" id="bookmarkletCodeBox" style="font-size: 0.78rem;"></pre>
             <div id="offlinePackBox" class="ai-verdict-box" style="margin-top: 12px;">
               <div class="ai-verdict-title">Gói Demo Dự phòng Hội trường Thi ViSEF 2027</div>
               <div id="offlinePackSummary" class="muted-p" style="margin-bottom: 6px;">Đang kiểm tra năng lực chạy ngoại tuyến...</div>
               <ul id="offlinePackList" class="ai-notes-list"></ul>
             </div>
+          </div>
+        </div>
+
+        <!-- CẤP 66 & 67: QUÉT HÀNG LOẠT 200 URL + XUẤT EXCEL & WATCHLIST TRƯỜNG/SHOP -->
+        <div class="grid-2" style="margin-top: 16px;">
+          <div class="card">
+            <div class="card-title">
+              <span>⚡ Quét Hàng loạt Tối đa 200 URL &amp; Xuất Excel (Cấp 66)</span>
+              <span class="badge badge-safe">&lt; 30 giây</span>
+            </div>
+            <p class="muted-p">Dán danh sách mỗi dòng 1 đường link (tối đa 200 URL) để quét đồng loạt &amp; tải bảng CSV mở ngay trong Excel:</p>
+            <textarea id="batchUrlsInput" rows="4" class="textarea-input" placeholder="https://vietcombank.com.vn&#10;https://v1etcombank-xacthuc-otp.xyz/login&#10;https://hust.edu.vn"></textarea>
+            <div class="btn-row" style="margin-top: 8px;">
+              <button type="button" class="btn btn-primary btn-sm" id="runBatchScanBtn">🚀 Quét Hàng loạt</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="exportBatchCsvBtn">📥 Xuất Excel (.csv)</button>
+            </div>
+            <div id="batchScanResult" class="panel-result" aria-live="polite"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>🏫 Watchlist Bảo vệ Tên miền Trường học &amp; Shop (Cấp 67)</span>
+              <span class="badge badge-official">Nối Radar CT Logs</span>
+            </div>
+            <p class="muted-p">Đăng ký tên miền chính thức của Trường THPT hoặc Shop để Radar CT Logs (Cấp 11) tự động bắt tên miền nhái vừa cấp SSL:</p>
+            <form id="watchlistForm" class="stack-form" novalidate>
+              <div class="inline-inputs">
+                <input type="text" id="watchDomainInput" class="url-input" placeholder="vd: thptchuyen.edu.vn" />
+                <input type="text" id="watchOrgInput" class="url-input" placeholder="Tên trường học / cửa hàng" />
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">🛡️ Thêm vào Watchlist CT Logs</button>
+            </form>
+            <div id="watchlistFeedback" class="panel-result" aria-live="polite"></div>
+            <div id="watchlistItemsBox" class="kv-list" style="margin-top: 8px;"></div>
           </div>
         </div>
       </div>
@@ -1323,12 +1362,12 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.8</strong> (Cấp 60/100 · Ứng cứu Khẩn cấp 30s · 42 Tổng đài Khóa thẻ · Mật khẩu Gia đình · Ảnh Zalo · PWA Ngoại tuyến) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.9</strong> (Cấp 70/100 · Bot Telegram 0đ · Extension v2 Đa trình duyệt · Batch 200 URL · Watchlist CT · Lead-time vs GSB) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>
   </footer>
 
-  <script src="/static/app.js?v=1.8"></script>
+  <script src="/static/app.js?v=1.9"></script>
 </body>
 </html>

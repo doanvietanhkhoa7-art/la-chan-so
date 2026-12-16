@@ -254,7 +254,17 @@ def evaluate_ct_certificate_event(
             ml_res.executed and (ml_score >= 92 or (ml_score >= 78 and heur_score >= 25))
         )
 
-        if not (is_brand_hit or is_high_ml_hit):
+        # Cấp 67: So khớp thêm danh sách Watchlist tên miền Trường học & Shop tùy chỉnh
+        watchlist_hit = None
+        if not is_brand_hit:
+            try:
+                from app.services.watchlist_and_dispute import match_custom_watchlist
+
+                watchlist_hit = match_custom_watchlist(host)
+            except Exception:
+                watchlist_hit = None
+
+        if not (is_brand_hit or is_high_ml_hit or watchlist_hit):
             continue
 
         score = max(
@@ -265,13 +275,19 @@ def evaluate_ct_certificate_event(
             score = max(score, 88)
         elif is_brand_hit:
             score = max(score, 76)
+        elif watchlist_hit:
+            score = max(score, 84)
         score = max(0, min(100, int(score)))
 
         verdict = "dangerous" if score >= 61 else "suspicious"
         defanged_host = defang_url(f"https://{host}").replace("hxxps://", "")
-        brand_label = imp.brand_name if is_brand_hit else None
-        tech_label = imp.technique_label_vi if is_brand_hit else "Phát hiện bất thường Zero-Day ML"
-        official_list = list(imp.official_domains[:3]) if is_brand_hit else []
+        brand_label = imp.brand_name if is_brand_hit else (f"Watchlist: {watchlist_hit['org_name']}" if watchlist_hit else None)
+        tech_label = (
+            imp.technique_label_vi
+            if is_brand_hit
+            else ("Giả mạo tên miền Watchlist Trường/Shop (Cấp 67)" if watchlist_hit else "Phát hiện bất thường Zero-Day ML")
+        )
+        official_list = list(imp.official_domains[:3]) if is_brand_hit else ([watchlist_hit["domain"]] if watchlist_hit else [])
 
         if brand_label:
             note_vi = (
