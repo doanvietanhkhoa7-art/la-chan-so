@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 from app.core.config import settings
 from app.core.security import defang_url, normalize_url, resolve_and_validate_host
-from app.db.database import save_scan
+from app.db.database import get_previous_scan_for_url, save_scan
 from app.models.schemas import (
     BrandImpersonationInfo,
     DgaInfo,
@@ -32,6 +32,7 @@ from app.models.schemas import (
     SandboxAuditResult,
     ScanResult,
     SslInfo,
+    TemporalDiffInfo,
     ThreatIntelResult,
     ThreatSourceStatus,
     VisionAuditResult,
@@ -972,6 +973,48 @@ async def scan_url(
     duration_ms = int((time.perf_counter() - started) * 1000)
     scanned_at = datetime.now(timezone.utc).isoformat()
 
+    # Cấp 76: So sánh thay đổi theo thời gian (Temporal Diff) so với lần quét trước đó của cùng URL/tên miền
+    temporal_diff = TemporalDiffInfo(has_previous_scan=False)
+    prev_scan = get_previous_scan_for_url(
+        final_parsed.normalized_url,
+        final_parsed.registered_domain,
+        exclude_scan_id=scan_id,
+    )
+    if prev_scan:
+        prev_score = int(prev_scan.get("risk_score", 0))
+        prev_verdict = str(prev_scan.get("verdict") or "safe")
+        delta = final_score - prev_score
+        changes_vi: list[str] = []
+        if prev_verdict != verdict:
+            changes_vi.append(f"Mức độ an toàn thay đổi: {prev_verdict.upper()} → {verdict.upper()} ({prev_score} → {final_score}/100).")
+        elif abs(delta) >= 10:
+            sign = "+" if delta > 0 else ""
+            changes_vi.append(f"Điểm rủi ro biến động {sign}{delta} điểm ({prev_score} → {final_score}/100).")
+        prev_forms = len(((prev_scan.get("sandbox_audit") or {}).get("sensitive_forms_audit")) or [])
+        curr_forms = len(sandbox_audit.sensitive_forms_audit) if sandbox_audit else 0
+        if curr_forms > prev_forms:
+            changes_vi.append(f"Phát hiện biểu mẫu nhạy cảm (Mật khẩu/OTP) mới xuất hiện ({prev_forms} → {curr_forms} form)!")
+        prev_exfil = len(((prev_scan.get("sandbox_audit") or {}).get("exfiltration_endpoints")) or [])
+        curr_exfil = len(sandbox_audit.exfiltration_endpoints) if sandbox_audit else 0
+        if curr_exfil > prev_exfil:
+            changes_vi.append(f"Xuất hiện đích tuồn dữ liệu mới ({prev_exfil} → {curr_exfil} endpoint)!")
+        changed = len(changes_vi) > 0
+        temporal_diff = TemporalDiffInfo(
+            has_previous_scan=True,
+            previous_scan_id=str(prev_scan.get("scan_id") or ""),
+            previous_scanned_at=str(prev_scan.get("scanned_at") or ""),
+            previous_risk_score=prev_score,
+            previous_verdict=prev_verdict,
+            risk_score_delta=delta,
+            changed=changed,
+            changes_vi=changes_vi,
+            summary_vi=(
+                " · ".join(changes_vi)
+                if changed
+                else f"Ổn định so với lần quét gần nhất ({prev_score}/100 · {prev_verdict})."
+            ),
+        )
+
     result = ScanResult(
         scan_id=scan_id,
         scanned_at=scanned_at,
@@ -1007,6 +1050,7 @@ async def scan_url(
         xai_explanation=xai_exp,
         official_comparison=official_comparison,
         shop_trust=shop_trust,
+        temporal_diff=temporal_diff,
         risk_factors=factors,
     )
 

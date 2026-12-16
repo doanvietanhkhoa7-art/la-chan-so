@@ -98,6 +98,15 @@ def submit_community_report(
     safe_alias = (reporter_alias or "Hiệp sĩ Ẩn danh").strip()[:60] or "Hiệp sĩ Ẩn danh"
     safe_cat = (category or "phishing").strip()[:60] or "phishing"
 
+    # Cấp 74: Kiểm tra điểm uy tín người báo cáo — giảm trọng số / chống đầu độc dữ liệu nếu liên tục báo cáo oan
+    rep = get_reporter_reputation(safe_alias)
+    if rep["poison_suspected"] and status == "needs_review":
+        status = "rejected_clean"
+        verify_note = (
+            f"Đã hạ trọng số chống đầu độc dữ liệu (uy tín người gửi {rep['reputation_score']}/100): "
+            "cần bằng chứng kỹ thuật mức nguy hiểm cao từ AI mới đưa vào Radar."
+        )
+
     insert_sql = """
         INSERT OR REPLACE INTO community_reports (
             report_id, created_at, normalized_url, defanged_url, registered_domain,
@@ -185,3 +194,69 @@ def get_scam_radar(limit: int = 12) -> CommunityRadarResponse:
         top_categories=top_cats,
         recent_verified_reports=recent_models,
     )
+
+
+def get_reporter_reputation(reporter_alias: str) -> dict[str, Any]:
+    """Cấp 74: Tính điểm uy tín (0–100) cho từng tài khoản cộng đồng & phát hiện hành vi cố tình báo cáo oan (đầu độc)."""
+    clean_alias = (reporter_alias or "").strip()[:60]
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT verification_status FROM community_reports
+            WHERE LOWER(reporter_alias) = LOWER(?)
+            """,
+            (clean_alias,),
+        ).fetchall()
+    total = len(rows)
+    verified = sum(1 for r in rows if r["verification_status"] == "verified_malicious")
+    rejected = sum(1 for r in rows if r["verification_status"] == "rejected_clean")
+    score = max(0, min(100, 60 + verified * 10 - rejected * 25))
+    poison_suspected = rejected >= 2 and rejected > verified
+    return {
+        "reporter_alias": clean_alias,
+        "total_reports": total,
+        "verified_count": verified,
+        "rejected_false_count": rejected,
+        "reputation_score": score,
+        "poison_suspected": poison_suspected,
+        "tier_vi": (
+            "⚠️ Nghi ngờ báo cáo oan / Giảm trọng số"
+            if poison_suspected
+            else "🏆 Hiệp sĩ Uy tín cao"
+            if score >= 80
+            else "🛡️ Cộng tác viên"
+        ),
+    }
+
+
+def list_community_reputation_board(limit: int = 15) -> list[dict[str, Any]]:
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT reporter_alias,
+                   COUNT(*) AS total,
+                   SUM(CASE WHEN verification_status = 'verified_malicious' THEN 1 ELSE 0 END) AS verified,
+                   SUM(CASE WHEN verification_status = 'rejected_clean' THEN 1 ELSE 0 END) AS rejected
+            FROM community_reports
+            GROUP BY LOWER(reporter_alias)
+            ORDER BY verified DESC, total DESC
+            LIMIT ?
+            """,
+            (max(1, min(50, int(limit))),),
+        ).fetchall()
+    out = []
+    for r in rows:
+        ver = int(r["verified"] or 0)
+        rej = int(r["rejected"] or 0)
+        score = max(0, min(100, 60 + ver * 10 - rej * 25))
+        out.append(
+            {
+                "reporter_alias": r["reporter_alias"],
+                "total_reports": int(r["total"] or 0),
+                "verified_count": ver,
+                "rejected_false_count": rej,
+                "reputation_score": score,
+                "poison_suspected": rej >= 2 and rej > ver,
+            }
+        )
+    return out

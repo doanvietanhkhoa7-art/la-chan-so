@@ -497,6 +497,7 @@
     if (tabId === "community-hub") {
       loadCommunityRadar();
       loadOfficialBulletins();
+      loadTransparencyAndPlaybooks();
       if (!simQuestionsAll.length) loadSimulator();
     }
     if (tabId === "judge-tools") {
@@ -1050,6 +1051,21 @@
     scanMetaText.textContent = `Mã #${data.scan_id} · ${data.duration_ms} ms`;
     resetScanFeedbackUi(data.scan_id, data.verdict);
     maybeDispatchFamilyRedAlert(data);
+
+    // Cấp 76: So sánh thay đổi trang theo thời gian (Temporal Diff)
+    const tdBox = document.getElementById("temporalDiffBox");
+    const foreBox = document.getElementById("forensicOutputBox");
+    if (foreBox) { foreBox.className = "panel-result"; foreBox.textContent = ""; }
+    if (tdBox) {
+      const td = data.temporal_diff;
+      if (td && td.has_previous_scan) {
+        tdBox.className = `panel-result show ${td.changed ? "suspicious" : "safe"}`;
+        tdBox.textContent = `🕒 So sánh lịch sử (Cấp 76): ${td.summary_vi}`;
+      } else {
+        tdBox.className = "panel-result";
+        tdBox.textContent = "";
+      }
+    }
 
     if (isSeniorMode && data.verdict !== "safe" && lastSpeechText) {
       speakVietnamese(lastSpeechText, "main");
@@ -3709,9 +3725,243 @@
       watchlistFeedback.className = "panel-result show safe";
       watchlistFeedback.textContent = `✓ ${res.data.message_vi}`;
       loadWatchlistUi();
+
+  // ==================== GIAI ĐOẠN VIII (CẤP 71 SHA-256, CẤP 72 TAKEDOWN, CẤP 73/75/77/78/79) ====================
+  const copyReportLinkBtn = document.getElementById("copyReportLinkBtn");
+  const forensicPackBtn = document.getElementById("forensicPackBtn");
+  const takedownDraftBtn = document.getElementById("takedownDraftBtn");
+  const forensicOutputBox = document.getElementById("forensicOutputBox");
+
+  if (copyReportLinkBtn) {
+    copyReportLinkBtn.addEventListener("click", async () => {
+      if (!lastScanDataForCard || !lastScanDataForCard.scan_id) return;
+      const permUrl = `${window.location.origin}/?report=${encodeURIComponent(lastScanDataForCard.scan_id)}`;
+      try {
+        await navigator.clipboard.writeText(permUrl);
+        copyReportLinkBtn.textContent = "✓ Đã chép Link!";
+        setTimeout(() => { copyReportLinkBtn.textContent = "🔗 Link Báo cáo"; }, 2200);
+      } catch {
+        if (forensicOutputBox) {
+          forensicOutputBox.className = "panel-result show safe";
+          forensicOutputBox.textContent = `Liên kết xem lại an toàn: ${permUrl}`;
+        }
+      }
+    });
+  }
+
+  if (forensicPackBtn && forensicOutputBox) {
+    forensicPackBtn.addEventListener("click", async () => {
+      if (!lastScanDataForCard || !lastScanDataForCard.scan_id) return;
+      const res = await safeFetchJson(`/api/scans/${encodeURIComponent(lastScanDataForCard.scan_id)}/evidence-pack`);
+      if (!res.ok || !res.data) return;
+      forensicOutputBox.className = "panel-result show safe";
+      forensicOutputBox.innerHTML = "";
+      forensicOutputBox.appendChild(createEl("div", "factor-title", `🧾 Biên bản Pháp y Số SHA-256 (${res.data.duration_ms} ms)`));
+      forensicOutputBox.appendChild(createEl("pre", "code-block", res.data.printable_report_vi));
+    });
+  }
+
+  if (takedownDraftBtn && forensicOutputBox) {
+    takedownDraftBtn.addEventListener("click", async () => {
+      if (!lastScanDataForCard || !lastScanDataForCard.scan_id) return;
+      const res = await safeFetchJson(`/api/scans/${encodeURIComponent(lastScanDataForCard.scan_id)}/takedown-draft`);
+      if (!res.ok || !res.data) return;
+      forensicOutputBox.className = "panel-result show suspicious";
+      forensicOutputBox.innerHTML = "";
+      forensicOutputBox.appendChild(
+        createEl("div", "factor-title", `📨 Đơn Báo cáo Gỡ Trang Song ngữ (Đầu mối gợi ý: ${res.data.suggested_abuse_email})`)
+      );
+      forensicOutputBox.appendChild(createEl("pre", "code-block", `${res.data.draft_vi}\n\n--- ENGLISH ABUSE NOTICE ---\nSubject: ${res.data.subject_en}\n\n${res.data.draft_en}`));
+    });
+  }
+
+  async function loadTransparencyAndPlaybooks() {
+    const [trRes, suRes, pbRes] = await Promise.all([
+      safeFetchJson("/api/transparency/stats"),
+      safeFetchJson("/api/radar/surge-24h"),
+      safeFetchJson("/api/guides/playbooks"),
+    ]);
+    const trBox = document.getElementById("transparencyStatsBox");
+    if (trBox && trRes.ok && trRes.data) {
+      const d = trRes.data;
+      renderKvList(trBox, [
+        ["Tổng lượt quét đã xử lý", `${d.total_scans.toLocaleString("vi-VN")} lượt`],
+        ["Link Nguy hiểm cao đã chặn", `${d.dangerous_blocked.toLocaleString("vi-VN")} link`],
+        ["Cảnh báo sớm SSL (CT Logs)", `${d.ct_early_alerts_total.toLocaleString("vi-VN")} tên miền`],
+        ["Chống báo cáo oan cộng đồng", `${d.community_false_reports_blocked} báo cáo bị chặn`],
+        ["Thương hiệu VN được bảo vệ", `${d.brands_protected} tổ chức`],
+      ]);
+    }
+    const suBox = document.getElementById("surge24hBox");
+    if (suBox && suRes.ok && suRes.data) {
+      suBox.textContent = `🔥 Radar 24h (Z-score): ${suRes.data.status_vi}`;
+    }
+    const pbGrid = document.getElementById("audiencePlaybooksGrid");
+    if (pbGrid && pbRes.ok && pbRes.data && Array.isArray(pbRes.data.playbooks)) {
+      pbGrid.innerHTML = "";
+      pbRes.data.playbooks.forEach((pb) => {
+        const box = createEl("div", "ai-verdict-box");
+        box.appendChild(createEl("div", "ai-verdict-title", pb.title_vi));
+        const ul = createEl("ul", "ai-notes-list");
+        (pb.rules || []).forEach((r) => ul.appendChild(createEl("li", "", r)));
+        box.appendChild(ul);
+        pbGrid.appendChild(box);
+      });
+    }
+  }
+
+  const fpDisputeForm = document.getElementById("fpDisputeForm");
+  const fpDisputeResult = document.getElementById("fpDisputeResult");
+  if (fpDisputeForm && fpDisputeResult) {
+    fpDisputeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const url = (document.getElementById("disputeUrlInput")?.value || "").trim();
+      const org = (document.getElementById("disputeOrgInput")?.value || "").trim();
+      const reason = (document.getElementById("disputeReasonInput")?.value || "").trim();
+      if (!url || !org || !reason) {
+        fpDisputeResult.className = "panel-result show suspicious";
+        fpDisputeResult.textContent = "Vui lòng điền đường link, tên đơn vị và lý do khiếu nại báo nhầm.";
+        return;
+      }
+      const res = await safeFetchJson("/api/disputes/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url,
+          owner_org: org,
+          contact_email: (document.getElementById("disputeEmailInput")?.value || "").trim(),
+          reason_vi: reason,
+        }),
+      });
+      if (!res.ok || !res.data) {
+        fpDisputeResult.className = "panel-result show dangerous";
+        fpDisputeResult.textContent = res.error || "Không gửi được khiếu nại.";
+        return;
+      }
+      fpDisputeResult.className = "panel-result show safe";
+      fpDisputeResult.textContent = `✓ Mã #${res.data.dispute_id} — ${res.data.resolution_vi}`;
+    });
+  }
     });
   }
   loadWatchlistUi();
+
+  // ==================== GIAI ĐOẠN VIII (CẤP 71 SHA-256, CẤP 72 TAKEDOWN, CẤP 73/75/77/78/79) ====================
+  const copyReportLinkBtn = document.getElementById("copyReportLinkBtn");
+  const forensicPackBtn = document.getElementById("forensicPackBtn");
+  const takedownDraftBtn = document.getElementById("takedownDraftBtn");
+  const forensicOutputBox = document.getElementById("forensicOutputBox");
+
+  if (copyReportLinkBtn) {
+    copyReportLinkBtn.addEventListener("click", async () => {
+      if (!lastScanDataForCard || !lastScanDataForCard.scan_id) return;
+      const permUrl = `${window.location.origin}/?report=${encodeURIComponent(lastScanDataForCard.scan_id)}`;
+      try {
+        await navigator.clipboard.writeText(permUrl);
+        copyReportLinkBtn.textContent = "✓ Đã chép Link!";
+        setTimeout(() => { copyReportLinkBtn.textContent = "🔗 Link Báo cáo"; }, 2200);
+      } catch {
+        if (forensicOutputBox) {
+          forensicOutputBox.className = "panel-result show safe";
+          forensicOutputBox.textContent = `Liên kết xem lại an toàn: ${permUrl}`;
+        }
+      }
+    });
+  }
+
+  if (forensicPackBtn && forensicOutputBox) {
+    forensicPackBtn.addEventListener("click", async () => {
+      if (!lastScanDataForCard || !lastScanDataForCard.scan_id) return;
+      const res = await safeFetchJson(`/api/scans/${encodeURIComponent(lastScanDataForCard.scan_id)}/evidence-pack`);
+      if (!res.ok || !res.data) return;
+      forensicOutputBox.className = "panel-result show safe";
+      forensicOutputBox.innerHTML = "";
+      forensicOutputBox.appendChild(createEl("div", "factor-title", `🧾 Biên bản Pháp y Số SHA-256 (${res.data.duration_ms} ms)`));
+      forensicOutputBox.appendChild(createEl("pre", "code-block", res.data.printable_report_vi));
+    });
+  }
+
+  if (takedownDraftBtn && forensicOutputBox) {
+    takedownDraftBtn.addEventListener("click", async () => {
+      if (!lastScanDataForCard || !lastScanDataForCard.scan_id) return;
+      const res = await safeFetchJson(`/api/scans/${encodeURIComponent(lastScanDataForCard.scan_id)}/takedown-draft`);
+      if (!res.ok || !res.data) return;
+      forensicOutputBox.className = "panel-result show suspicious";
+      forensicOutputBox.innerHTML = "";
+      forensicOutputBox.appendChild(
+        createEl("div", "factor-title", `📨 Đơn Báo cáo Gỡ Trang Song ngữ (Đầu mối gợi ý: ${res.data.suggested_abuse_email})`)
+      );
+      forensicOutputBox.appendChild(createEl("pre", "code-block", `${res.data.draft_vi}\n\n--- ENGLISH ABUSE NOTICE ---\nSubject: ${res.data.subject_en}\n\n${res.data.draft_en}`));
+    });
+  }
+
+  async function loadTransparencyAndPlaybooks() {
+    const [trRes, suRes, pbRes] = await Promise.all([
+      safeFetchJson("/api/transparency/stats"),
+      safeFetchJson("/api/radar/surge-24h"),
+      safeFetchJson("/api/guides/playbooks"),
+    ]);
+    const trBox = document.getElementById("transparencyStatsBox");
+    if (trBox && trRes.ok && trRes.data) {
+      const d = trRes.data;
+      renderKvList(trBox, [
+        ["Tổng lượt quét đã xử lý", `${d.total_scans.toLocaleString("vi-VN")} lượt`],
+        ["Link Nguy hiểm cao đã chặn", `${d.dangerous_blocked.toLocaleString("vi-VN")} link`],
+        ["Cảnh báo sớm SSL (CT Logs)", `${d.ct_early_alerts_total.toLocaleString("vi-VN")} tên miền`],
+        ["Chống báo cáo oan cộng đồng", `${d.community_false_reports_blocked} báo cáo bị chặn`],
+        ["Thương hiệu VN được bảo vệ", `${d.brands_protected} tổ chức`],
+      ]);
+    }
+    const suBox = document.getElementById("surge24hBox");
+    if (suBox && suRes.ok && suRes.data) {
+      suBox.textContent = `🔥 Radar 24h (Z-score): ${suRes.data.status_vi}`;
+    }
+    const pbGrid = document.getElementById("audiencePlaybooksGrid");
+    if (pbGrid && pbRes.ok && pbRes.data && Array.isArray(pbRes.data.playbooks)) {
+      pbGrid.innerHTML = "";
+      pbRes.data.playbooks.forEach((pb) => {
+        const box = createEl("div", "ai-verdict-box");
+        box.appendChild(createEl("div", "ai-verdict-title", pb.title_vi));
+        const ul = createEl("ul", "ai-notes-list");
+        (pb.rules || []).forEach((r) => ul.appendChild(createEl("li", "", r)));
+        box.appendChild(ul);
+        pbGrid.appendChild(box);
+      });
+    }
+  }
+
+  const fpDisputeForm = document.getElementById("fpDisputeForm");
+  const fpDisputeResult = document.getElementById("fpDisputeResult");
+  if (fpDisputeForm && fpDisputeResult) {
+    fpDisputeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const url = (document.getElementById("disputeUrlInput")?.value || "").trim();
+      const org = (document.getElementById("disputeOrgInput")?.value || "").trim();
+      const reason = (document.getElementById("disputeReasonInput")?.value || "").trim();
+      if (!url || !org || !reason) {
+        fpDisputeResult.className = "panel-result show suspicious";
+        fpDisputeResult.textContent = "Vui lòng điền đường link, tên đơn vị và lý do khiếu nại báo nhầm.";
+        return;
+      }
+      const res = await safeFetchJson("/api/disputes/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url,
+          owner_org: org,
+          contact_email: (document.getElementById("disputeEmailInput")?.value || "").trim(),
+          reason_vi: reason,
+        }),
+      });
+      if (!res.ok || !res.data) {
+        fpDisputeResult.className = "panel-result show dangerous";
+        fpDisputeResult.textContent = res.error || "Không gửi được khiếu nại.";
+        return;
+      }
+      fpDisputeResult.className = "panel-result show safe";
+      fpDisputeResult.textContent = `✓ Mã #${res.data.dispute_id} — ${res.data.resolution_vi}`;
+    });
+  }
 
   // ==================== INIT LOADERS ====================
   async function loadFeedsStatus() {
@@ -3799,8 +4049,16 @@
   // Tự động quét khi được mở từ Chrome Extension MV3 / Widget (`/?scan=...`) hoặc mở thẳng Hồ sơ BGK (`/?mode=judge`)
   const qs = new URLSearchParams(window.location.search);
   const autoScanUrl = qs.get("scan");
+  const reportScanId = qs.get("report");
   const sharedText = qs.get("shared_text");
-  if (autoScanUrl) {
+  if (reportScanId) {
+    safeFetchJson(`/api/scans/${encodeURIComponent(reportScanId)}`).then((r) => {
+      if (r.ok && r.data) {
+        urlInput.value = r.data.input_url || "";
+        renderResult(r.data);
+      }
+    });
+  } else if (autoScanUrl) {
     urlInput.value = autoScanUrl;
     runScan(autoScanUrl);
   } else if (sharedText) {

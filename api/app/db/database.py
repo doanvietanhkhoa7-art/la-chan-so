@@ -295,6 +295,33 @@ def get_scan_by_id(scan_id: str, db_path: Path | None = None) -> dict[str, Any] 
         return json.loads(row["result_json"])
 
 
+def get_previous_scan_for_url(
+    final_url: str,
+    registered_domain: str,
+    *,
+    exclude_scan_id: str = "",
+    db_path: Path | None = None,
+) -> dict[str, Any] | None:
+    """Cấp 76: Tìm lượt quét gần nhất trước đó của cùng URL hoặc tên miền để so sánh thay đổi theo thời gian."""
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            """
+            SELECT result_json FROM scans
+            WHERE (LOWER(final_url) = LOWER(?) OR LOWER(registered_domain) = LOWER(?))
+              AND scan_id != ?
+            ORDER BY scanned_at DESC
+            LIMIT 1
+            """,
+            (final_url, registered_domain, exclude_scan_id),
+        ).fetchone()
+        if not row:
+            return None
+        try:
+            return json.loads(row["result_json"])
+        except json.JSONDecodeError:
+            return None
+
+
 def get_recent_scans(limit: int = 20, db_path: Path | None = None) -> list[dict[str, Any]]:
     with _connect(db_path) as conn:
         rows = conn.execute(

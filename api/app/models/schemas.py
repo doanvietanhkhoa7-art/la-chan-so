@@ -467,6 +467,18 @@ class ShopTrustResult(BaseModel):
     warning_signals_vi: list[str] = Field(default_factory=list)
 
 
+class TemporalDiffInfo(BaseModel):
+    has_previous_scan: bool = False
+    previous_scan_id: str | None = None
+    previous_scanned_at: str | None = None
+    previous_risk_score: int | None = None
+    previous_verdict: str | None = None
+    risk_score_delta: int = 0
+    changed: bool = False
+    changes_vi: list[str] = Field(default_factory=list)
+    summary_vi: str = ""
+
+
 class ScanResult(BaseModel):
     scan_id: str
     scanned_at: str
@@ -502,6 +514,7 @@ class ScanResult(BaseModel):
     xai_explanation: XaiExplanation | None = None
     official_comparison: OfficialComparisonInfo | None = None
     shop_trust: ShopTrustResult | None = None
+    temporal_diff: TemporalDiffInfo | None = None
     risk_factors: list[RiskFactor] = Field(default_factory=list)
 
 
@@ -719,6 +732,13 @@ class WatchlistCreateRequest(BaseModel):
     domain: str = Field(..., min_length=3, max_length=255)
     org_name: str = Field(..., min_length=2, max_length=100)
     contact_channel: str = Field(default="", max_length=120)
+
+
+class FpDisputeRequest(BaseModel):
+    url: str = Field(..., min_length=4, max_length=2048)
+    owner_org: str = Field(..., min_length=2, max_length=100)
+    contact_email: str = Field(default="", max_length=120)
+    reason_vi: str = Field(..., min_length=5, max_length=500)
 
 
 class ApiKeyIssueRequest(BaseModel):

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.9" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.9.5" />
 </head>
 <body>
   <a href="#mainContent" class="sr-only">Chuyển nhanh tới nội dung chính</a>
@@ -27,7 +27,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.9</span>
+            <span class="level-pill">v1.9.5</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -158,9 +158,14 @@
                 <button type="button" class="btn btn-secondary" id="stopSpeakBtn" style="display: none;">⏹️ Dừng đọc</button>
                 <button type="button" class="btn btn-family" id="shareFamilyBtn">👨‍👩‍👧 Gửi hỏi Con/Cháu</button>
                 <button type="button" class="btn btn-secondary" id="downloadZaloCardBtn" title="Cấp 56: Xuất ảnh PNG thẻ cảnh báo rõ ràng để gửi ngay vào nhóm Zalo gia đình (< 1 giây)">📸 Ảnh gửi Zalo</button>
+                <button type="button" class="btn btn-secondary" id="copyReportLinkBtn" title="Cấp 77: Sao chép liên kết xem lại kết quả an toàn cố định (/?report=...)">🔗 Link Báo cáo</button>
+                <button type="button" class="btn btn-secondary" id="forensicPackBtn" title="Cấp 71: Xuất Biên bản Bằng chứng Pháp y Số có mã băm SHA-256 (< 2s)">🧾 Biên bản SHA-256</button>
+                <button type="button" class="btn btn-secondary" id="takedownDraftBtn" title="Cấp 72: Soạn đơn báo cáo gỡ trang lừa đảo song ngữ Việt–Anh (< 10s)">📨 Đơn gỡ trang</button>
                 <button type="button" class="btn btn-secondary" id="copyCleanUrlBtn" style="display: none;" title="Sao chép đường link an toàn đã xóa sạch mã theo dõi quảng cáo">🧹 Sao chép Link Sạch</button>
                 <button type="button" class="btn btn-expert-inline" id="toggleExpertInlineBtn">🔬 Xem Báo cáo Kỹ thuật 5 Tầng</button>
               </div>
+              <div id="temporalDiffBox" class="panel-result" style="margin-top: 8px;" aria-live="polite"></div>
+              <div id="forensicOutputBox" class="panel-result" style="margin-top: 8px;" aria-live="polite"></div>
               <div id="familyShareFeedback" class="family-feedback"></div>
               <div id="scanFeedbackBar" class="verdict-action-bar" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(148,163,184,0.25); align-items: center;">
                 <span class="muted-p" style="margin: 0; font-size: 0.84rem;">Kết quả này có chính xác không?</span>
@@ -776,6 +781,44 @@
           </div>
           <div id="safetyQaResult" class="panel-result" aria-live="polite"></div>
         </div>
+
+        <!-- CẤP 73, 75, 78, 79: SÓNG BÙNG PHÁT 24H, BẢNG MINH BẠCH, KHIẾU NẠI BÁO NHẦM & CẨM NANG 3 ĐỐI TƯỢNG -->
+        <div class="grid-2" style="margin-top: 16px;">
+          <div class="card">
+            <div class="card-title">
+              <span>📈 Bảng Minh bạch Tác động &amp; Sóng Lừa đảo 24h (Cấp 73 &amp; 78)</span>
+              <span class="badge badge-safe">Tự cập nhật</span>
+            </div>
+            <div id="transparencyStatsBox" class="kv-list"></div>
+            <div id="surge24hBox" class="panel-result show" style="margin-top: 10px;">Đang theo dõi Z-score sóng lừa đảo 24h...</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>⚖️ Cổng Khiếu nại Báo nhầm Cho Chủ Website (Cấp 75)</span>
+              <span class="badge badge-official">Tái kiểm &lt; 24h</span>
+            </div>
+            <p class="muted-p">Nếu bạn là chủ quản website sạch bị cảnh báo nhầm, hãy gửi yêu cầu để hệ thống tự động tái kiểm ngay lập tức &amp; cập nhật minh bạch:</p>
+            <form id="fpDisputeForm" class="stack-form" novalidate>
+              <input type="text" id="disputeUrlInput" class="url-input" placeholder="Đường link website của bạn (vd: https://clb-stem.edu.vn)" />
+              <div class="inline-inputs">
+                <input type="text" id="disputeOrgInput" class="url-input" placeholder="Tên đơn vị / chủ quản" />
+                <input type="email" id="disputeEmailInput" class="url-input" placeholder="Email liên hệ (tùy chọn)" />
+              </div>
+              <input type="text" id="disputeReasonInput" class="url-input" placeholder="Lý do đề nghị xem xét lại..." />
+              <button type="submit" class="btn btn-primary btn-sm">Gửi Yêu cầu Tái kiểm</button>
+            </form>
+            <div id="fpDisputeResult" class="panel-result" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="card" id="audiencePlaybooksCard" style="margin-top: 16px;">
+          <div class="card-title">
+            <span>📚 Cẩm nang Nhanh 5 Nguyên tắc Vàng Theo Đối tượng (Cấp 79)</span>
+            <span class="badge badge-official">Học sinh · Phụ huynh · Chủ Shop</span>
+          </div>
+          <div id="audiencePlaybooksGrid" class="grid-3"></div>
+        </div>
       </div>
 
       <!-- SUB-TAB 3C: RADAR GIÁM SÁT CERTIFICATE TRANSPARENCY LOGS THỜI GIAN THỰC (CẤP 11) -->
@@ -1362,12 +1405,12 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.9</strong> (Cấp 70/100 · Bot Telegram 0đ · Extension v2 Đa trình duyệt · Batch 200 URL · Watchlist CT · Lead-time vs GSB) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.9.5</strong> (Cấp 80/100 · Biên bản SHA-256 · Đơn gỡ trang · Sóng 24h Z-score · Khiếu nại Báo nhầm · Minh bạch Tác động) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>
   </footer>
 
-  <script src="/static/app.js?v=1.9"></script>
+  <script src="/static/app.js?v=1.9.5"></script>
 </body>
 </html>

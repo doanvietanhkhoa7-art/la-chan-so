@@ -1,4 +1,4 @@
-"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.9 (Cấp 1 → Cấp 70 / 100 · ViSEF THPT 2027)."""
+"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.9.5 (Cấp 1 → Cấp 80 / 100 · ViSEF THPT 2027)."""
 
 from __future__ import annotations
 
@@ -52,6 +52,7 @@ from app.models.schemas import (
     FamilyPairRequest,
     FeedStatusResponse,
     FileAuditResult,
+    FpDisputeRequest,
     HealthResponse,
     JobScamRequest,
     LabScenarioSummary,
@@ -83,7 +84,11 @@ from app.services.call_audio_auditor import (
     MAX_CALL_AUDIO_BYTES,
     analyze_call_audio_or_transcript,
 )
-from app.services.community_service import get_scam_radar, submit_community_report
+from app.services.community_service import (
+    get_scam_radar,
+    list_community_reputation_board,
+    submit_community_report,
+)
 from app.services.ct_monitor import (
     ct_stream_worker,
     evaluate_ct_certificate_event,
@@ -112,6 +117,7 @@ from app.services.file_auditor import (
     audit_uploaded_file_bytes,
     build_demo_sample_file,
 )
+from app.services.forensic_report import build_forensic_evidence_pack, build_takedown_draft
 from app.services.image_forensics import inspect_image_editing_signals
 from app.services.job_scam_auditor import audit_job_posting
 from app.services.message_link_auditor import audit_links_in_message
@@ -151,7 +157,12 @@ from app.services.threat_intel import (
 from app.services.vision_auditor import load_brand_vault
 from app.services.watchlist_and_dispute import (
     add_watchlist_domain,
+    compute_scam_surge_24h,
+    get_audience_playbooks,
+    get_impact_transparency_stats,
+    list_fp_disputes,
     list_watchlist_domains,
+    submit_fp_dispute,
 )
 
 if str(settings.repo_root) not in sys.path:
@@ -1339,6 +1350,71 @@ async def add_watchlist_endpoint(payload: WatchlistCreateRequest) -> dict:
 async def list_watchlist_endpoint() -> list[dict]:
     """Cấp 67: Liệt kê các tên miền Trường học & Shop đang được bảo vệ bởi Watchlist CT Logs."""
     return list_watchlist_domains()
+
+
+# ======================== CẤP 71–80: PHÁP Y SỐ SHA-256, TAKEDOWN, SURGE 24H, KHIẾU NẠI FP & MINH BẠCH ========================
+
+
+@app.get("/api/scans/{scan_id}/evidence-pack", tags=["Level 71 - Forensic Evidence SHA-256"])
+async def read_scan_evidence_pack(scan_id: str) -> dict:
+    """Cấp 71: Xuất Biên bản Bằng chứng Pháp y Số có mã băm niêm phong SHA-256 (< 2 giây)."""
+    data = get_scan_by_id(scan_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="Không tìm thấy lượt quét này để xuất biên bản.")
+    return build_forensic_evidence_pack(data)
+
+
+@app.get("/api/scans/{scan_id}/takedown-draft", tags=["Level 72 - Abuse Takedown Draft"])
+async def read_scan_takedown_draft(scan_id: str) -> dict:
+    """Cấp 72: Soạn sẵn đơn báo cáo gỡ trang lừa đảo song ngữ Việt–Anh kèm đầu mối abuse (< 10 giây)."""
+    data = get_scan_by_id(scan_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="Không tìm thấy lượt quét này để soạn đơn gỡ trang.")
+    return build_takedown_draft(data)
+
+
+@app.get("/api/radar/surge-24h", tags=["Level 73 - 24h Scam Surge Detector"])
+async def read_scam_surge_24h() -> dict:
+    """Cấp 73: Phát hiện sóng lừa đảo bùng phát trong 24 giờ gần nhất theo Z-score từng thương hiệu."""
+    return compute_scam_surge_24h()
+
+
+@app.get("/api/community/reputation", tags=["Level 74 - Reporter Reputation & Anti-Poisoning"])
+async def read_community_reputation(limit: int = Query(default=15, ge=1, le=50)) -> list[dict]:
+    """Cấp 74: Bảng điểm uy tín cộng đồng & trạng thái phát hiện tài khoản cố tình báo cáo oan."""
+    return list_community_reputation_board(limit=limit)
+
+
+@app.post("/api/disputes/submit", tags=["Level 75 - False-Positive Dispute Portal"])
+async def submit_fp_dispute_endpoint(payload: FpDisputeRequest) -> dict:
+    """Cấp 75: Cổng Khiếu nại Báo nhầm cho Chủ Website — tự động tái kiểm ngay lập tức & cam kết SLA < 24 giờ."""
+    try:
+        return submit_fp_dispute(
+            url=payload.url,
+            owner_org=payload.owner_org,
+            contact_email=payload.contact_email,
+            reason_vi=payload.reason_vi,
+        )
+    except (InvalidUrlError, UnsafeTargetError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/disputes", tags=["Level 75 - False-Positive Dispute Portal"])
+async def list_fp_disputes_endpoint(limit: int = Query(default=20, ge=1, le=100)) -> list[dict]:
+    """Cấp 75: Liệt kê các yêu cầu khiếu nại báo nhầm và trạng thái tái kiểm minh bạch."""
+    return list_fp_disputes(limit=limit)
+
+
+@app.get("/api/transparency/stats", tags=["Level 78 - Impact Transparency Dashboard"])
+async def read_impact_transparency() -> dict:
+    """Cấp 78: Bảng Minh bạch Tác động tự cập nhật (số link chặn, chiêu phổ biến, độ chính xác H1)."""
+    return get_impact_transparency_stats()
+
+
+@app.get("/api/guides/playbooks", tags=["Level 79 - Audience Quick Playbooks"])
+async def read_audience_playbooks() -> dict:
+    """Cấp 79: Cẩm nang nhanh 5 nguyên tắc vàng theo 3 nhóm đối tượng (Học sinh, Phụ huynh, Người bán hàng)."""
+    return get_audience_playbooks()
 
 
 # ======================== CẤP 10: OPEN API v1, API KEYS & DEMO DỰ PHÒNG ========================

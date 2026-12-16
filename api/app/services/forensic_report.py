@@ -30,7 +30,6 @@ def build_forensic_evidence_pack(scan_dict: dict[str, Any]) -> dict[str, Any]:
 
     core_payload = {
         "schema_version": "lachanso-forensic-v1.0",
-        "generated_utc": generated_utc,
         "scan_id": scan_dict.get("scan_id", ""),
         "scanned_at_utc": scan_dict.get("scanned_at", ""),
         "defanged_url": scan_dict.get("defanged_final_url") or defang_url(str(scan_dict.get("final_url", ""))),
