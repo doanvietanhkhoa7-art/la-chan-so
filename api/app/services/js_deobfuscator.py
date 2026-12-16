@@ -81,9 +81,32 @@ class JsSyntaxAuditResult:
     indirect_eval_detected: bool = False
 
 
+_REGEX_PRECEDING_CHARS = frozenset("(=,:[!&|?{};\n+-*%^~<>")
+_REGEX_PRECEDING_KEYWORDS = frozenset(
+    {
+        "return",
+        "case",
+        "throw",
+        "typeof",
+        "void",
+        "delete",
+        "in",
+        "instanceof",
+        "of",
+        "new",
+        "yield",
+        "await",
+        "do",
+        "else",
+    }
+)
+
+
 def strip_js_comments(code: str) -> tuple[str, int]:
     """
-    Cấp 22 — Lexer nhẹ loại bỏ comment `//...` và `/*...*/` mà tuyệt đối KHÔNG cắt nhầm `https://` bên trong chuỗi!
+    Cấp 22 — Lexer nhẹ loại bỏ comment `//...` và `/*...*/` mà tuyệt đối KHÔNG cắt nhầm:
+    - `https://` bên trong chuỗi (`'...'`, `"..."`, `` `...` ``)
+    - Regex literal kiểu `/https?:\\/\\//` trên mã JS đã minify 1 dòng!
     """
     if not code:
         return "", 0
@@ -92,6 +115,15 @@ def strip_js_comments(code: str) -> tuple[str, int]:
     n = len(code)
     comments_removed = 0
     in_quote: str | None = None
+    last_sig_char = ""
+    last_word = ""
+    cur_word: list[str] = []
+
+    def _flush_word() -> None:
+        nonlocal last_word
+        if cur_word:
+            last_word = "".join(cur_word)
+            cur_word.clear()
 
     while i < n:
         ch = code[i]
@@ -103,10 +135,13 @@ def strip_js_comments(code: str) -> tuple[str, int]:
                 continue
             if ch == in_quote:
                 in_quote = None
+                last_sig_char = ch
+                last_word = ""
             i += 1
             continue
 
         if ch in ("'", '"', "`"):
+            _flush_word()
             in_quote = ch
             out.append(ch)
             i += 1
@@ -115,12 +150,14 @@ def strip_js_comments(code: str) -> tuple[str, int]:
         if ch == "/" and i + 1 < n:
             nxt = code[i + 1]
             if nxt == "/":
+                _flush_word()
                 comments_removed += 1
                 i += 2
                 while i < n and code[i] != "\n":
                     i += 1
                 continue
             if nxt == "*":
+                _flush_word()
                 comments_removed += 1
                 i += 2
                 while i + 1 < n and not (code[i] == "*" and code[i + 1] == "/"):
@@ -129,7 +166,52 @@ def strip_js_comments(code: str) -> tuple[str, int]:
                 out.append(" ")
                 continue
 
+            # Kiểm tra Regex literal `/pattern/flags` (sau toán tử/dấu mở hoặc từ khóa biểu thức)
+            _flush_word()
+            can_start_regex = (
+                last_sig_char == ""
+                or last_sig_char in _REGEX_PRECEDING_CHARS
+                or last_word in _REGEX_PRECEDING_KEYWORDS
+            )
+            if can_start_regex:
+                out.append(ch)
+                i += 1
+                in_char_class = False
+                while i < n:
+                    rc = code[i]
+                    if rc == "\n":
+                        # Regex không thể kéo qua dòng mới trong JS chuẩn — tránh nuốt nhầm mã nếu lỗi cú pháp
+                        out.append(rc)
+                        i += 1
+                        break
+                    out.append(rc)
+                    if rc == "\\" and i + 1 < n:
+                        out.append(code[i + 1])
+                        i += 2
+                        continue
+                    if rc == "[":
+                        in_char_class = True
+                    elif rc == "]":
+                        in_char_class = False
+                    elif rc == "/" and not in_char_class:
+                        i += 1
+                        break
+                    i += 1
+                last_sig_char = "/"
+                last_word = ""
+                continue
+
         out.append(ch)
+        if ch.isalnum() or ch in ("_", "$"):
+            cur_word.append(ch)
+            last_sig_char = ch
+        else:
+            _flush_word()
+            if ch == "\n":
+                last_sig_char = "\n"
+            elif not ch.isspace():
+                last_sig_char = ch
+                last_word = ""
         i += 1
 
     return "".join(out), comments_removed

@@ -2,7 +2,7 @@
 Dịch vụ Cộng đồng 'Hiệp sĩ Lá Chắn Số' & Bản đồ Radar Lừa đảo (Cấp 8):
 - Cơ chế Chống Báo cáo Oan / Chống Phá hoại (Anti-Abuse AI Verification):
   * Mọi đường link do cộng đồng gửi KHÔNG BAO GIỜ bị đưa thẳng vào danh sách đen
-  * Hệ thống tự động kiểm tra Bảo chứng 105 Thương hiệu Chính chủ VN + Trang uy tín toàn cầu + .gov.vn/.edu.vn
+  * Hệ thống tự động kiểm tra Bảo chứng 244 Thương hiệu Chính chủ VN + Trang uy tín toàn cầu + .gov.vn/.edu.vn
     => lập tức TỪ CHỐI các báo cáo oan nhắm vào `google.com`, `vnexpress.net`, `vietcombank.com.vn`...
   * Các link khác được kiểm chứng chéo qua Tầng 1 Threat DB + Tầng 2 (37 Đặc trưng + ML Zero-Day) trước khi công bố lên Radar!
 """

@@ -26,6 +26,7 @@ from app.db.database import (
     update_feed_error,
 )
 from app.models.schemas import FeedItemStatus, FeedStatusResponse, ThreatIntelResult, ThreatSourceStatus
+from app.services.free_hosting_detector import is_public_multitenant_host
 
 OPENPHISH_FEED_URL = "https://openphish.com/feed.txt"
 PHISHING_ARMY_FEED_URL = "https://phishing.army/download/phishing_army_blocklist.txt"
@@ -41,7 +42,7 @@ OFFICIAL_EXACT_HOSTS: dict[str, str] = {
 
 
 def load_official_whitelist() -> dict[str, str]:
-    """Hợp nhất danh sách chính chủ từ vn_brands_registry.json (105+ thương hiệu) và vn_official_whitelist.json."""
+    """Hợp nhất danh sách chính chủ từ vn_brands_registry.json (244 thương hiệu) và vn_official_whitelist.json."""
     global _OFFICIAL_WHITELIST_CACHE
     if _OFFICIAL_WHITELIST_CACHE is not None:
         return _OFFICIAL_WHITELIST_CACHE
@@ -340,16 +341,32 @@ async def check_threat_intel(
     urls: list[str],
     hostnames: list[str],
     final_registered_domain: str,
+    *,
+    final_hostname: str | None = None,
+    final_path: str = "",
 ) -> ThreatIntelResult:
     """Kiểm tra tổng hợp Tầng 1 trên cả nguồn cục bộ (SQLite) và API tùy chọn."""
     whitelist = load_official_whitelist()
-    exact_brand = None
-    for h in reversed(hostnames):
-        hl = (h or "").strip().lower()
-        if hl in OFFICIAL_EXACT_HOSTS:
-            exact_brand = OFFICIAL_EXACT_HOSTS[hl]
-            break
-    brand_name = exact_brand or whitelist.get(final_registered_domain.lower())
+    target_host = (final_hostname or "").strip().lower()
+    target_path = final_path or ""
+    if not target_host and urls:
+        sp = urlsplit(urls[-1])
+        target_host = (sp.hostname or "").strip().lower()
+        if not target_path:
+            target_path = sp.path or ""
+    if not target_host and hostnames:
+        target_host = (hostnames[-1] or "").strip().lower()
+
+    # Chỉ đối chiếu OFFICIAL_EXACT_HOSTS trên hostname ĐÍCH CUỐI (không duyệt URL nguồn trước redirect!)
+    exact_brand = OFFICIAL_EXACT_HOSTS.get(target_host) if target_host else None
+    if exact_brand is not None:
+        brand_name = exact_brand
+    elif is_public_multitenant_host(target_host, target_path):
+        # Chống bypass: sites.google.com, docs.google.com/forms, storage.googleapis.com, forms.office.com
+        # KHÔNG được kế thừa danh sách chính chủ từ tên miền cha (google.com / office.com)!
+        brand_name = None
+    else:
+        brand_name = whitelist.get(final_registered_domain.lower())
     is_whitelisted = brand_name is not None
 
     local_matches = query_threat_matches(urls=urls, hostnames=hostnames)

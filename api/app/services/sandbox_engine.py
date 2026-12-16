@@ -483,14 +483,26 @@ def _run_sandbox_sync(
                             if not _is_safe_public_host_cached(js_host, dns_cache):
                                 capture.ssrf_subrequests_blocked += 1
                                 continue
-                            jr = js_client.get(js_url)
-                            if jr.status_code == 200 and len(jr.text) <= 80_000:
-                                scripts_collected.append(
-                                    {
-                                        "source": f"external_js: {defang_url(js_url[:140])}",
-                                        "content": jr.text[:60_000],
-                                    }
-                                )
+                            with js_client.stream("GET", js_url) as jr:
+                                if jr.status_code != 200:
+                                    continue
+                                chunks: list[bytes] = []
+                                total_b = 0
+                                too_big = False
+                                for chunk in jr.iter_bytes():
+                                    total_b += len(chunk)
+                                    if total_b > 80_000:
+                                        too_big = True
+                                        break
+                                    chunks.append(chunk)
+                                if not too_big and chunks:
+                                    js_txt = b"".join(chunks).decode("utf-8", errors="ignore")
+                                    scripts_collected.append(
+                                        {
+                                            "source": f"external_js: {defang_url(js_url[:140])}",
+                                            "content": js_txt[:60_000],
+                                        }
+                                    )
                         except Exception:
                             continue
             capture.scripts = scripts_collected
@@ -619,12 +631,19 @@ async def _fetch_cloud_screenshot_bytes(target_url: str) -> bytes | None:
 
     async def _try_provider(client: httpx.AsyncClient, url: str, timeout_s: float) -> bytes | None:
         try:
-            resp = await client.get(url, timeout=timeout_s)
-            if resp.status_code != 200:
-                return None
-            ctype = (resp.headers.get("content-type") or "").lower()
-            if ("image/png" in ctype or "image/jpeg" in ctype or "image/webp" in ctype) and len(resp.content) >= 10_000:
-                return resp.content
+            async with client.stream("GET", url, timeout=timeout_s) as resp:
+                if resp.status_code != 200:
+                    return None
+                ctype = (resp.headers.get("content-type") or "").lower()
+                if not ("image/png" in ctype or "image/jpeg" in ctype or "image/webp" in ctype):
+                    return None
+                buf = bytearray()
+                async for chunk in resp.aiter_bytes():
+                    buf.extend(chunk)
+                    if len(buf) > 5 * 1024 * 1024:
+                        return None
+                if len(buf) >= 10_000:
+                    return bytes(buf)
         except Exception:
             return None
         return None
@@ -693,22 +712,27 @@ async def execute_lightweight_cloud_probe(
                 timeout=6.0,
                 headers={"User-Agent": SANDBOX_USER_AGENT, "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.8"},
             ) as client:
-                resp = await client.get(target_url)
-                capture.http_status = resp.status_code
-                capture.response_headers = {k.lower(): v[:240] for k, v in resp.headers.items()}
-                ctype = (resp.headers.get("content-type") or "").lower()
-                if "html" in ctype or "xml" in ctype or not ctype:
-                    html = resp.text[:400_000]
-                    capture.html_dom = html
-                    soup = BeautifulSoup(html, "html.parser")
-                    if soup.title:
-                        capture.page_title = soup.title.get_text(" ", strip=True)[:180]
-                    capture.scripts = [
-                        {"source": f"inline_script #{idx}", "content": (sc.string or sc.get_text() or "").strip()[:40_000]}
-                        for idx, sc in enumerate(soup.find_all("script", src=False), start=1)
-                        if (sc.string or sc.get_text() or "").strip()
-                    ][:20]
-                    capture.executed = True
+                async with client.stream("GET", target_url) as resp:
+                    capture.http_status = resp.status_code
+                    capture.response_headers = {k.lower(): v[:240] for k, v in resp.headers.items()}
+                    ctype = (resp.headers.get("content-type") or "").lower()
+                    if "html" in ctype or "xml" in ctype or not ctype:
+                        raw_buf = bytearray()
+                        async for chunk in resp.aiter_bytes():
+                            raw_buf.extend(chunk)
+                            if len(raw_buf) >= 400_000:
+                                break
+                        html = bytes(raw_buf[:400_000]).decode(resp.encoding or "utf-8", errors="ignore")
+                        capture.html_dom = html
+                        soup = BeautifulSoup(html, "html.parser")
+                        if soup.title:
+                            capture.page_title = soup.title.get_text(" ", strip=True)[:180]
+                        capture.scripts = [
+                            {"source": f"inline_script #{idx}", "content": (sc.string or sc.get_text() or "").strip()[:40_000]}
+                            for idx, sc in enumerate(soup.find_all("script", src=False), start=1)
+                            if (sc.string or sc.get_text() or "").strip()
+                        ][:20]
+                        capture.executed = True
         except Exception as exc:
             capture.error = f"Không tải được HTML trực tiếp ({type(exc).__name__})."
 

@@ -1,6 +1,6 @@
 """
 Động cơ Phát hiện Giả mạo Thương hiệu Việt Nam (Cấp 2):
-- Đọc từ điển 105+ thương hiệu/ngân hàng/cơ quan nhà nước (`vn_brands_registry.json`)
+- Đọc từ điển 244 thương hiệu/ngân hàng/cơ quan nhà nước (`vn_brands_registry.json`)
 - Bảo vệ tên miền chính chủ & tên miền cơ quan/giáo dục kiểm duyệt chặt (.gov.vn, .edu.vn)
 - Phát hiện 5 kỹ thuật giả mạo phổ biến nhất:
   1. TLD Swap (đổi đuôi: vietcombank.xyz, vneid.top)
@@ -23,6 +23,7 @@ import tldextract
 
 from app.core.config import settings
 from app.core.security import ParsedUrl
+from app.services.free_hosting_detector import is_public_multitenant_host
 
 _TLD_EXTRACTOR = tldextract.TLDExtract(suffix_list_urls=())
 
@@ -282,13 +283,14 @@ def _has_phishing_context(all_tokens: set[str], full_lower: str) -> bool:
 
 def detect_brand_impersonation(parsed: ParsedUrl) -> BrandDetectionResult:
     """
-    Phân tích toàn diện xem đường link có đang giả mạo một trong 105+ thương hiệu Việt Nam/Quốc tế hay không.
+    Phân tích toàn diện xem đường link có đang giả mạo một trong 244 thương hiệu Việt Nam/Quốc tế hay không.
     """
     brands = load_brands_registry()
     domain_map = get_official_domain_map()
 
     reg_domain = parsed.registered_domain.lower()
-    if reg_domain in domain_map:
+    is_multitenant = is_public_multitenant_host(parsed.ascii_host, parsed.path)
+    if reg_domain in domain_map and not is_multitenant:
         brand = domain_map[reg_domain]
         return BrandDetectionResult(
             is_official=True,
@@ -334,11 +336,29 @@ def detect_brand_impersonation(parsed: ParsedUrl) -> BrandDetectionResult:
     sld_raw = (ext.domain or "").lower()
     tld_raw = (ext.suffix or "").lower()
     subdomain_raw = (ext.subdomain or "").lower()
+    # Chuẩn hóa đuôi thử nghiệm RFC 2606 (.invalid / .test / .example) không nằm trong PSL công cộng
+    if not tld_raw and "." in parsed.ascii_host:
+        raw_parts = parsed.ascii_host.lower().rsplit(".", 1)
+        if raw_parts[1] in ("invalid", "test", "example"):
+            left_parts = raw_parts[0].rsplit(".", 1)
+            if len(left_parts) == 2:
+                subdomain_raw, sld_raw = left_parts[0], left_parts[1]
+            else:
+                subdomain_raw, sld_raw = "", left_parts[0]
+            tld_raw = raw_parts[1]
 
     # Dùng cả unicode_host để phát hiện homoglyph Cyrillic/tiếng Việt có dấu
     unicode_ext = _TLD_EXTRACTOR(parsed.unicode_host)
     sld_unicode = (unicode_ext.domain or sld_raw).lower()
     sub_unicode = (unicode_ext.subdomain or subdomain_raw).lower()
+    if not unicode_ext.suffix and "." in parsed.unicode_host:
+        u_parts = parsed.unicode_host.lower().rsplit(".", 1)
+        if u_parts[1] in ("invalid", "test", "example"):
+            u_left = u_parts[0].rsplit(".", 1)
+            if len(u_left) == 2:
+                sub_unicode, sld_unicode = u_left[0], u_left[1]
+            else:
+                sub_unicode, sld_unicode = "", u_left[0]
 
     sld_compact = re.sub(r"[^a-z0-9]", "", sld_raw)
     sld_tokens = _tokenize(sld_raw)
@@ -354,6 +374,7 @@ def detect_brand_impersonation(parsed: ParsedUrl) -> BrandDetectionResult:
     path_query_lower = f"{parsed.path} {parsed.query}".lower()
     path_tokens = _tokenize(path_query_lower)
     path_compact = re.sub(r"[^a-z0-9]", "", parsed.path.lower())
+    path_skeletons = generate_homoglyph_skeletons(path_query_lower) if is_multitenant else set()
 
     all_tokens = set(sld_tokens) | set(sub_tokens) | set(path_tokens)
     high_risk_tld = tld_raw.split(".")[-1] in HIGH_RISK_TLDS if tld_raw else False
@@ -380,6 +401,8 @@ def detect_brand_impersonation(parsed: ParsedUrl) -> BrandDetectionResult:
         "azurewebsites.net": "microsoft",
     }
     skip_brand_id = hosting_own_brands.get(reg_domain)
+    if not skip_brand_id and is_multitenant and reg_domain in domain_map:
+        skip_brand_id = domain_map[reg_domain].id
 
     for brand in brands:
         if skip_brand_id and brand.id == skip_brand_id:
@@ -639,7 +662,11 @@ def detect_brand_impersonation(parsed: ParsedUrl) -> BrandDetectionResult:
         # 5) Kiểm tra Path Brand Lure (tên thương hiệu nằm trong path của tên miền lạ kèm ngữ cảnh nhạy cảm)
         if phish_ctx or high_risk_tld:
             for kw in brand.keywords:
-                if len(kw) >= 5 and (kw in path_tokens or kw in path_compact):
+                if len(kw) >= 5 and (
+                    kw in path_tokens
+                    or kw in path_compact
+                    or (len(kw) >= 6 and any(kw in sk for sk in path_skeletons))
+                ):
                     _update_best(
                         BrandDetectionResult(
                             is_impersonation=True,

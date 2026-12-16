@@ -8,9 +8,10 @@ API_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     app_name: str = "Lá Chắn Số API"
-    app_version: str = "35.0.0-visef-v1.5"
+    app_version: str = "35.1.0-visef-v1.5.1"
     app_env: str = "development"
     rate_limit_enabled: bool = True
+    trust_cloudflare_proxy: bool = False
 
     # Cấp 11: Giám sát Certificate Transparency Logs (CT Logs / CertStream)
     ct_auto_start_worker: bool = False
@@ -21,6 +22,7 @@ class Settings(BaseSettings):
     # Cấp 12: CSDL bền vững miễn phí Turso libSQL (chống Render Free xóa SQLite khi ngủ/redeploy)
     turso_database_url: str = ""
     turso_auth_token: str = ""
+    turso_async_replication: bool = True
     feed_sync_stale_minutes: int = 180
     auto_sync_on_startup: bool = True
 

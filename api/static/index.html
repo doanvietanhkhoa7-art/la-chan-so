@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.5.1" />
 </head>
 <body>
   <!-- ==================== HEADER SIÊU GỌN (1 DÒNG + 4 MỤC CHÍNH) ==================== -->
@@ -26,7 +26,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.5</span>
+            <span class="level-pill">v1.5.1</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -625,7 +625,7 @@
             <span class="badge badge-muted" id="ctWorkerBadge">CertStream: Đang tắt</span>
           </div>
           <p class="muted-p">
-            Tự động lắng nghe luồng cấp chứng chỉ SSL (<code>CertStream</code> / <code>crt.sh</code>) và đối chiếu <strong>105 thương hiệu VN + XGBoost ML</strong> để phát hiện tên miền giả mạo ngân hàng/VNeID ngay trong <strong>60 giây đầu tiên</strong> (0% báo nhầm chính chủ), đồng thời tự nạp vào lá chắn Tầng 1!
+            Tự động lắng nghe luồng cấp chứng chỉ SSL (<code>CertStream</code> / <code>crt.sh</code>) và đối chiếu <strong>244 thương hiệu VN + XGBoost ML</strong> để phát hiện tên miền giả mạo ngân hàng/VNeID ngay trong <strong>60 giây đầu tiên</strong> (0% báo nhầm chính chủ), đồng thời tự nạp vào lá chắn Tầng 1!
           </p>
 
           <div id="ctStatsPills" class="l2-summary-pills"></div>
@@ -750,6 +750,64 @@
               <span class="badge badge-safe">Trực tuyến</span>
             </div>
             <div id="metricsKvList" class="kv-list"></div>
+          </div>
+        </div>
+
+        <!-- KIỂM CHUẨN THỰC CHIẾN GIAI ĐOẠN II → IV-A (CẤP 15–35) -->
+        <div class="card" id="phaseBenchmarksCard">
+          <div class="card-title">
+            <span>📊 Kiểm chuẩn Khoa học Mở rộng (Giai đoạn II → IV-A · Cấp 15–35)</span>
+            <span class="badge badge-safe" id="phaseBenchStatusBadge">Đang nạp số liệu...</span>
+          </div>
+          <p class="muted-p">Tổng hợp số liệu kiểm toán thực tế mới nhất: Bộ kiểm chuẩn sống (Cấp 15), Kiểm toán 0% Báo nhầm Đỏ trên 1.476 web Việt (Cấp 16), 10/10 KPI Soi mã nguồn &amp; Tệp (Cấp 21–30) và 5/5 KPI Giai đoạn IV-A (Cấp 31–35).</p>
+          <div id="phaseBenchmarksGrid" class="grid-2" style="margin-top: 10px;"></div>
+        </div>
+
+        <!-- TRA CỨU KHO 244 THƯƠNG HIỆU CHÍNH CHỦ VIỆT NAM (CẤP 31) -->
+        <div class="card" id="brandDirectoryCard">
+          <div class="card-title">
+            <span>📚 Kho Tra cứu Thương hiệu Chính chủ Việt Nam (Cấp 31)</span>
+            <span class="badge badge-official" id="brandDirCountBadge">244 Thương hiệu</span>
+          </div>
+          <p class="muted-p">Tra cứu trực tiếp danh mục tổ chức, ngân hàng, cơ quan nhà nước, đại học &amp; sàn TMĐT Việt Nam đã xác thực nguồn chính chủ kèm ngày kiểm chứng.</p>
+          <div class="inline-inputs" style="margin-bottom: 12px;">
+            <label for="brandDirSearch" class="field-lbl">
+              <span>Tìm theo tên thương hiệu hoặc tên miền</span>
+              <input type="text" id="brandDirSearch" class="url-input" placeholder="Ví dụ: Vietcombank, VNeID, Shopee, hust.edu.vn..." />
+            </label>
+            <label for="brandDirCategory" class="field-lbl">
+              <span>Lọc theo lĩnh vực</span>
+              <select id="brandDirCategory" class="url-input">
+                <option value="">Tất cả lĩnh vực</option>
+                <option value="bank">Ngân hàng (Bank)</option>
+                <option value="government">Cơ quan Nhà nước (.gov.vn)</option>
+                <option value="fintech">Ví điện tử &amp; Fintech</option>
+                <option value="ecommerce">Thương mại điện tử</option>
+                <option value="education">Giáo dục &amp; Đại học</option>
+                <option value="logistics">Giao hàng &amp; Logistics</option>
+                <option value="telco">Viễn thông</option>
+                <option value="media">Báo chí chính thống</option>
+                <option value="insurance">Bảo hiểm</option>
+                <option value="utility">Điện · Nước · Tiện ích</option>
+                <option value="transport">Hàng không &amp; Vận tải</option>
+                <option value="bigtech">BigTech &amp; Mạng xã hội</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-scroll" style="max-height: 360px; overflow-y: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tổ chức / Thương hiệu</th>
+                  <th>Lĩnh vực</th>
+                  <th>Tên miền Chính chủ</th>
+                  <th>Xác thực</th>
+                </tr>
+              </thead>
+              <tbody id="brandDirBody">
+                <tr><td colspan="4" class="table-empty">Đang tải danh mục thương hiệu chính chủ...</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -887,7 +945,7 @@
         <div class="sys-row">
           <div>
             <div class="sys-label">Động cơ Bảo vệ Thương hiệu, Vision AI &amp; Học máy</div>
-            <div class="sys-value" id="brandCountText">105 Thương hiệu · 57 Vision Vault · ML</div>
+            <div class="sys-value" id="brandCountText">244 Thương hiệu · 57 Vision Vault · ML</div>
           </div>
         </div>
 
@@ -951,12 +1009,12 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.5</strong> (Cấp 35/100 · 244 Thương hiệu VN · Khoanh đỏ Ảnh · Đối chiếu Chính chủ · OCR &amp; VietQR EMVCo) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.5.1</strong> (Cấp 35/100 · 244 Thương hiệu VN · Khoanh đỏ Ảnh · Đối chiếu Chính chủ · OCR &amp; VietQR EMVCo) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>
   </footer>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=1.5.1"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.0 (Hoàn thiện trọn vẹn Cấp 1 → Cấp 10 | Giai đoạn I ViSEF 2027)."""
+"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.5.1 (Cấp 1 → Cấp 35 / 100 · ViSEF THPT 2027)."""
 
 from __future__ import annotations
 
@@ -25,10 +25,12 @@ from app.core.rate_limit import api_rate_limiter
 from app.core.security import InvalidUrlError, UnsafeTargetError, defang_url, normalize_url
 from app.db.database import get_feed_summary, get_recent_scans, get_scan_by_id, init_db
 from app.db.turso_sync import (
+    flush_turso_queue,
     get_db_persistence_status,
     hydrate_local_from_turso,
     is_turso_configured,
     push_local_to_turso,
+    turso_state,
 )
 from app.models.schemas import (
     ApiKeyIssueRequest,
@@ -137,16 +139,17 @@ async def lifespan(_: FastAPI):
         await ct_stream_worker.stop()
         if sync_task and not sync_task.done():
             sync_task.cancel()
+        await asyncio.to_thread(flush_turso_queue, 5.0)
 
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description=(
-        "Hệ thống Phòng vệ & Trinh sát Đường dẫn Đa tầng Ứng dụng AI (Dự án STEM / ViSEF THPT 2027 — Hoàn thành Cấp 1 → Cấp 10). "
-        "Động cơ 5 Tầng: Tầng 1 Threat Intel (151k+) + Tầng 2 37 Đặc trưng, 105 Thương hiệu VN & ML Zero-Day (XGBoost + SHAP) + "
-        "Tầng 3 Hộp cát Playwright (Desktop/Mobile Preview + Minh bạch CAPTCHA) + Tầng 4 AI Trinh sát Mã nguồn & Vision AI (57 Brand Vault) + "
-        "Tầng 5 Risk Fusion & Explainable AI Giọng nói, Quét QR, Tin nhắn Lừa đảo, Chrome Extension MV3, Cộng đồng, Phòng tập Phản xạ & Open API/Widget."
+        "Hệ thống Phòng vệ & Trinh sát Đường dẫn Đa tầng Ứng dụng AI (Dự án STEM / ViSEF THPT 2027 — Lá Chắn Số v1.5.1 · Cấp 35 / 100). "
+        "Động cơ 5 Tầng: Tầng 1 Threat Intel (151k+) + Tầng 2 37 Đặc trưng, 244 Thương hiệu VN & ML Zero-Day (XGBoost + SHAP) + "
+        "Tầng 3 Hộp cát Playwright (Desktop/Mobile Preview + Khoanh đỏ + Minh bạch CAPTCHA) + Tầng 4 AI Trinh sát Mã nguồn (Deobfuscation 5 tầng, SimHash, BitB, Web3, Form Audit) & Vision AI (57 Brand Vault) + "
+        "Tầng 5 Risk Fusion & Explainable AI Giọng nói, OCR Tách Link/SĐT, VietQR EMVCo & QR Dán đè, Kiểm tra Tệp APK/PDF/Office/ZIP, Chrome Extension MV3, Cộng đồng, Khảo sát SUS & Open API/Widget."
     ),
     lifespan=lifespan,
 )
@@ -171,17 +174,30 @@ def _is_trusted_proxy(host: str) -> bool:
         return False
 
 
+def _is_private_or_loopback_ip(ip_str: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(ip_str.strip())
+        return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
+    except ValueError:
+        return False
+
+
 def _extract_client_ip(request: Request) -> str:
     peer = request.client.host if request.client else "unknown"
     if _is_trusted_proxy(peer):
-        cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
-        if cf_ip and len(cf_ip) <= 64:
-            return cf_ip
+        if settings.trust_cloudflare_proxy:
+            cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
+            if cf_ip and len(cf_ip) <= 64:
+                return cf_ip
         xff = (request.headers.get("x-forwarded-for") or "").strip()
         if xff:
-            first = xff.split(",")[0].strip()
-            if first and len(first) <= 64:
-                return first
+            # Lấy phần tử ngoài cùng bên phải không phải IP proxy nội bộ (chống giả mạo X-Forwarded-For đầu chuỗi!)
+            parts = [p.strip() for p in xff.split(",") if p.strip() and len(p.strip()) <= 64]
+            for cand in reversed(parts):
+                if not _is_private_or_loopback_ip(cand):
+                    return cand
+            if parts:
+                return parts[-1]
     return peer
 
 
@@ -243,7 +259,11 @@ async def serve_service_worker():
     sw_path = settings.static_dir / "sw.js"
     if not sw_path.exists():
         raise HTTPException(status_code=404, detail="Service Worker không tồn tại.")
-    return FileResponse(str(sw_path), media_type="application/javascript")
+    return FileResponse(
+        str(sw_path),
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+    )
 
 
 @app.get("/widget-demo", include_in_schema=False)
@@ -277,7 +297,7 @@ async def health_check() -> HealthResponse:
         status="ok",
         app_name=settings.app_name,
         version=settings.app_version,
-        level="Cấp 35 / 100 — Lá Chắn Số v1.5 (244 Thương hiệu VN · Khoanh đỏ Ảnh · Đối chiếu Chính chủ · OCR Tách Link/SĐT · VietQR EMVCo & QR Dán đè)",
+        level="Cấp 35 / 100 — Lá Chắn Số v1.5.1 (244 Thương hiệu VN · Khoanh đỏ Ảnh · Đối chiếu Chính chủ · OCR Tách Link/SĐT · VietQR EMVCo & QR Dán đè · Kiểm toán 25 điểm)",
         threat_entries_loaded=total,
         brands_protected=len(brands),
         features_extracted=len(FEATURE_NAMES),
@@ -306,12 +326,17 @@ async def sync_db_with_cloud() -> dict:
         }
     pushed = await asyncio.to_thread(push_local_to_turso)
     hydrated = await asyncio.to_thread(hydrate_local_from_turso)
+    sync_ok = bool(turso_state.connected and turso_state.last_error is None)
     return {
-        "ok": True,
+        "ok": sync_ok,
         "configured": True,
         "pushed_counts": pushed,
         "hydrated_counts": hydrated,
-        "message_vi": "Đã đồng bộ hai chiều thành công giữa SQLite cục bộ và Turso Cloud!",
+        "message_vi": (
+            "Đã đồng bộ hai chiều thành công giữa SQLite cục bộ và Turso Cloud!"
+            if sync_ok
+            else f"Đồng bộ Turso chưa hoàn tất: {turso_state.last_error or 'Không kết nối được Turso Cloud.'}"
+        ),
         "status": get_db_persistence_status(),
     }
 
@@ -621,13 +646,13 @@ async def trigger_feeds_sync() -> FeedStatusResponse:
 @app.post("/api/scan/qr", response_model=QrScanResult, tags=["Level 7 - Safe QR & Scam Shield"])
 async def scan_qr_endpoint(
     file: UploadFile | None = File(default=None),
-    raw_payload: str = Form(default=""),
+    raw_payload: str = Form(default="", max_length=4096),
     deep_scan: bool = Form(default=False),
 ) -> QrScanResult:
     """Quét ảnh mã QR (hỗ trợ nhiều QR / phát hiện dán đè Cấp 35) hoặc chuỗi VietQR EMVCo trực tiếp."""
     metrics.inc("qr_scans_total")
     if file is not None:
-        raw = await file.read()
+        raw = await file.read(MAX_UPLOAD_BYTES + 1)
         if len(raw) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail="Ảnh mã QR vượt quá giới hạn 6 MB.")
         return await scan_qr_image_bytes(raw, deep_scan=deep_scan)
@@ -653,7 +678,7 @@ async def ocr_extract_endpoint(
     img_bytes: bytes | None = None
     mime = "image/png"
     if file is not None:
-        img_bytes = await file.read()
+        img_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
         if len(img_bytes) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail="Ảnh chụp vượt quá giới hạn 6 MB.")
         mime = file.content_type or "image/png"
@@ -681,7 +706,7 @@ async def analyze_scam_upload_endpoint(
     img_bytes: bytes | None = None
     mime = "image/png"
     if file is not None:
-        img_bytes = await file.read()
+        img_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
         if len(img_bytes) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail="Ảnh chụp màn hình vượt quá giới hạn 6 MB.")
         mime = file.content_type or "image/png"

@@ -270,14 +270,15 @@ def evaluate_simulator_submission(
             )
             row_id = cur.lastrowid
         if row_id is not None:
+            # Không gửi `id` cục bộ để Turso tự tăng AUTOINCREMENT — tránh ghi đè bản ghi cũ nếu hydration từng gián đoạn!
             replicate_write(
                 """
-                INSERT OR REPLACE INTO simulator_scores (
-                    id, created_at, player_name, school_or_class, correct_count,
+                INSERT INTO simulator_scores (
+                    created_at, player_name, school_or_class, correct_count,
                     total_count, score_pct, badge_title
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (row_id, now_iso, safe_name, safe_school, correct, total, score_pct, badge),
+                (now_iso, safe_name, safe_school, correct, total, score_pct, badge),
             )
         saved_to_leaderboard = True
 

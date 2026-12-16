@@ -11,6 +11,7 @@ Cấp 7 & Cấp 35 (⭐ LÕI THI) — Dịch vụ Quét Mã QR An toàn, Giải 
 
 from __future__ import annotations
 
+import asyncio
 import io
 import re
 
@@ -18,6 +19,9 @@ import cv2
 import numpy as np
 import qrcode
 from PIL import Image
+
+# Chống Decompression Bomb (OOM 512MB Render Free)
+Image.MAX_IMAGE_PIXELS = 25_000_000
 
 from app.core.security import InvalidUrlError, UnsafeTargetError, defang_url
 from app.models.schemas import MultiQrItem, QrScanResult, VietQrEmvcoInfo
@@ -168,7 +172,8 @@ def _format_vnd(amount_str: str | None) -> str | None:
         num = float(cleaned)
         if num == int(num):
             return f"{int(num):,}".replace(",", ".") + " VNĐ"
-        return f"{num:,.2f}".replace(",", ".") + " VNĐ"
+        int_part, dec_part = f"{num:,.2f}".split(".")
+        return f"{int_part.replace(',', '.')},{dec_part} VNĐ"
     except ValueError:
         return cleaned
 
@@ -269,9 +274,12 @@ def _decode_single_or_multi_on_mat(detectors: list, img: np.ndarray, found: list
 def decode_all_qrs_from_bytes(image_bytes: bytes) -> list[str]:
     """
     Cấp 35 — Giải mã TẤT CẢ mã QR có trong 1 ảnh (kể cả khi kẻ gian dán đè 2 mã cạnh/chồng nhau!).
+    Tối ưu RAM Render Free 512 MB: chặn ảnh > 25 MP, thu nhỏ <= 1800px và quét tuần tự từng biến thể.
     """
     try:
         with Image.open(io.BytesIO(image_bytes)) as pil_img:
+            if max(pil_img.size) > 1800:
+                pil_img.thumbnail((1800, 1800), Image.Resampling.LANCZOS)
             rgb = pil_img.convert("RGB")
             bgr = cv2.cvtColor(np.array(rgb), cv2.COLOR_RGB2BGR)
     except Exception:
@@ -282,36 +290,42 @@ def decode_all_qrs_from_bytes(image_bytes: bytes) -> list[str]:
         detectors.append(cv2.QRCodeDetectorAruco())
     detectors.append(cv2.QRCodeDetector())
 
-    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-    h, w = gray.shape[:2]
-    padded = cv2.copyMakeBorder(gray, 48, 48, 48, 48, cv2.BORDER_CONSTANT, value=255)
-
     found: list[str] = []
 
-    # 1. Quét toàn ảnh qua các phiên bản tiền xử lý chuẩn
-    full_candidates: list[np.ndarray] = [bgr, gray, padded]
-    if max(h, w) <= 1400:
-        full_candidates.append(
-            cv2.resize(padded, (padded.shape[1] * 2, padded.shape[0] * 2), interpolation=cv2.INTER_NEAREST)
-        )
-    clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
-    full_candidates.append(clahe.apply(padded))
-    _, otsu = cv2.threshold(padded, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    full_candidates.append(otsu)
+    # 1. Quét tuần tự từng phiên bản tiền xử lý (tránh giữ 6 ma trận lớn cùng lúc trong RAM!)
+    _decode_single_or_multi_on_mat(detectors, bgr, found)
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    del bgr
+    _decode_single_or_multi_on_mat(detectors, gray, found)
 
-    for mat in full_candidates:
-        _decode_single_or_multi_on_mat(detectors, mat, found)
+    h, w = gray.shape[:2]
+    padded = cv2.copyMakeBorder(gray, 48, 48, 48, 48, cv2.BORDER_CONSTANT, value=255)
+    _decode_single_or_multi_on_mat(detectors, padded, found)
+
+    if max(h, w) <= 1000:
+        scaled = cv2.resize(padded, (padded.shape[1] * 2, padded.shape[0] * 2), interpolation=cv2.INTER_NEAREST)
+        _decode_single_or_multi_on_mat(detectors, scaled, found)
+        del scaled
+
+    clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+    clahe_img = clahe.apply(padded)
+    _decode_single_or_multi_on_mat(detectors, clahe_img, found)
+    del clahe_img
+
+    _, otsu = cv2.threshold(padded, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    _decode_single_or_multi_on_mat(detectors, otsu, found)
+    del otsu, padded
 
     # 2. Quét phân vùng nửa ảnh (trái/phải & trên/dưới) để chắc chắn không bỏ sót mã QR thứ 2 bị dán đè!
     if h >= 120 and w >= 120 and len(found) < 4:
         mid_x, mid_y = w // 2, h // 2
         pad_x, pad_y = int(w * 0.08), int(h * 0.08)
-        regions = [
+        regions = (
             gray[:, : min(w, mid_x + pad_x)],          # Nửa trái
             gray[:, max(0, mid_x - pad_x) :],          # Nửa phải
             gray[: min(h, mid_y + pad_y), :],          # Nửa trên
             gray[max(0, mid_y - pad_y) :, :],          # Nửa dưới
-        ]
+        )
         for reg in regions:
             reg_pad = cv2.copyMakeBorder(reg, 32, 32, 32, 32, cv2.BORDER_CONSTANT, value=255)
             _decode_single_or_multi_on_mat(detectors, reg_pad, found)
@@ -478,7 +492,7 @@ async def scan_qr_image_bytes(image_bytes: bytes, *, deep_scan: bool = False) ->
     """
     Cấp 35 — Giải mã 1 hoặc NHIỀU mã QR trên cùng 1 ảnh, tự động cảnh báo hành vi DÁN ĐÈ MÃ QR!
     """
-    decoded_list = decode_all_qrs_from_bytes(image_bytes)
+    decoded_list = await asyncio.to_thread(decode_all_qrs_from_bytes, image_bytes)
     if not decoded_list:
         return QrScanResult(
             decoded=False,

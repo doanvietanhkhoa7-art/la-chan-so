@@ -17,7 +17,6 @@ from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 from app.models.schemas import BrandImpersonationInfo
-from app.services.brand_detector import generate_homoglyph_skeletons, load_brands_registry
 
 # Danh mục 68+ nền tảng lưu trữ, tạo trang miễn phí, biểu mẫu, đường hầm & Dynamic DNS
 FREE_HOSTING_PLATFORMS: dict[str, tuple[str, str]] = {
@@ -165,6 +164,8 @@ def _get_brand_slug_tokens() -> list[tuple[str, str]]:
     global _BRAND_SLUG_TOKENS
     if _BRAND_SLUG_TOKENS is not None:
         return _BRAND_SLUG_TOKENS
+    from app.services.brand_detector import load_brands_registry
+
     tokens: list[tuple[str, str]] = []
     seen: set[str] = set()
     for b in load_brands_registry():
@@ -213,6 +214,21 @@ def match_free_hosting_platform(hostname: str) -> tuple[str, str, str] | None:
     return None
 
 
+def is_public_multitenant_host(hostname: str, path: str = "") -> bool:
+    """
+    Nhận diện các host lưu trữ/tạo trang/biểu mẫu công khai đa người dùng
+    (vd: `sites.google.com`, `docs.google.com/forms`, `storage.googleapis.com`, `forms.office.com`,
+    `web.app`, `github.io`, `onrender.com`...).
+    Các địa chỉ này TUYỆT ĐỐI KHÔNG được kế thừa cờ chính chủ từ tên miền cha (`google.com`, `office.com`)!
+    """
+    h = (hostname or "").lower().strip(".")
+    if not h:
+        return False
+    if h == "docs.google.com" or h.endswith(".docs.google.com"):
+        return "/forms" in (path or "").lower()
+    return match_free_hosting_platform(h) is not None
+
+
 def inspect_free_hosting_abuse(
     *,
     normalized_url: str,
@@ -244,6 +260,8 @@ def inspect_free_hosting_abuse(
             risk_delta=0,
             explanation_vi=f"Đang chạy trên {platform_name} nhưng đã được xác minh trong danh sách chính chủ.",
         )
+
+    from app.services.brand_detector import generate_homoglyph_skeletons
 
     parsed = urlsplit(normalized_url)
     host_lower = hostname.lower()

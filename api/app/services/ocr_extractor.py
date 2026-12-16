@@ -12,6 +12,7 @@ Cấp 34 (🛡️) — Dịch vụ OCR Tiếng Việt Có dấu, Tách Link (k�
 
 from __future__ import annotations
 
+import asyncio
 import io
 import re
 import shutil
@@ -20,6 +21,9 @@ from typing import Any
 
 from PIL import Image, ImageOps
 from pydantic import BaseModel
+
+# Chống Decompression Bomb (OOM 512MB Render Free)
+Image.MAX_IMAGE_PIXELS = 25_000_000
 
 from app.core.config import settings
 from app.core.gemini_client import call_gemini_json
@@ -174,9 +178,9 @@ def extract_and_score_links_from_text(text: str, extra_urls: list[str] | None = 
         if imp.detected:
             q_score = max(84, heur)
             q_note = f"Giả mạo {imp.brand_name} ({imp.technique_label_vi})"
-        elif l2.analysis.feature_vector.get("is_official_whitelisted_domain") or l2.analysis.feature_vector.get("is_trusted_vn_institutional_tld"):
+        elif l2.brand_result.is_official or l2.analysis.feature_vector.get("is_trusted_vn_institutional_tld"):
             q_score = 0
-            q_note = "Tên miền chính chủ / tổ chức tin cậy"
+            q_note = f"Tên miền chính chủ ({l2.brand_result.official_brand_name or 'Tổ chức tin cậy'})"
         elif heur >= 45:
             q_score = max(heur, int(ml.ml_risk_score * 0.7))
             q_note = "Nhiều dấu hiệu cấu trúc URL đáng ngờ"
@@ -208,6 +212,8 @@ def _run_local_tesseract_ocr(image_bytes: bytes) -> str:
         return ""
     try:
         with Image.open(io.BytesIO(image_bytes)) as img:
+            if max(img.size) > 1800:
+                img.thumbnail((1800, 1800), Image.Resampling.LANCZOS)
             gray = ImageOps.autocontrast(img.convert("L"))
             buf = io.BytesIO()
             gray.save(buf, format="PNG")
@@ -244,8 +250,8 @@ async def extract_ocr_links_and_phones(
     engine_mode = "local_text_and_qr_extractor"
 
     if image_bytes:
-        # 1. Luôn quét tất cả mã QR ẩn trong ảnh (OpenCV cục bộ < 30ms)
-        qr_payloads = decode_all_qrs_from_bytes(image_bytes)
+        # 1. Luôn quét tất cả mã QR ẩn trong ảnh (OpenCV cục bộ < 30ms, không chặn event loop)
+        qr_payloads = await asyncio.to_thread(decode_all_qrs_from_bytes, image_bytes)
         for q in qr_payloads:
             if q.lower().startswith(("http://", "https://")):
                 extra_urls.append(q)
@@ -277,9 +283,9 @@ async def extract_ocr_links_and_phones(
                 if isinstance(gem.get("detected_urls"), list):
                     extra_urls.extend(str(u) for u in gem["detected_urls"] if u)
 
-        # 3. Fallback Tesseract cục bộ nếu chưa có Gemini key
+        # 3. Fallback Tesseract cục bộ nếu chưa có Gemini key hoặc Gemini tạm lỗi
         if not ocr_done:
-            tess_txt = _run_local_tesseract_ocr(image_bytes)
+            tess_txt = await asyncio.to_thread(_run_local_tesseract_ocr, image_bytes)
             if tess_txt:
                 engine_mode = "local_tesseract_vie_eng"
                 text_parts.insert(0, tess_txt)

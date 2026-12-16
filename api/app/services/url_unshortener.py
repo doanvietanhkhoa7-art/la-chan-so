@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
+from bs4 import BeautifulSoup
 
 from app.core.config import settings
 from app.core.security import (
@@ -126,17 +127,46 @@ def strip_tracking_params(raw_url: str) -> tuple[str, list[str]]:
     return cleaned, list(dict.fromkeys(stripped))
 
 
-def extract_html_client_redirect(html_snippet: str, base_url: str) -> tuple[str | None, str | None]:
-    """Phát hiện chuyển hướng ẩn trong HTML nhỏ (`<meta http-equiv="refresh">` hoặc `window.location` / `location.replace`)."""
+def extract_html_client_redirect(
+    html_snippet: str,
+    base_url: str,
+    *,
+    content_length: int | None = None,
+    is_truncated: bool = False,
+) -> tuple[str | None, str | None]:
+    """
+    Phát hiện chuyển hướng ẩn trong HTML nhỏ (`<meta http-equiv="refresh">` bất kể thứ tự thuộc tính
+    hoặc `window.location` / `location.replace`).
+    Chống báo nhầm (P2-4): chỉ kích hoạt JS redirect khi TOÀN TRANG thực sự nhỏ hơn <= 25 KB!
+    """
     if not html_snippet:
         return None, None
+    # 1. Kiểm tra <meta http-equiv="refresh"> bằng BeautifulSoup (bắt đúng mọi thứ tự content/http-equiv)
+    if "refresh" in html_snippet.lower():
+        try:
+            soup = BeautifulSoup(html_snippet, "html.parser")
+            for meta in soup.find_all("meta"):
+                if str(meta.get("http-equiv") or "").strip().lower() == "refresh":
+                    content_val = str(meta.get("content") or "")
+                    m_url = re.search(r"url\s*=\s*([^;'\">\s]+|'[^']+'|\"[^\"]+\")", content_val, flags=re.IGNORECASE)
+                    if m_url:
+                        target = m_url.group(1).strip().strip("'\"")
+                        if target:
+                            return urljoin(base_url, target), "meta_refresh"
+        except Exception:
+            pass
     m_meta = META_REFRESH_RE.search(html_snippet)
     if m_meta:
         target = m_meta.group(1).strip().strip("'\"")
         if target:
             return urljoin(base_url, target), "meta_refresh"
-    # Chỉ bắt JS redirect nếu trang HTML ngắn (< 25 KB) giống trang trung gian chuyển hướng
-    if len(html_snippet) <= 25_000:
+    # 2. Chỉ bắt JS redirect nếu TOÀN TRANG HTML thực sự ngắn (<= 25 KB, không bị cắt giữa chừng!)
+    is_small_page = (
+        not is_truncated
+        and (content_length is None or content_length <= 25_000)
+        and len(html_snippet) <= 25_000
+    )
+    if is_small_page:
         m_js = JS_REDIRECT_RE.search(html_snippet)
         if m_js:
             target = m_js.group(1).strip()
@@ -257,16 +287,25 @@ async def trace_redirects(
                         if status_code == 200 and not location_header:
                             get_ctype = (get_resp.headers.get("content-type") or "").lower()
                             if "html" in get_ctype or not get_ctype:
+                                cl_header = get_resp.headers.get("content-length")
+                                declared_len: int | None = None
+                                if cl_header and cl_header.isdigit():
+                                    declared_len = int(cl_header)
                                 chunks: list[bytes] = []
                                 total_read = 0
+                                peek_truncated = False
                                 async for chunk in get_resp.aiter_bytes():
                                     chunks.append(chunk)
                                     total_read += len(chunk)
-                                    if total_read >= 16_384:
+                                    if total_read > 25_500:
+                                        peek_truncated = True
                                         break
-                                snippet = b"".join(chunks).decode("utf-8", errors="ignore")
+                                snippet = b"".join(chunks)[:26_000].decode("utf-8", errors="ignore")
                                 redir_url, redir_kind = extract_html_client_redirect(
-                                    snippet, current.normalized_url
+                                    snippet,
+                                    current.normalized_url,
+                                    content_length=declared_len,
+                                    is_truncated=peek_truncated,
                                 )
                                 if redir_url:
                                     location_header = redir_url
@@ -361,6 +400,19 @@ async def trace_redirects(
                     )
                 )
                 break
+            if step == limit:
+                hops.append(
+                    RedirectHop(
+                        step=step + 1,
+                        url=current.normalized_url,
+                        defanged_url=current.defanged_url,
+                        status_code=None,
+                        is_shortener=is_shortener_domain(
+                            current.registered_domain, current.ascii_host
+                        ),
+                        note=f"Đạt giới hạn {limit} bước chuyển hướng tối đa.",
+                    )
+                )
 
     return TraceResult(
         final_parsed=current,

@@ -17,6 +17,7 @@ class RuntimeMetrics:
         self.quick_checks_total = 0
         self.qr_scans_total = 0
         self.scam_analyses_total = 0
+        self.file_audits_total = 0
         self.ssrf_blocked_total = 0
         self.rate_limited_total = 0
         self._latencies_ms: deque[float] = deque(maxlen=500)
@@ -45,6 +46,7 @@ class RuntimeMetrics:
                 "quick_checks_total": self.quick_checks_total,
                 "qr_scans_total": self.qr_scans_total,
                 "scam_analyses_total": self.scam_analyses_total,
+                "file_audits_total": self.file_audits_total,
                 "ssrf_blocked_total": self.ssrf_blocked_total,
                 "rate_limited_total": self.rate_limited_total,
                 "latency_ms": {"avg": avg, "p50": p50, "p95": p95, "samples": n},

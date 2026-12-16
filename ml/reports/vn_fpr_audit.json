@@ -1,12 +1,12 @@
 {
-  "audited_at_utc": "2026-12-13T10:35:05.684012+00:00",
+  "audited_at_utc": "2026-12-16T07:47:31.972193+00:00",
   "total_clean_vn_urls": 1476,
   "safe_count": 1465,
   "false_suspicious_count": 11,
   "false_dangerous_count": 0,
   "fpr_dangerous_pct": 0.0,
   "suspicious_rate_pct": 0.745,
-  "avg_latency_ms": 21.9,
+  "avg_latency_ms": 47.25,
   "mean_risk_score": 2.73,
   "kpi_fpr_le_0_5_pct_met": true,
   "by_category": {

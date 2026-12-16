@@ -1,9 +1,9 @@
 # ==============================================================================
-# Lá Chắn Số v1.0 — Dockerfile Siêu Nhẹ Tối ưu Cho Render.com Free (0đ · 512 MB RAM)
+# Lá Chắn Số v1.5.1 (Cấp 35/100) — Dockerfile Siêu Nhẹ Tối ưu Cho Render.com Free (0đ · 512 MB RAM)
 # - Không cài Chromium (~1.2 GB) để build siêu tốc (~60 giây) và tiêu thụ < 280 MB RAM
-# - Vẫn chạy trọn vẹn 100%: 151k+ Threat Intel, 105 Thương hiệu VN, XGBoost + SHAP,
-#   6 Phòng Lab (Phân tích mã nguồn HTML/JS + Gemini 4), Quét QR/VietQR,
-#   12 Kịch bản Tin nhắn Lừa đảo, Phòng tập Phản xạ, Cộng đồng, Ablation & Widget!
+# - Vẫn chạy trọn vẹn 100%: 151k+ Threat Intel, 244 Thương hiệu VN, XGBoost + SHAP,
+#   6 Phòng Lab (Phân tích mã nguồn HTML/JS + Static Canvas Vision + Gemini 4), VietQR EMVCo & QR Dán đè,
+#   OCR Tách Link/SĐT, Kiểm tra Tệp APK/PDF/Office/ZIP, 12 Kịch bản Tin nhắn, Phòng tập, Cộng đồng, Ablation & Widget!
 # ==============================================================================
 FROM python:3.12-slim
 

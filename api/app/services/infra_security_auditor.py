@@ -71,8 +71,12 @@ async def query_doh_records(
     record_type: str,
     *,
     timeout_s: float = 2.2,
-) -> list[str]:
-    """Truy vấn DNS-over-HTTPS siêu nhẹ (`cloudflare-dns.com` -> dự phòng `dns.google`) không cần thư viện ngoài."""
+) -> list[str] | None:
+    """
+    Truy vấn DNS-over-HTTPS siêu nhẹ (`cloudflare-dns.com` -> dự phòng `dns.google`).
+    Chống đầu độc cache (P2-5): trả về `None` nếu lỗi mạng/HTTP != 200 (KHÔNG ghi vào `_DOH_CACHE`!);
+    chỉ cache khi thực sự nhận được phản hồi DNS hợp lệ HTTP 200.
+    """
     clean_name = (name or "").strip().lower().rstrip(".")
     rtype = record_type.upper().strip()
     if not clean_name or clean_name.endswith(".invalid") or clean_name in {"localhost"}:
@@ -87,6 +91,7 @@ async def query_doh_records(
         f"https://dns.google/resolve?name={clean_name}&type={rtype}",
     )
     records: list[str] = []
+    got_valid_response = False
     async with httpx.AsyncClient(timeout=timeout_s) as client:
         for ep in endpoints:
             try:
@@ -94,6 +99,7 @@ async def query_doh_records(
                 if resp.status_code != 200:
                     continue
                 data = resp.json()
+                got_valid_response = True
                 answers = data.get("Answer") or []
                 for ans in answers:
                     val = str(ans.get("data") or "").strip()
@@ -107,6 +113,9 @@ async def query_doh_records(
                 break
             except Exception:
                 continue
+
+    if not got_valid_response:
+        return None
 
     deduped = list(dict.fromkeys(records))
     _trim_cache(_DOH_CACHE)
@@ -166,7 +175,7 @@ async def inspect_ip_infrastructure(
         if is_ip_literal or not registered_domain:
             return []
         ns = await query_doh_records(registered_domain, "NS", timeout_s=2.0)
-        return ns[:4]
+        return (ns or [])[:4]
 
     geo, nameservers = await asyncio.gather(_fetch_geo(), _fetch_ns())
     cc = geo.get("country_code")
@@ -265,8 +274,16 @@ async def inspect_email_auth(
         query_doh_records(f"_dmarc.{registered_domain}", "TXT", timeout_s=2.0),
     )
 
-    spf_rec = next((r for r in txt_records if r.lower().startswith("v=spf1")), None)
-    dmarc_rec = next((r for r in dmarc_records if r.lower().startswith("v=dmarc1")), None)
+    if txt_records is None and dmarc_records is None:
+        return EmailAuthInfo(
+            available=False,
+            summary_vi="Tạm chưa truy vấn được bản ghi DNS SPF/DMARC (mất kết nối DoH tạm thời).",
+        )
+
+    txt_list = txt_records or []
+    dmarc_list = dmarc_records or []
+    spf_rec = next((r for r in txt_list if r.lower().startswith("v=spf1")), None)
+    dmarc_rec = next((r for r in dmarc_list if r.lower().startswith("v=dmarc1")), None)
 
     dmarc_policy: str | None = None
     if dmarc_rec:
@@ -322,15 +339,22 @@ async def inspect_wayback_history(
         f"https://web.archive.org/cdx/search/cdx?url={dom}"
         "&output=json&limit=1&fl=timestamp&filter=statuscode:200&collapse=timestamp:4"
     )
+    cacheable = False
     info = WaybackHistoryInfo(
-        available=True,
+        available=False,
         has_history=False,
-        summary_vi="Chưa ghi nhận bản lưu lịch sử trên Internet Archive (Wayback Machine).",
+        summary_vi="Tạm chưa kết nối được Internet Archive (Wayback Machine).",
     )
     try:
         async with httpx.AsyncClient(timeout=2.6) as client:
             resp = await client.get(url, headers={"User-Agent": "LaChanSo-WaybackCheck/1.2"})
             if resp.status_code == 200:
+                cacheable = True
+                info = WaybackHistoryInfo(
+                    available=True,
+                    has_history=False,
+                    summary_vi="Chưa ghi nhận bản lưu lịch sử trên Internet Archive (Wayback Machine).",
+                )
                 rows = resp.json()
                 if isinstance(rows, list) and len(rows) >= 2 and rows[1]:
                     ts = str(rows[1][0])
@@ -346,12 +370,9 @@ async def inspect_wayback_history(
                             summary_vi=f"Đã tồn tại trên Internet Archive từ năm {year} (bản lưu đầu: {date_str}).",
                         )
     except Exception:
-        info = WaybackHistoryInfo(
-            available=False,
-            has_history=False,
-            summary_vi="Tạm chưa kết nối được Internet Archive (Wayback Machine).",
-        )
+        cacheable = False
 
-    _trim_cache(_WAYBACK_CACHE)
-    _WAYBACK_CACHE[dom] = info
+    if cacheable:
+        _trim_cache(_WAYBACK_CACHE)
+        _WAYBACK_CACHE[dom] = info
     return info

@@ -10,10 +10,12 @@
   ).replace(/\/+$/, "");
   const apiKey = (currentScript && currentScript.getAttribute("data-api-key")) || "";
 
-  const host = document.createElement("div");
-  host.id = "lachanso-shield-widget-host";
-  document.body.appendChild(host);
-  const shadow = host.attachShadow({ mode: "open" });
+  function mountWidget() {
+    if (!document.body || document.getElementById("lachanso-shield-widget-host")) return;
+    const host = document.createElement("div");
+    host.id = "lachanso-shield-widget-host";
+    document.body.appendChild(host);
+    const shadow = host.attachShadow({ mode: "open" });
 
   shadow.innerHTML = `
     <style>
@@ -150,10 +152,17 @@
       }
     } catch {
       resBox.className = "res show suspicious";
-      resBox.textContent = "Không kết nối được tới máy chủ Lá Chắn Số.";
+      resBox.textContent = "Không kết nối được tới máy chủ Lá Chắn Số (nếu dùng bản Cloud miễn phí, máy chủ có thể đang khởi động trong ~20 giây — hãy bấm Quét lại).";
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = "Quét";
     }
   });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountWidget, { once: true });
+  } else {
+    mountWidget();
+  }
 })();

@@ -174,6 +174,16 @@ def init_db(db_path: Path | None = None) -> None:
         )
 
 
+def _should_replicate(db_path: Path | None) -> bool:
+    """Chỉ đồng bộ sang Turso khi ghi vào CSDL chính (tránh test DB độc lập ghi nhầm lên Cloud!)."""
+    if db_path is None:
+        return True
+    try:
+        return Path(db_path).resolve() == settings.resolved_db_path.resolve()
+    except OSError:
+        return False
+
+
 def save_scan(result_dict: dict[str, Any], db_path: Path | None = None) -> None:
     """Lưu kết quả quét vào bảng `scans` (và đồng bộ bền vững lên Turso Cloud nếu đã cấu hình)."""
     sql = """
@@ -196,7 +206,8 @@ def save_scan(result_dict: dict[str, Any], db_path: Path | None = None) -> None:
     )
     with _connect(db_path) as conn:
         conn.execute(sql, params)
-    replicate_write(sql, params)
+    if _should_replicate(db_path):
+        replicate_write(sql, params)
 
 
 def get_scan_by_id(scan_id: str, db_path: Path | None = None) -> dict[str, Any] | None:
@@ -401,7 +412,8 @@ def upsert_ct_alert(
         conn.execute(upsert_sql, upsert_params)
         # Giữ tối đa `max_keep` bản ghi mới nhất để bảo vệ RAM/đĩa trên Cloud Free
         conn.execute(trim_sql, trim_params)
-    replicate_batch([(upsert_sql, upsert_params), (trim_sql, trim_params)])
+    if _should_replicate(db_path):
+        replicate_batch([(upsert_sql, upsert_params), (trim_sql, trim_params)])
 
 
 def list_ct_alerts(

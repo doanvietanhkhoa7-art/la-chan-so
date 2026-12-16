@@ -1,9 +1,9 @@
-/* Service Worker PWA — Lá Chắn Số (Cấp 7: Cài đặt điện thoại & hỗ trợ tài nguyên tĩnh ngoại tuyến) */
-const CACHE_NAME = "lachanso-pwa-v10";
+/* Service Worker PWA — Lá Chắn Số (Cấp 7 → v1.5.1: Cài đặt điện thoại & hỗ trợ tài nguyên tĩnh ngoại tuyến) */
+const CACHE_NAME = "lachanso-pwa-v15";
 const STATIC_ASSETS = [
   "/",
-  "/static/styles.css",
-  "/static/app.js",
+  "/static/styles.css?v=1.5.1",
+  "/static/app.js?v=1.5.1",
   "/static/manifest.json",
   "/static/icon-shield.svg",
   "/static/shield-widget.js"

@@ -1,7 +1,7 @@
 """
 Cấp 11 — Giám sát Certificate Transparency Logs (CT Logs) Thời gian thực:
 - Lắng nghe luồng cấp chứng chỉ SSL toàn cầu (`CertStream` WebSocket RFC 6962) & truy vấn công khai `crt.sh`
-- Bộ tiền lọc siêu tốc (< 0,05 ms/tên miền không liên quan) + Động cơ đối chiếu 105 Thương hiệu VN & XGBoost ML Zero-Day
+- Bộ tiền lọc siêu tốc (< 0,05 ms/tên miền không liên quan) + Động cơ đối chiếu 244 Thương hiệu VN & XGBoost ML Zero-Day
 - Phát hiện tên miền giả mạo ngân hàng/VNeID ngay trong < 60 giây sau khi hacker phát hành chứng chỉ SSL
 - Tự động loại trừ 100% tên miền chính chủ & `.gov.vn`/`.edu.vn` (0% báo nhầm) và lưu hàng đợi cảnh báo sớm SQLite (Defanged)
   để bảo vệ tức thì ở Tầng 1 Threat Intelligence, Open API, Extension MV3 và Widget Trường học!
@@ -204,7 +204,7 @@ def evaluate_ct_certificate_event(
     persist: bool = True,
 ) -> dict[str, Any]:
     """
-    Lọc một sự kiện phát hành chứng chỉ SSL mới qua 105 Thương hiệu VN + XGBoost ML Zero-Day.
+    Lọc một sự kiện phát hành chứng chỉ SSL mới qua 244 Thương hiệu VN + XGBoost ML Zero-Day.
     Trả về danh sách cảnh báo sớm đã phát hiện cùng độ trễ sau cấp SSL (mục tiêu KPI < 60 giây).
     """
     t0 = time.perf_counter()
@@ -370,11 +370,27 @@ async def poll_crtsh_live(
     async with httpx.AsyncClient(timeout=12.0, headers=headers, follow_redirects=True) as client:
         for kw in kws:
             try:
-                resp = await client.get(CRTSH_API_URL, params={"q": f"%{kw}%", "output": "json"})
-                if resp.status_code != 200:
-                    errors.append(f"crt.sh ({kw}): HTTP {resp.status_code}")
+                async with client.stream("GET", CRTSH_API_URL, params={"q": f"%{kw}%", "output": "json"}) as resp:
+                    if resp.status_code != 200:
+                        errors.append(f"crt.sh ({kw}): HTTP {resp.status_code}")
+                        continue
+                    buf = bytearray()
+                    truncated = False
+                    max_crtsh_bytes = 3 * 1024 * 1024
+                    async for chunk in resp.aiter_bytes():
+                        buf.extend(chunk)
+                        if len(buf) > max_crtsh_bytes:
+                            truncated = True
+                            break
+                raw_json = bytes(buf[:max_crtsh_bytes]).decode("utf-8", errors="ignore").strip()
+                if not raw_json:
                     continue
-                entries = resp.json()
+                if truncated:
+                    last_obj = raw_json.rfind("}")
+                    if last_obj == -1:
+                        continue
+                    raw_json = raw_json[: last_obj + 1] + "]"
+                entries = json.loads(raw_json)
                 if not isinstance(entries, list):
                     continue
                 # Chỉ lấy các chứng chỉ mới nhất (crt.sh có thể trả hàng nghìn bản ghi lịch sử)

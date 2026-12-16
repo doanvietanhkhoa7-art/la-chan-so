@@ -10,9 +10,7 @@ Tầng 5 (Cấp 7): Explainable AI (XAI) Hai Chế độ & Hỗ trợ Người c
 
 from __future__ import annotations
 
-import asyncio
 import json
-import re
 from typing import Any
 
 from pydantic import BaseModel
@@ -36,6 +34,16 @@ class _GeminiXaiSchema(BaseModel):
     action_command_vi: str
 
 
+_SEVERITY_ORDER = {"danger": 0, "warning": 1, "info": 2, "positive": 3}
+
+
+def _sort_risk_factors(factors: list[RiskFactor]) -> list[RiskFactor]:
+    return sorted(
+        factors,
+        key=lambda f: (_SEVERITY_ORDER.get(f.severity, 2), -int(f.score_delta)),
+    )
+
+
 def _build_local_xai(
     *,
     verdict: str,
@@ -53,6 +61,8 @@ def _build_local_xai(
     official_brand_name: str | None,
 ) -> XaiExplanation:
     bullets: list[str] = []
+    sorted_factors = _sort_risk_factors(risk_factors)
+    has_abused_hosting = any(f.code == "ABUSED_FREE_HOSTING" for f in risk_factors)
 
     if verdict == "dangerous":
         headline = f"NGUY HIỂM CAO ({risk_score}/100) — ĐÂY RẤT CÓ THỂ LÀ TRANG LỪA ĐẢO!"
@@ -60,12 +70,24 @@ def _build_local_xai(
 
         if sandbox_audit and sandbox_audit.fake_captcha_clickfix_detected:
             bullets.append(
-                "Trang giả mạo ô 'Tôi không phải robot' để lén cài lệnh nguy hiểm vào máy tính (chiêu thức ClickFix)."
+                "Trang giả mạo ô 'Tôi không phải robot' để lén cài lệnh nguy hiểm vào máy tính (tuyệt đối không bấm Win+R hay dán lệnh)."
+            )
+        if sandbox_audit and sandbox_audit.bitb_detected:
+            bullets.append(
+                "Trang cố tình vẽ giả một khung cửa sổ đăng nhập Google/Facebook/Ngân hàng ngay bên trong trang để lừa đánh cắp mật khẩu."
+            )
+        if sandbox_audit and sandbox_audit.web3_drainer_detected:
+            bullets.append(
+                "Trang chứa mã độc đòi rút ví tiền số hoặc yêu cầu nhập 12/24 từ khôi phục ví — tuyệt đối không kết nối ví hay nhập mã!"
             )
         if sandbox_audit and sandbox_audit.exfiltration_endpoints:
             bullets.append(
                 "AI soi thấy trong mã nguồn trang có đoạn code lén gửi trộm mật khẩu / mã OTP ra bên ngoài qua Telegram/Webhook."
             )
+        elif sandbox_audit and sandbox_audit.form_audit_summary_vi and any(
+            f.risk_level == "danger" for f in (sandbox_audit.sensitive_forms_audit or [])
+        ):
+            bullets.append(sandbox_audit.form_audit_summary_vi)
         if vision_audit and vision_audit.visual_impersonation_detected:
             off = ", ".join(vision_audit.matched_official_domains[:2]) or "trang chính thức"
             bullets.append(
@@ -76,14 +98,20 @@ def _build_local_xai(
             bullets.append(
                 f"Tên trang cố tình viết gần giống {brand_imp.brand_name} để đánh lừa mắt nhìn; địa chỉ chính thức phải là {off}."
             )
+        if has_abused_hosting and len(bullets) < 3:
+            bullets.append(
+                "Trang này dùng dịch vụ tạo web miễn phí nhưng lại mạo danh cơ quan/ngân hàng — tổ chức uy tín không bao giờ làm vậy."
+            )
         if ml_prediction and ml_prediction.executed and ml_prediction.ml_risk_score >= 65 and len(bullets) < 3:
             top_f = ml_prediction.top_shap_factors[0].label_vi if ml_prediction.top_shap_factors else "cấu trúc tên miền bất thường"
             bullets.append(
                 f"Mô hình AI Học máy đánh giá khả năng lừa đảo tới {int(ml_prediction.phishing_probability * 100)}% (yếu tố chính: {top_f})."
             )
         if len(bullets) < 3:
-            for f in risk_factors:
-                if f.severity in ("danger", "warning") and f.title not in bullets:
+            seen_titles: set[str] = set()
+            for f in sorted_factors:
+                if f.severity in ("danger", "warning") and f.title not in seen_titles:
+                    seen_titles.add(f.title)
                     bullets.append(f"{f.title}: {f.explanation}")
                     if len(bullets) >= 3:
                         break
@@ -93,8 +121,10 @@ def _build_local_xai(
     elif verdict == "suspicious":
         headline = f"CẦN CẢNH GIÁC ({risk_score}/100) — CHƯA ĐỦ TIN CẬY ĐỂ NHẬP THÔNG TIN"
         action = "Hãy kiểm tra kỹ nguồn gửi hoặc bấm nút 'Gửi hỏi Con/Cháu' trước khi mở; tuyệt đối không nhập mật khẩu hay mã OTP."
-        for f in risk_factors:
-            if f.severity in ("danger", "warning", "info") and f.score_delta > 0:
+        seen_titles = set()
+        for f in sorted_factors:
+            if f.severity in ("danger", "warning", "info") and f.score_delta > 0 and f.title not in seen_titles:
+                seen_titles.add(f.title)
                 bullets.append(f"{f.title}.")
                 if len(bullets) >= 3:
                     break
@@ -190,6 +220,7 @@ async def build_xai_explanation(
     if not api_key or verdict == "safe":
         return local
 
+    prioritized_factors = _sort_risk_factors(risk_factors)
     summary_in = {
         "verdict": verdict,
         "risk_score": risk_score,
@@ -199,7 +230,7 @@ async def build_xai_explanation(
         "brand_impersonation": brand_imp.brand_name if (brand_imp and brand_imp.detected) else None,
         "visual_impersonation": vision_audit.matched_brand_name if (vision_audit and vision_audit.visual_impersonation_detected) else None,
         "ml_prob": ml_prediction.phishing_probability if (ml_prediction and ml_prediction.executed) else None,
-        "top_reasons": [f.title for f in risk_factors[:4]],
+        "top_reasons": [f.title for f in prioritized_factors if f.severity != "positive"][:4],
     }
     sys_inst = (
         "Bạn là trợ lý Explainable AI (XAI) trung thực và thân thiện của Lá Chắn Số dành cho người dân Việt Nam. "

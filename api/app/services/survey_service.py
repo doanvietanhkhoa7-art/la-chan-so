@@ -73,15 +73,15 @@ def submit_survey_response(
         )
         row_id = cur.lastrowid
     if row_id is not None:
+        # Không gửi `id` cục bộ để Turso tự tăng AUTOINCREMENT — bảo toàn tuyệt đối các phiếu khảo sát đã thu thập!
         replicate_write(
             """
-            INSERT OR REPLACE INTO survey_responses (
-                id, created_at, participant_group, pre_test_score, post_test_score,
+            INSERT INTO survey_responses (
+                created_at, participant_group, pre_test_score, post_test_score,
                 sus_score, xai_clarity_rating, feedback_note
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                row_id,
                 now_iso,
                 participant_group,
                 int(pre_test_score),

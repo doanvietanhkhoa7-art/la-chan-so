@@ -1,7 +1,7 @@
 """
-Bộ điều phối Quét An toàn Toàn diện 5 Tầng (Cấp 1 → Cấp 10):
-- Tầng 1: Threat Intelligence đa nguồn (151k+ OpenPhish + Phishing Army) + DNS/SSL/RDAP + Redirect Tracer
-- Tầng 2: Giải phẫu URL 37 Đặc trưng + Chống Giả mạo 105 Thương hiệu VN + Mô hình Học máy Zero-Day (LightGBM/XGBoost + SHAP)
+Bộ điều phối Quét An toàn Toàn diện 5 Tầng (Lá Chắn Số v1.5.1 · Cấp 1 → Cấp 35 / 100):
+- Tầng 1: Threat Intelligence đa nguồn (151k+ OpenPhish + Phishing Army) + DNS/SSL/RDAP + Redirect Tracer + Hosting/DGA/Infra
+- Tầng 2: Giải phẫu URL 37 Đặc trưng + Chống Giả mạo 244 Thương hiệu VN + Mô hình Học máy Zero-Day (LightGBM/XGBoost + SHAP)
 - Tầng 3: Hộp cát Trình duyệt Playwright Cách ly — Chống SSRF từng sub-request + Chụp ảnh Desktop/Mobile WebP + Minh bạch CAPTCHA
 - Tầng 4 (Code + Vision): AI Trinh sát Kiểm toán Mã nguồn (Base64, Telegram, ClickFix, Prompt Injection) + Vision AI Đối chiếu Kho 57 Thương hiệu
 - Tầng 5: Động cơ Hợp nhất Trọng số Động (5-Layer Risk Fusion) + Explainable AI (XAI Hai chế độ + Giọng nói TTS + Gửi hỏi Gia đình)
@@ -37,11 +37,12 @@ from app.models.schemas import (
     VisionAuditResult,
 )
 from app.services.ai_code_auditor import run_ai_code_auditor
+from app.services.brand_detector import load_brands_registry
 from app.services.code_auditor import CodeAuditSummary, audit_page_source_and_behavior
 from app.services.dga_detector import detect_dga_domain
 from app.services.domain_inspector import inspect_rdap, inspect_ssl
 from app.services.feature_extractor import analyze_url_level2
-from app.services.free_hosting_detector import inspect_free_hosting_abuse
+from app.services.free_hosting_detector import inspect_free_hosting_abuse, is_public_multitenant_host
 from app.services.infra_security_auditor import (
     grade_security_headers,
     inspect_email_auth,
@@ -365,6 +366,8 @@ async def scan_url(
             urls=all_urls,
             hostnames=all_hosts,
             final_registered_domain=final_parsed.registered_domain,
+            final_hostname=final_parsed.ascii_host,
+            final_path=final_parsed.path,
         ),
         inspect_ssl(
             hostname=final_parsed.ascii_host,
@@ -392,6 +395,37 @@ async def scan_url(
     )
 
     level2_eval = analyze_url_level2(final_parsed)
+    # Chống bypass Redirect-to-Login-Wall (vd: sites.google.com/view/vietcombank-xacthuc-otp -> 302 accounts.google.com):
+    # Nếu URL gốc là nền tảng lưu trữ/form đa người dùng bị lạm dụng giả mạo thương hiệu rồi bị chuyển về cổng đăng nhập
+    # Google/Microsoft, tuyệt đối KHÔNG cho thừa hưởng danh sách chính chủ của `google.com`/`microsoft.com`!
+    initial_is_multitenant = is_public_multitenant_host(initial_parsed.ascii_host, initial_parsed.path)
+    initial_fh_chk = (
+        inspect_free_hosting_abuse(
+            normalized_url=initial_parsed.normalized_url,
+            hostname=initial_parsed.ascii_host,
+            brand_imp=None,
+            is_official_whitelisted=False,
+            sensitive_forms_count=0,
+        )
+        if initial_is_multitenant
+        else None
+    )
+    if (
+        initial_fh_chk
+        and initial_fh_chk.abuse_suspected
+        and final_parsed.normalized_url != initial_parsed.normalized_url
+    ):
+        init_l2 = analyze_url_level2(initial_parsed)
+        if init_l2.heuristic_score > level2_eval.heuristic_score:
+            level2_eval = init_l2
+        auth_wall_hosts = {"accounts.google.com", "login.microsoftonline.com", "login.live.com", "workspace.google.com"}
+        if (
+            final_parsed.ascii_host.lower() in auth_wall_hosts
+            or final_parsed.registered_domain.lower() == initial_parsed.registered_domain.lower()
+        ):
+            threat_intel.is_official_whitelisted = False
+            threat_intel.official_brand_name = None
+
     level2 = level2_eval.analysis
     brand_imp = level2.brand_impersonation
     is_trusted_vn_inst = bool(level2.feature_vector.get("is_trusted_vn_institutional_tld"))
@@ -696,6 +730,8 @@ async def scan_url(
         is_official_whitelisted=threat_intel.is_official_whitelisted,
         sensitive_forms_count=code_audit.sensitive_forms_count if code_audit else 0,
     )
+    if (not fh_chk.abuse_suspected) and initial_fh_chk and initial_fh_chk.abuse_suspected:
+        fh_chk = initial_fh_chk
     free_hosting_info = FreeHostingInfo(
         is_free_hosting=fh_chk.is_free_hosting,
         platform_domain=fh_chk.platform_domain,
@@ -822,6 +858,7 @@ async def scan_url(
         domain_age_days=rdap_info.domain_age_days if rdap_info.available else None,
         is_official_whitelisted=threat_intel.is_official_whitelisted,
         is_trusted_vn_inst=is_trusted_vn_inst,
+        abused_free_hosting_brand=fh_chk.matched_brand_in_slug if (fh_chk.abuse_suspected and fh_chk.risk_delta >= 50) else None,
     )
 
     has_active_code_threat = bool(
@@ -848,7 +885,7 @@ async def scan_url(
                 score_delta=0,
                 title=f"Trang chính chủ đã xác thực: {threat_intel.official_brand_name}",
                 explanation=(
-                    f"Tên miền gốc '{final_parsed.registered_domain}' nằm trong danh sách 105 thương hiệu "
+                    f"Tên miền gốc '{final_parsed.registered_domain}' nằm trong danh sách {len(load_brands_registry())} thương hiệu "
                     "chính thức được bảo chứng của Lá Chắn Số."
                 ),
             ),

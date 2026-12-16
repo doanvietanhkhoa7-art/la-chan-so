@@ -225,10 +225,10 @@ def _extract_apk_manifest_info(manifest_bytes: bytes) -> tuple[str | None, list[
                         urls.append(u)
             elif (
                 package_name is None
-                and re.match(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,5}$", s)
-                and not s.startswith("android.")
-                and not s.startswith("androidx.")
-                and not s.startswith("http")
+                and re.match(r"^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*){1,5}$", s)
+                and not s.lower().startswith("android.")
+                and not s.lower().startswith("androidx.")
+                and not s.lower().startswith("http")
             ):
                 package_name = s
     else:
@@ -265,6 +265,15 @@ def _check_zip_bomb(zf: zipfile.ZipFile) -> tuple[bool, int, float, int]:
     return is_bomb, total_uncompressed, ratio, len(infos)
 
 
+def _read_zip_member_bounded(zf: zipfile.ZipFile, name: str, max_bytes: int) -> bytes | None:
+    """Đọc có giới hạn cứng một entry trong ZIP (không tin vào header `info.file_size` có thể bị giả mạo!)."""
+    with zf.open(name, "r") as fp:
+        chunk = fp.read(max_bytes + 1)
+    if len(chunk) > max_bytes:
+        return None
+    return chunk
+
+
 def _audit_apk_bytes(filename: str, raw_bytes: bytes, sha256: str) -> FileAuditResult:
     findings: list[FileAuditFinding] = []
     score = 0
@@ -294,9 +303,18 @@ def _audit_apk_bytes(filename: str, raw_bytes: bytes, sha256: str) -> FileAuditR
                 names = zf.namelist()
                 manifest_name = next((n for n in names if n.lower() == "androidmanifest.xml"), None)
                 if manifest_name:
-                    info = zf.getinfo(manifest_name)
-                    if info.file_size <= 4 * 1024 * 1024:
-                        m_bytes = zf.read(manifest_name)
+                    m_bytes = _read_zip_member_bounded(zf, manifest_name, 4 * 1024 * 1024)
+                    if m_bytes is None:
+                        score = max(score, 96)
+                        findings.append(
+                            FileAuditFinding(
+                                rule_id="APK_SPOOFED_MANIFEST_SIZE",
+                                severity="danger",
+                                title_vi="Phát hiện AndroidManifest.xml bung quá 4 MB (nghi ZIP Bomb giả header!)",
+                                explanation_vi="Kích thước giải nén thực tế vượt giới hạn an toàn, đã ngắt đọc để bảo vệ bộ nhớ.",
+                            )
+                        )
+                    else:
                         package_name, perms, raw_urls = _extract_apk_manifest_info(m_bytes)
                         extracted_urls = [defang_url(u) for u in raw_urls[:10]]
                 else:
@@ -377,11 +395,15 @@ def _audit_apk_bytes(filename: str, raw_bytes: bytes, sha256: str) -> FileAuditR
                         )
                     )
 
-                # Kiểm tra giả mạo ứng dụng cơ quan nhà nước / ngân hàng Việt Nam
+                # Kiểm tra giả mạo ứng dụng cơ quan nhà nước / ngân hàng Việt Nam (khớp ranh giới token với từ khóa ngắn!)
                 lower_check = f"{filename.lower()} {(package_name or '').lower()}"
+                check_tokens = set(re.split(r"[^a-z0-9]+", lower_check))
+                pkg_lower = (package_name or "").lower()
                 for kw, (brand_label, official_pkgs) in IMPERSONATED_VN_APP_KEYWORDS.items():
-                    if kw in lower_check:
-                        if package_name not in official_pkgs:
+                    matched_kw = (kw in check_tokens) if len(kw) <= 4 else (kw in lower_check)
+                    if matched_kw:
+                        official_lower = {op.lower() for op in official_pkgs}
+                        if pkg_lower not in official_lower:
                             score = max(score + 35, 88 if dangerous_perms_out else 72)
                             findings.append(
                                 FileAuditFinding(
@@ -601,9 +623,9 @@ def _audit_office_bytes(filename: str, raw_bytes: bytes, sha256: str) -> FileAud
                 ext_template_hits: list[str] = []
                 for n in names:
                     if n.lower().endswith(".rels"):
-                        info = zf.getinfo(n)
-                        if info.file_size <= 250 * 1024:
-                            rel_txt = zf.read(n).decode("utf-8", errors="ignore")
+                        rel_raw = _read_zip_member_bounded(zf, n, 250 * 1024)
+                        if rel_raw is not None:
+                            rel_txt = rel_raw.decode("utf-8", errors="ignore")
                             for m in re.finditer(
                                 r"""<Relationship[^>]+TargetMode\s*=\s*["']External["'][^>]*>""",
                                 rel_txt,
@@ -637,9 +659,9 @@ def _audit_office_bytes(filename: str, raw_bytes: bytes, sha256: str) -> FileAud
                 # 3. Phát hiện DDE Command Execution (`DDEAUTO`, `powershell`, `cmd.exe` trong XML chính)
                 for n in names:
                     if n.lower() in ("word/document.xml", "xl/sharedstrings.xml", "xl/worksheets/sheet1.xml"):
-                        info = zf.getinfo(n)
-                        if info.file_size <= 512 * 1024:
-                            xml_txt = zf.read(n).decode("utf-8", errors="ignore")
+                        xml_raw = _read_zip_member_bounded(zf, n, 512 * 1024)
+                        if xml_raw is not None:
+                            xml_txt = xml_raw.decode("utf-8", errors="ignore")
                             if re.search(
                                 r"\bDDEAUTO\b|\bDDE\b.{0,40}(?:cmd|powershell|mshta)",
                                 xml_txt,

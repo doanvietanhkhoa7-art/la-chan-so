@@ -121,6 +121,61 @@ def is_public_ip(ip_str: str) -> bool:
     return True
 
 
+def _parse_nonstandard_ipv4(raw_host: str) -> str | None:
+    """
+    Phát hiện địa chỉ IPv4 viết tắt/bát phân/thập lục phân/số nguyên kiểu C (`inet_aton`),
+    ví dụ: `127.1`, `0177.0.0.1`, `2130706433`, `0x7f.0.0.1`, `127.0.0.01`.
+    Trả về IPv4 chuẩn dạng dotted-quad nếu khớp, ngược lại trả về None.
+    """
+    host = (raw_host or "").strip()
+    if not host or ":" in host:
+        return None
+    parts = host.split(".")
+    if not (1 <= len(parts) <= 4):
+        return None
+    vals: list[int] = []
+    for p in parts:
+        if not p:
+            return None
+        pl = p.lower()
+        try:
+            if pl.startswith("0x"):
+                if len(pl) <= 2:
+                    return None
+                v = int(pl, 16)
+            elif pl.startswith("0") and len(pl) > 1:
+                if not all(c in "01234567" for c in pl):
+                    return None
+                v = int(pl, 8)
+            elif pl.isdigit():
+                v = int(pl, 10)
+            else:
+                return None
+        except ValueError:
+            return None
+        if v < 0:
+            return None
+        vals.append(v)
+
+    if len(vals) == 1:
+        if vals[0] > 0xFFFFFFFF:
+            return None
+        num = vals[0]
+    elif len(vals) == 2:
+        if vals[0] > 0xFF or vals[1] > 0xFFFFFF:
+            return None
+        num = (vals[0] << 24) | vals[1]
+    elif len(vals) == 3:
+        if vals[0] > 0xFF or vals[1] > 0xFF or vals[2] > 0xFFFF:
+            return None
+        num = (vals[0] << 24) | (vals[1] << 16) | vals[2]
+    else:
+        if any(v > 0xFF for v in vals):
+            return None
+        num = (vals[0] << 24) | (vals[1] << 16) | (vals[2] << 8) | vals[3]
+    return str(ipaddress.IPv4Address(num))
+
+
 def _check_hostname_not_local(ascii_host: str) -> None:
     host_lower = ascii_host.lower().rstrip(".")
     if not host_lower:
@@ -194,6 +249,19 @@ def normalize_url(raw_url: str) -> ParsedUrl:
                 f"Đã chặn địa chỉ IP nội bộ/đặc biệt (chống SSRF): '{ascii_host}'."
             )
     else:
+        # Chặn tuyệt đối IPv4 viết tắt / bát phân / thập lục phân / số nguyên (vd: 127.1, 0177.0.0.1, 2130706433)
+        nonstd_ip = _parse_nonstandard_ipv4(raw_host)
+        if nonstd_ip is None:
+            try:
+                packed = socket.inet_aton(raw_host)
+                nonstd_ip = socket.inet_ntoa(packed)
+            except OSError:
+                nonstd_ip = None
+        if nonstd_ip is not None:
+            raise UnsafeTargetError(
+                f"Đã chặn địa chỉ IP dạng viết tắt/bát phân/thập lục phân (chống SSRF): '{raw_host}' → '{nonstd_ip}'."
+            )
+
         is_ip_literal = False
         # Không phải IP => xử lý như tên miền (IDNA / Punycode)
         try:
@@ -210,8 +278,14 @@ def normalize_url(raw_url: str) -> ParsedUrl:
                 f"Tên miền '{ascii_host}' không đầy đủ (thiếu phần mở rộng như .com, .vn)."
             )
 
+        labels = ascii_host.split(".")
+        if labels[-1].isdigit() or (labels[-1].startswith("0x") and all(c in "0123456789abcdef" for c in labels[-1][2:])):
+            raise UnsafeTargetError(
+                f"Đã chặn tên miền có đuôi toàn số/bất thường (nguy cơ SSRF IP viết tắt): '{ascii_host}'."
+            )
+
         label_pattern = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
-        for label in ascii_host.split("."):
+        for label in labels:
             if not label_pattern.match(label):
                 raise InvalidUrlError(f"Tên miền chứa định dạng không hợp lệ: '{ascii_host}'.")
 

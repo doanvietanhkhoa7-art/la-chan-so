@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-13T10:16:21.072024+00:00",
+  "generated_at": "2026-12-16T07:47:39.713905+00:00",
   "phase": "Giai đoạn III — Soi Mã nguồn Sâu & Kiểm toán Tệp Tải về (Cấp 21 → Cấp 30)",
   "level21_deobfuscation": {
     "samples": 10,
     "decoded_correctly": 10,
     "recall": 1.0,
     "max_layers_decoded": 5,
-    "avg_ms": 0.12,
+    "avg_ms": 0.57,
     "kpi_target": ">= 0.90 recall (0 eval())",
     "kpi_passed": true
   },

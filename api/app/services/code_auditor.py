@@ -211,54 +211,122 @@ SENSITIVE_FIELD_GROUPS: list[tuple[str, tuple[str, ...]]] = [
 ]
 
 
+def _refang_url(url: str) -> str:
+    if not url:
+        return ""
+    return (
+        url.replace("hxxps://", "https://")
+        .replace("hxxp://", "http://")
+        .replace("[.]", ".")
+    )
+
+
 def _detect_legitimate_bot_gate(
     *,
     page_title: str,
     html_dom: str,
     http_status: int | None,
     response_headers: dict[str, str],
+    soup: BeautifulSoup | None = None,
 ) -> tuple[bool, str | None]:
     """
     Nhận diện trang web đang hiển thị màn hình xác minh chống bot hợp pháp (Cloudflare Turnstile,
     reCAPTCHA, hCaptcha, Akamai, DataDome, AWS WAF) thay vì giao diện chính.
+    Chống bypass P0-2:
+    - Bỏ qua hoàn toàn HTML comment (`<!-- cloudflare ray id: ... -->`) bằng cách chỉ kiểm trên văn bản hiển thị & `<script src>`.
+    - Nếu trang chứa ô nhập mật khẩu/OTP/thẻ/CCCD thì KHÔNG BAO GIỜ coi là cổng chờ chống bot hợp pháp!
+    - Yêu cầu tín hiệu trang chờ trung gian thực sự (`http_status in (403, 429, 503)`, header `cf-mitigated=challenge`,
+      hoặc tiêu đề/DOM challenge ngắn sạch không có biểu mẫu nhạy cảm).
     """
     title_l = (page_title or "").strip().lower()
-    html_l = (html_dom or "").lower()
     headers_l = {str(k).lower(): str(v).lower() for k, v in (response_headers or {}).items()}
+    raw_len = len(html_dom or "")
 
-    # 1. Cloudflare Challenge / Turnstile
-    if (
-        headers_l.get("cf-mitigated") == "challenge"
-        or any(t in title_l for t in CLOUDFLARE_TITLES)
-        or (
-            "cloudflare" in html_l
-            and (
-                "challenges.cloudflare.com" in html_l
-                or "cf-browser-verification" in html_l
-                or "cf-turnstile" in html_l
-                or "ray id:" in html_l
-                or "thực hiện xác minh bảo mật" in html_l
-                or "verify you are human" in html_l
-            )
-        )
-    ):
+    parsed_soup = soup if soup is not None else BeautifulSoup(html_dom or "", "html.parser")
+    # Loại trừ tuyệt đối các trang có ô nhập mật khẩu/OTP/CCCD (trang phishing nhúng Turnstile widget!)
+    for inp in parsed_soup.find_all("input"):
+        itype = str(inp.get("type", "")).lower()
+        if itype == "password":
+            return False, None
+        attrs = " ".join(
+            str(inp.get(k, "")) for k in ("name", "id", "placeholder", "aria-label", "autocomplete")
+        ).lower()
+        if any(kw in attrs for kw in SENSITIVE_INPUT_KEYWORDS):
+            return False, None
+
+    # Văn bản hiển thị đã loại bỏ HTML comments và <script>/<style>
+    visible_parts: list[str] = []
+    for node in parsed_soup.find_all(string=True):
+        if isinstance(node, Comment):
+            continue
+        parent_name = (node.parent.name or "").lower() if node.parent else ""
+        if parent_name in ("script", "style", "noscript"):
+            continue
+        txt = str(node).strip()
+        if txt:
+            visible_parts.append(txt)
+    visible_text_l = " ".join(visible_parts).lower()
+
+    script_srcs_l = [
+        str(sc.get("src") or "").lower()
+        for sc in parsed_soup.find_all("script")
+        if sc.get("src")
+    ]
+    has_challenge_status = http_status in (403, 429, 503)
+    is_short_interstitial = raw_len < 24_000 and len(visible_text_l) < 2500
+
+    # 1. Cloudflare Challenge / Turnstile (Interstitial thực thụ)
+    if headers_l.get("cf-mitigated") == "challenge":
         return True, "Cloudflare (Turnstile / Bot Protection)"
 
+    if (has_challenge_status or is_short_interstitial) and any(t in title_l for t in CLOUDFLARE_TITLES):
+        return True, "Cloudflare (Turnstile / Bot Protection)"
+
+    if (has_challenge_status or is_short_interstitial) and "cloudflare" in visible_text_l:
+        has_cf_script = any("challenges.cloudflare.com" in s for s in script_srcs_l)
+        has_cf_dom_id = (
+            parsed_soup.find(id="cf-browser-verification") is not None
+            or parsed_soup.find(id="challenge-running") is not None
+            or parsed_soup.find(id="challenge-stage") is not None
+        )
+        has_cf_ray_challenge = "ray id:" in visible_text_l and (
+            "thực hiện xác minh bảo mật" in visible_text_l
+            or "verify you are human" in visible_text_l
+            or "checking your browser" in visible_text_l
+            or "checking if the site connection is secure" in visible_text_l
+        )
+        if has_cf_script or has_cf_dom_id or has_cf_ray_challenge:
+            return True, "Cloudflare (Turnstile / Bot Protection)"
+
     # 2. DataDome / PerimeterX / Akamai / AWS WAF
-    if "x-datadome" in headers_l or "geo.captcha-delivery.com" in html_l:
+    if "x-datadome" in headers_l or (
+        (has_challenge_status or is_short_interstitial)
+        and any("geo.captcha-delivery.com" in s for s in script_srcs_l)
+    ):
         return True, "DataDome Bot Protection"
-    if "px-captcha" in html_l or "perimeterx" in html_l:
+    if (has_challenge_status or is_short_interstitial) and (
+        parsed_soup.find(id="px-captcha") is not None
+        or any("perimeterx" in s for s in script_srcs_l)
+    ):
         return True, "PerimeterX / HUMAN Bot Protection"
-    if "awswaf" in html_l or "aws-waf-captcha" in html_l:
+    if (has_challenge_status or is_short_interstitial) and (
+        any("awswaf" in s for s in script_srcs_l)
+        or (parsed_soup.find(id="captcha-container") is not None and "awswaf" in visible_text_l)
+    ):
         return True, "AWS WAF CAPTCHA"
 
-    # 3. Interstitial reCAPTCHA / hCaptcha (HTTP 403/429/503 hoặc trang ngắn chỉ chứa widget xác minh)
-    if http_status in (403, 429, 503) or len(html_l) < 18000:
-        if "www.google.com/recaptcha" in html_l and (
-            "verify you are human" in html_l or "unusual traffic" in html_l or "robot" in html_l
+    # 3. Interstitial reCAPTCHA / hCaptcha (HTTP 403/429/503 hoặc trang chờ ngắn chỉ chứa widget xác minh)
+    if has_challenge_status or raw_len < 18_000:
+        if any("www.google.com/recaptcha" in s for s in script_srcs_l) and (
+            "verify you are human" in visible_text_l
+            or "unusual traffic" in visible_text_l
+            or "robot" in visible_text_l
         ):
             return True, "Google reCAPTCHA"
-        if "js.hcaptcha.com" in html_l and ("h-captcha" in html_l or "verify" in html_l):
+        if any("js.hcaptcha.com" in s for s in script_srcs_l) and (
+            parsed_soup.find(class_=re.compile(r"h-captcha", re.IGNORECASE)) is not None
+            or "verify" in visible_text_l
+        ):
             return True, "hCaptcha"
 
     return False, None
@@ -1170,7 +1238,8 @@ def audit_page_source_and_behavior(
             dest_type = js_exfil_kind
             is_cross = True
             risk_lv = "danger"
-            target_url = js_exfil_ep
+            target_url = _refang_url(js_exfil_ep)
+            target_dom = _registered_domain(target_url) or target_dom
 
         if dest_type == "telegram_bot":
             f_sum = (
@@ -1247,13 +1316,15 @@ def audit_page_source_and_behavior(
                     "warning",
                     f"Trang có ô nhập {f_str} gửi bằng JavaScript trên miền '{page_registered_domain}' (chưa xác thực chính chủ).",
                 )
+            standalone_action = _refang_url(js_exfil_ep) if js_exfil_ep else page_url
+            standalone_dom = _registered_domain(standalone_action) or page_registered_domain
             sensitive_forms_audit.append(
                 SensitiveFormAudit(
                     form_index=1,
                     fields_detected=standalone_fields,
-                    action_url=js_exfil_ep or page_url,
-                    defanged_action=defang_url(js_exfil_ep or page_url),
-                    destination_domain=page_registered_domain,
+                    action_url=standalone_action,
+                    defanged_action=defang_url(standalone_action),
+                    destination_domain=standalone_dom,
                     is_cross_origin=bool(js_exfil_kind),
                     destination_type=dest_t,  # type: ignore[arg-type]
                     risk_level=r_lv,  # type: ignore[arg-type]
@@ -1303,12 +1374,29 @@ def audit_page_source_and_behavior(
     bot_gate_provider: str | None = None
     bot_gate_explanation: str | None = None
 
-    if not fake_captcha_clickfix and not has_critical_exfil:
+    has_any_active_threat = bool(
+        fake_captcha_clickfix
+        or has_critical_exfil
+        or third_party_form_stealer_detected
+        or prompt_injection_detected
+        or bitb_detected
+        or web3_drainer_detected
+        or hidden_iframes_count > 0
+        or bool(download_triggers)
+        or keylogger_detected
+        or cloaking_detected
+        or sensitive_forms_count > 0
+        or phishing_kit_info.matched
+        or ssrf_subrequests_blocked > 0
+    )
+
+    if not has_any_active_threat:
         is_gate, provider = _detect_legitimate_bot_gate(
             page_title=page_title,
             html_dom=html_dom,
             http_status=http_status,
             response_headers=response_headers or {},
+            soup=soup,
         )
         if is_gate:
             bot_gate_detected = True
@@ -1426,7 +1514,7 @@ def audit_page_source_and_behavior(
             )
         )
 
-    if bot_gate_detected and not fake_captcha_clickfix and not has_critical_exfil and not prompt_injection_detected and not bitb_detected and not web3_drainer_detected:
+    if bot_gate_detected and not has_any_active_threat:
         # Không chấm phạt oan cho trang xác minh hợp pháp (Cloudflare/reCAPTCHA) — lọc các cảnh báo phụ trên trang chờ
         score = 0
         factors = [

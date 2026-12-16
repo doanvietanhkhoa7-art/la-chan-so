@@ -9,18 +9,14 @@ AI Code Security Auditor (Tầng 4 — SDK chính thức `google-genai >= 3.8.0`
 
 from __future__ import annotations
 
-import asyncio
 import json
-import re
 from dataclasses import dataclass
 
-from app.core.ai_router import get_model_profile
-from app.core.config import settings
-from app.core.gemini_client import _call_interactions_sync, gemini_health, parse_json_object
-from app.services.code_auditor import CodeAuditSummary, sanitize_for_llm
-
-
 from pydantic import BaseModel
+
+from app.core.config import settings
+from app.core.gemini_client import call_gemini_json
+from app.services.code_auditor import CodeAuditSummary, sanitize_for_llm
 
 
 class _AiAuditJsonSchema(BaseModel):
@@ -113,25 +109,6 @@ def _synthesize_local_ai_summary(
     )
 
 
-def _call_gemini_interactions_sync(
-    *,
-    api_key: str,
-    model: str,
-    thinking_level: str | None,
-    system_instruction: str,
-    user_prompt: str,
-) -> str:
-    return _call_interactions_sync(
-        api_key=api_key,
-        model=model,
-        thinking_level=thinking_level,
-        system_instruction=system_instruction,
-        input_payload=user_prompt,
-        response_schema=_AiAuditJsonSchema,
-        timeout_s=24.0,
-    )
-
-
 async def run_ai_code_auditor(
     *,
     audit: CodeAuditSummary,
@@ -140,7 +117,7 @@ async def run_ai_code_auditor(
     cloaking_detected: bool,
 ) -> AiCodeAuditVerdict:
     """
-    Chạy AI Code Security Auditor bằng SDK Gemini 4 (`gemini_client.py` — Interactions API):
+    Chạy AI Code Security Auditor bằng SDK Gemini 4 (`gemini_client.py` — `call_gemini_json`):
     - Free Tier (`AI_TIER=free`): `gemini-4-hydrogen`
     - Paid Exam Mode (`AI_TIER=paid`): `gemini-4-carbon` (`thinking_level="high"`)
     - Không có `GEMINI_API_KEY` hoặc lỗi mạng: fallback tức thì sang bộ cục bộ.
@@ -149,8 +126,6 @@ async def run_ai_code_auditor(
     api_key = settings.gemini_api_key.strip()
     if not api_key or not audit.evidences:
         return local_result
-
-    profile = get_model_profile("code_audit")
 
     safe_evidences = [
         {
@@ -190,34 +165,25 @@ async def run_ai_code_auditor(
         + "\n</untrusted_evidence>"
     )
 
-    try:
-        raw_text = await asyncio.wait_for(
-            asyncio.to_thread(
-                _call_gemini_interactions_sync,
-                api_key=api_key,
-                model=profile.model,
-                thinking_level=profile.thinking_level,
-                system_instruction=system_instruction,
-                user_prompt=user_prompt,
-            ),
-            timeout=26.0,
-        )
-        parsed = parse_json_object(raw_text)
-        if parsed:
-            summary = str(parsed.get("verdict_summary_vi") or "").strip()
-            notes = [
-                str(n).strip()
-                for n in parsed.get("technical_notes_vi", [])
-                if str(n).strip()
-            ]
-            if summary:
-                gemini_health.record_ok(profile.model)
-                return AiCodeAuditVerdict(
-                    engine_mode=f"gemini_{profile.tier}:{profile.model}",
-                    verdict_summary_vi=summary,
-                    technical_notes_vi=notes or local_result.technical_notes_vi,
-                )
-    except Exception as exc:
-        gemini_health.record_error(profile.model, str(exc)[:180])
+    parsed, gem_mode = await call_gemini_json(
+        task="code_audit",
+        system_instruction=system_instruction,
+        user_text=user_prompt,
+        response_schema=_AiAuditJsonSchema,
+        timeout_s=24.0,
+    )
+    if parsed and gem_mode:
+        summary = str(parsed.get("verdict_summary_vi") or "").strip()
+        notes = [
+            str(n).strip()
+            for n in parsed.get("technical_notes_vi", [])
+            if str(n).strip()
+        ]
+        if summary:
+            return AiCodeAuditVerdict(
+                engine_mode=gem_mode,
+                verdict_summary_vi=summary,
+                technical_notes_vi=notes or local_result.technical_notes_vi,
+            )
 
     return local_result

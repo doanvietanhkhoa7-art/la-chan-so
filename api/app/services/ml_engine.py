@@ -56,7 +56,7 @@ FEATURE_LABELS_VI: dict[str, str] = {
     "has_suspicious_file_extension": "Đường dẫn tải tệp cài đặt nguy hiểm (.apk/.exe)",
     "has_brand_in_subdomain": "Chứa tên thương hiệu Việt ở phần phụ (Subdomain)",
     "has_brand_in_path": "Chứa tên thương hiệu Việt trong đường dẫn (Path)",
-    "brand_impersonation_score": "Điểm phát hiện giả mạo 105 thương hiệu VN",
+    "brand_impersonation_score": "Điểm phát hiện giả mạo 244 thương hiệu VN",
     "brand_similarity_max": "Độ tương đồng cao nhất với thương hiệu VN",
     "brand_edit_distance_min": "Khoảng cách sai khác ký tự (Damerau-Levenshtein)",
     "has_combosquatting": "Kỹ thuật ghép thương hiệu + từ dụ dỗ (Combosquatting)",

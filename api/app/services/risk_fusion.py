@@ -2,7 +2,7 @@
 Động cơ Hợp nhất Trọng số Động 5 Tầng (5-Layer Dynamic Risk Fusion Engine — Cấp 6):
 - Hợp nhất minh bạch điểm rủi ro từ cả 4 tầng phân tích (đầu vào cho Tầng 5 XAI):
   * Tầng 1 (`layer1_threat_infra`): Threat Intelligence + SSL/TLS + RDAP Domain Age + Redirect + IP/Punycode
-  * Tầng 2 (`layer2_url_ml`): Kết hợp Mô hình Học máy Zero-Day (LightGBM/XGBoost + SHAP) & Bộ Giải phẫu 37 Đặc trưng + 105 Thương hiệu VN
+  * Tầng 2 (`layer2_url_ml`): Kết hợp Mô hình Học máy Zero-Day (LightGBM/XGBoost + SHAP) & Bộ Giải phẫu 37 Đặc trưng + 244 Thương hiệu VN
   * Tầng 3–4 (`layer3_4_sandbox_code`): Hộp cát Playwright & Tác nhân AI Kiểm toán Mã nguồn HTML/JS/Mạng
   * Tầng 4 (`layer4_vision`): Thị giác Máy tính Đa phương thức (Vision AI + Kho 57 Thương hiệu Chính chủ)
 - Tự động phân bổ lại trọng số khi Hộp cát không chạy hoặc bị cổng chống bot hợp pháp (Cloudflare/reCAPTCHA) giới hạn!
@@ -33,6 +33,7 @@ def fuse_five_layers(
     domain_age_days: int | None,
     is_official_whitelisted: bool,
     is_trusted_vn_inst: bool,
+    abused_free_hosting_brand: str | None = None,
 ) -> RiskFusionBreakdown:
     l1 = max(0, min(100, int(layer1_score)))
 
@@ -138,6 +139,10 @@ def fuse_five_layers(
         fused = max(fused, 92)
         veto_triggered = True
         veto_reason = "Veto Tầng 4 (Cấp 25): Phát hiện mã độc rút ví tiền số Web3 hoặc đòi 12/24 từ khôi phục (Seed Phrase)."
+    elif has_pi:
+        fused = max(fused, 86)
+        veto_triggered = True
+        veto_reason = "Veto Tầng 4: Phát hiện tấn công Prompt Injection cố tình thao túng AI kiểm toán."
     elif has_visual_imp:
         fused = max(fused, 90)
         veto_triggered = True
@@ -155,6 +160,13 @@ def fuse_five_layers(
         fused = max(fused, floor)
         veto_triggered = True
         veto_reason = f"Veto Tầng 2: Phát hiện giả mạo thương hiệu {brand_imp.brand_name} ({brand_imp.technique_label_vi})."
+    elif abused_free_hosting_brand and not is_official_whitelisted and not is_trusted_vn_inst:
+        fused = max(fused, 82)
+        veto_triggered = True
+        veto_reason = (
+            f"Veto Cấp 17: Ký sinh nền tảng lưu trữ/tạo form miễn phí giả mạo thương hiệu {abused_free_hosting_brand} "
+            "kèm từ khóa nhạy cảm (OTP/đăng nhập)."
+        )
     elif sandbox_usable and l34 >= 65:
         fused = max(fused, 82)
         veto_triggered = True
