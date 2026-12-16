@@ -1844,9 +1844,25 @@ body.senior-mode .xai-action { font-size: 1.12rem; line-height: 1.72; }
   .grid-2, .grid-2-wide { grid-template-columns: minmax(0, 1fr); }
 }
 
+#seniorPasteScanBtn {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.38;
+  height: auto;
+  padding: 10px 14px;
+}
+
 @media (max-width: 768px) {
   .topbar {
     position: static; /* Không dính che màn hình điện thoại, kể cả khi bật Người cao tuổi! */
+  }
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    column-gap: 8px;
+  }
+  .brand {
+    flex: 1 1 auto;
   }
   .container {
     padding: 0 14px;
@@ -1856,17 +1872,32 @@ body.senior-mode .xai-action { font-size: 1.12rem; line-height: 1.72; }
     display: none;
   }
   .brand-title {
-    font-size: 0.96rem;
+    font-size: 0.94rem;
   }
   .topbar-actions {
-    gap: 6px;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
   }
   .topbar-actions .btn-label-text {
     display: none;
   }
   .topbar-actions .btn {
-    padding: 7px 9px;
-    font-size: 0.85rem;
+    padding: 6px 8px;
+    font-size: 0.82rem;
+  }
+  .nav-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 6px;
+  }
+  .nav-tab {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+    padding: 7px 10px;
+    font-size: 0.78rem;
   }
   .verdict-hero {
     grid-template-columns: minmax(0, 1fr);

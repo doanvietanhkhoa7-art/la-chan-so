@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.9.9" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.0.1" />
 </head>
 <body>
   <a href="#mainContent" class="sr-only">Chuyển nhanh tới nội dung chính</a>
@@ -27,7 +27,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.9.9</span>
+            <span class="level-pill">v2.0</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -891,11 +891,11 @@
       <div id="sub-judge-science" class="sub-panel active" data-group="judge">
         <div class="card">
           <div class="card-title">
-            <span>🧪 Phòng Lab Mô phỏng ViSEF (6 Kịch bản Demo An toàn cho Ban Giám khảo)</span>
-            <span class="badge badge-official">Chạy 100% Cô lập · Offline/Online</span>
+            <span>🧪 Phòng Lab Mô phỏng ViSEF (20 Kịch bản Demo An toàn — Cấp 91)</span>
+            <span class="badge badge-official" id="labCountBadge">20 Kịch bản · 100% Cô lập</span>
           </div>
-          <p class="muted-p">Bấm vào bất kỳ kịch bản nào dưới đây để trình diễn trực tiếp năng lực bắt mã độc Base64/Telegram, Clickjacking, APK, Prompt Injection, Fake CAPTCHA ClickFix và giả mạo Canvas Vision AI:</p>
-          <div class="quick-demos" style="margin-top: 6px;">
+          <p class="muted-p">16 kịch bản tấn công đa dạng (Base64/Telegram, Clickjacking, APK, Prompt Injection, Cloaking, ClickFix, Canvas Vision AI, BitB, Web3 Drainer, Google Sites, Subdomain, Homoglyph, EVN Dark Pattern, eTax, Google Forms, Shopee 95%, MoMo, JS 5 tầng) + 4 trang sạch đối chứng (0% báo nhầm):</p>
+          <div class="quick-demos" id="judgeLabButtonsGrid" style="margin-top: 6px;">
             <button type="button" class="chip chip-lab" data-lab-id="telegram_otp_stealer">Lab 1: Base64 → Telegram</button>
             <button type="button" class="chip chip-lab" data-lab-id="vneid_clickjack_apk_injection">Lab 2: Clickjack + APK + Prompt Injection</button>
             <button type="button" class="chip chip-lab" data-lab-id="shopee_delayed_cloaking">Lab 3: Cloaking → Discord</button>
@@ -1189,9 +1189,13 @@
             </div>
             <pre class="code-block" id="bookmarkletCodeBox" style="font-size: 0.78rem;"></pre>
             <div id="offlinePackBox" class="ai-verdict-box" style="margin-top: 12px;">
-              <div class="ai-verdict-title">Gói Demo Dự phòng Hội trường Thi ViSEF 2027</div>
+              <div class="ai-verdict-title">🎤 Chế độ Trình diễn Hội trường Thi &amp; QR Poster (Cấp 96)</div>
               <div id="offlinePackSummary" class="muted-p" style="margin-bottom: 6px;">Đang kiểm tra năng lực chạy ngoại tuyến...</div>
               <ul id="offlinePackList" class="ai-notes-list"></ul>
+              <div style="margin-top: 10px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <img src="/api/demo/poster-qr.png" alt="Mã QR Poster ViSEF trỏ về Lá Chắn Số v2.0" width="96" height="96" loading="lazy" style="border-radius: 8px; background: #fff; padding: 4px;" />
+                <a href="/api/demo/poster-qr.png" download="la-chan-so-poster-qr.png" class="btn btn-secondary btn-sm">📥 Tải Mã QR In Poster ViSEF</a>
+              </div>
             </div>
           </div>
         </div>
@@ -1406,12 +1410,14 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.9.9</strong> (Cấp 90/100 · Tự Che PII · Cache &lt; 80ms · AI Chống Sập · Hiệu chuẩn Ca Khó &amp; Chống Né tránh ML) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v2.0 (100/100 Cấp ✓)</strong> · 5 Tầng AI · 244 Thương hiệu VN · 42 Tổng đài Khóa thẻ · 20 Kịch bản Lab · 0đ Bền vững 24/7.
+      <span class="footer-sep">·</span>
+      <a href="/privacy" class="footer-link-btn" style="text-decoration: none;">🔒 Minh bạch &amp; Quyền riêng tư</a>
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>
   </footer>
 
-  <script src="/static/app.js?v=1.9.9"></script>
+  <script src="/static/app.js?v=2.0.1"></script>
 </body>
 </html>

@@ -37,9 +37,28 @@ def fuse_five_layers(
 ) -> RiskFusionBreakdown:
     l1 = max(0, min(100, int(layer1_score)))
 
+    # Xác định khả dụng của Tầng 3–4 (Sandbox Code) & Tầng 4 (Vision AI)
+    sandbox_usable = bool(sandbox_audit and sandbox_audit.executed and not sandbox_audit.bot_gate_detected)
+    vision_usable = bool(vision_audit and vision_audit.executed)
+
+    l34 = max(0, min(100, int(sandbox_audit.code_risk_score))) if sandbox_usable and sandbox_audit else 0
+    l4v = max(0, min(100, int(vision_audit.visual_risk_score))) if vision_usable and vision_audit else 0
+
     # Hợp nhất Tầng 2: Heuristic Giải phẫu URL + Xác suất Học máy Zero-Day (LightGBM/XGBoost)
+    # Cấp 85 Hiệu chuẩn: Nếu Hộp cát đã soi mã nguồn/DOM hoàn toàn sạch (l34=0, l4v=0), l1=0, 0 giả mạo & 0 hosting bị lạm dụng,
+    # thì chỉ riêng vài dấu gạch ngang trên dự án học sinh (level2_heuristic_score <= 20) KHÔNG đủ kích hoạt ML báo nhầm!
+    sandbox_verified_clean_hard_neg = bool(
+        sandbox_usable
+        and l34 == 0
+        and l4v == 0
+        and l1 == 0
+        and not brand_imp.detected
+        and not has_threat_intel_match
+        and not abused_free_hosting_brand
+        and level2_heuristic_score <= 20
+    )
     has_corroborating_url_signal = bool(
-        level2_heuristic_score >= 15
+        (level2_heuristic_score >= 15 and not sandbox_verified_clean_hard_neg)
         or l1 >= 15
         or brand_imp.detected
         or (domain_age_days is not None and domain_age_days < 90)
@@ -55,21 +74,13 @@ def fuse_five_layers(
             and not is_trusted_vn_inst
         ):
             l2 = max(l2_blend, int(round(0.80 * ml_prediction.ml_risk_score + 0.20 * level2_heuristic_score)))
-        elif not has_corroborating_url_signal and level2_heuristic_score == 0:
-            # Chống báo nhầm (FP) do thiên lệch độ dài path/dấu gạch (đặc biệt trên tên miền .vn không có RDAP công khai)
-            # khi hoàn toàn KHÔNG có tín hiệu bổ trợ nào từ Tầng 1, Heuristic Tầng 2 hay Thương hiệu!
+        elif (not has_corroborating_url_signal and level2_heuristic_score == 0) or sandbox_verified_clean_hard_neg:
+            # Chống báo nhầm (FP) do thiên lệch độ dài path/dấu gạch (tên miền .vn hoặc dự án học sinh github.io sạch)
             l2 = min(24, int(round(0.24 * ml_prediction.ml_risk_score)))
         else:
             l2 = l2_blend
     else:
         l2 = max(0, min(100, int(level2_heuristic_score)))
-
-    # Xác định khả dụng của Tầng 3–4 (Sandbox Code) & Tầng 4 (Vision AI)
-    sandbox_usable = bool(sandbox_audit and sandbox_audit.executed and not sandbox_audit.bot_gate_detected)
-    vision_usable = bool(vision_audit and vision_audit.executed)
-
-    l34 = max(0, min(100, int(sandbox_audit.code_risk_score))) if sandbox_usable and sandbox_audit else 0
-    l4v = max(0, min(100, int(vision_audit.visual_risk_score))) if vision_usable and vision_audit else 0
 
     # Phân bổ trọng số động theo độ đầy đủ tín hiệu
     if sandbox_usable and vision_usable:

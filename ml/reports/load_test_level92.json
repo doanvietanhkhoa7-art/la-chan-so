@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-12-16T09:06:55.938766+00:00",
+  "concurrency": 20,
+  "total_requests": 100,
+  "duration_seconds": 3.179,
+  "throughput_rps": 31.45,
+  "p50_ms": 522.35,
+  "p95_ms": 1227.84,
+  "p99_ms": 1317.1,
+  "errors_5xx": 0,
+  "error_5xx_rate_pct": 0.0,
+  "status_counts": {
+    "200": 100
+  },
+  "kpi_p95_lt_5s_and_0_5xx_met": true
+}

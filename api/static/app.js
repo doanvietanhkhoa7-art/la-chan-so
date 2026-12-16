@@ -1424,9 +1424,10 @@
   }
 
   function runLabScenario(id, label) {
+    const displayLabel = label || id;
     switchTab("scanner");
-    urlInput.value = `[Phòng Lab STEM] ${label}`;
-    startSseStream(`/api/lab/stream/${encodeURIComponent(id)}`, `Đang chạy mô phỏng an toàn: ${label}...`);
+    urlInput.value = `[Phòng Lab STEM] ${displayLabel}`;
+    startSseStream(`/api/lab/stream/${encodeURIComponent(id)}`, `Đang chạy mô phỏng an toàn: ${displayLabel}...`);
   }
 
   form.addEventListener("submit", (e) => { e.preventDefault(); runScan(urlInput.value); });
@@ -2534,12 +2535,33 @@
   });
 
   async function loadOfflineDemoPack() {
-    const res = await safeFetchJson("/api/demo/pack");
-    if (!res.ok || !res.data) return;
-    document.getElementById("offlinePackSummary").textContent = res.data.note_vi;
-    const ul = document.getElementById("offlinePackList");
-    ul.innerHTML = "";
-    (res.data.offline_capabilities || []).forEach((item) => ul.appendChild(createEl("li", "", item)));
+    const [res, labRes] = await Promise.all([
+      safeFetchJson("/api/demo/pack"),
+      safeFetchJson("/api/lab/scenarios"),
+    ]);
+    if (res.ok && res.data) {
+      document.getElementById("offlinePackSummary").textContent = res.data.note_vi;
+      const ul = document.getElementById("offlinePackList");
+      ul.innerHTML = "";
+      (res.data.offline_capabilities || []).forEach((item) => ul.appendChild(createEl("li", "", item)));
+    }
+    const labGrid = document.getElementById("judgeLabButtonsGrid");
+    const labBadge = document.getElementById("labCountBadge");
+    if (labGrid && labRes.ok && Array.isArray(labRes.data) && labRes.data.length) {
+      if (labBadge) labBadge.textContent = `${labRes.data.length} Kịch bản · 100% Cô lập`;
+      labGrid.innerHTML = "";
+      labRes.data.forEach((sc) => {
+        const cls = sc.expected_verdict === "safe" ? "chip chip-lab-safe" : "chip chip-lab";
+        const b = createEl("button", cls, sc.short_label || sc.title);
+        b.type = "button";
+        b.title = sc.description || "";
+        b.addEventListener("click", () => {
+          switchTab("scanner");
+          runLabScenario(sc.id, sc.short_label || sc.title || sc.id);
+        });
+        labGrid.appendChild(b);
+      });
+    }
   }
 
   // ==================== TAB 2C: KIỂM TRA TĨNH TỆP ĐỘC HẠI (.APK / .PDF / .DOCX / .ZIP — CẤP 28–29) ====================

@@ -1,4 +1,4 @@
-"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.9.9 (Cấp 1 → Cấp 90 / 100 · ViSEF THPT 2027)."""
+"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v2.0 (100 / 100 Cấp · ViSEF THPT 2027)."""
 
 from __future__ import annotations
 
@@ -1414,6 +1414,70 @@ async def list_fp_disputes_endpoint(limit: int = Query(default=20, ge=1, le=100)
 async def read_impact_transparency() -> dict:
     """Cấp 78: Bảng Minh bạch Tác động tự cập nhật (số link chặn, chiêu phổ biến, độ chính xác H1)."""
     return get_impact_transparency_stats()
+
+
+@app.get("/privacy", include_in_schema=False)
+async def serve_privacy_transparency_center():
+    """Cấp 94: Trung tâm Minh bạch & Quyền riêng tư công khai."""
+    return FileResponse(str(settings.static_dir / "privacy.html"))
+
+
+@app.get("/api/demo/poster-qr.png", tags=["Level 96 - Presentation Mode Kit"])
+async def generate_poster_qr_png(
+    target_url: str = Query(default="https://la-chan-so.onrender.com/", max_length=240),
+) -> Response:
+    """Cấp 96: Sinh ảnh mã QR PNG sắc nét đặt lên Poster ViSEF dẫn thẳng tới Lá Chắn Số v2.0."""
+    import qrcode
+
+    safe_url = target_url.strip() if target_url.strip().startswith(("https://", "http://")) else "https://la-chan-so.onrender.com/"
+    img = qrcode.make(safe_url, box_size=8, border=3)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return Response(
+        content=buf.getvalue(),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/api/demo/presentation-kit", tags=["Level 96 - Presentation Mode Kit"])
+async def read_presentation_mode_kit() -> dict:
+    """Cấp 96: Chế độ Trình diễn Hội trường Thi (QR Poster, 20 kịch bản Lab ngoại tuyến, kiểm tra chuyển AI_TIER=paid)."""
+    from testbed.scenarios import list_scenarios
+
+    scenarios = list_scenarios()
+    return {
+        "release": "Lá Chắn Số v2.0 (100/100 Cấp)",
+        "live_url": "https://la-chan-so.onrender.com/",
+        "judge_portal_url": "https://la-chan-so.onrender.com/?mode=judge",
+        "privacy_url": "https://la-chan-so.onrender.com/privacy",
+        "poster_qr_endpoint": "/api/demo/poster-qr.png",
+        "current_ai_tier": settings.ai_tier,
+        "gemini_configured": bool(settings.gemini_api_key.strip()),
+        "offline_lab_scenarios_count": len(scenarios),
+        "offline_demo_ready": len(scenarios) >= 20 and is_ml_model_ready(),
+        "competition_day_checklist_vi": [
+            "1. In mã QR từ /api/demo/poster-qr.png dán góc phải Poster ViSEF.",
+            "2. Giữ ấm server bằng /api/ping (cron-job.org 10 phút/lần).",
+            "3. Trong ngày thi chính thức có thể đổi biến AI_TIER=paid trên Render để dùng Gemini 4 Carbon & Neon; sau thi đổi lại AI_TIER=free (0đ).",
+            "4. Nếu hội trường mất Wi-Fi: chạy cục bộ và trình diễn toàn bộ 20 kịch bản Phòng Lab cô lập + Gói Khẩn cấp Ngoại tuyến (Cấp 60)!",
+        ],
+    }
+
+
+@app.get("/api/db/backup-summary", tags=["Level 99 - Database Backup & Restore"])
+async def read_db_backup_summary() -> dict:
+    """Cấp 99: Tổng quan sẵn sàng Sao lưu & Khôi phục 11 bảng dữ liệu bền vững (< 5 phút KPI)."""
+    st = get_db_persistence_status()
+    rpt_path = settings.repo_root / "ml" / "reports" / "backup_restore_level99.json"
+    return {
+        "persistent_tables_count": len(st["persistent_tables"]),
+        "persistent_tables": st["persistent_tables"],
+        "local_counts": st["local_counts"],
+        "turso_connected": st["connected"],
+        "restore_self_test": json.loads(rpt_path.read_text(encoding="utf-8")) if rpt_path.exists() else None,
+        "cli_command": "api\\.venv\\Scripts\\python.exe api/scripts/backup_restore_db.py --export backup_v20.json",
+    }
 
 
 @app.get("/api/guides/playbooks", tags=["Level 79 - Audience Quick Playbooks"])

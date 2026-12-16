@@ -1,0 +1,8 @@
+{
+  "generated_at": "2026-12-16T09:06:57.715231+00:00",
+  "self_test_passed": true,
+  "export_ms": 6.61,
+  "restore_ms": 46.13,
+  "within_5min_kpi": true,
+  "tables_covered": 11
+}

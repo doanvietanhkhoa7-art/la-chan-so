@@ -85,6 +85,8 @@ COMMON_SAFE_WORDS = {
     "payor", "cakes", "baked", "times", "timer", "timon", "timor",
     "vibe", "vibes", "acorn", "ambition", "event", "events", "seven",
     "zalon", "saloon", "salon", "salonvn", "teles", "teleg",
+    "giaoduc", "khoahoc", "congnghe", "thuvien", "baochi", "hoctap",
+    "suckhoe", "thethao", "diendan", "tintuc",
 }
 
 

@@ -1,21 +1,21 @@
-# LÁ CHẮN SỐ v1.5 (Digital Shield) — Dự án STEM / KHKT THPT (Thi Tháng 12/2027)
+# LÁ CHẮN SỐ v2.0 (Digital Shield) — Dự án STEM / KHKT THPT (Thi Tháng 12/2027)
 
-> *"Soi thấu mọi đường link — An toàn trước khi chạm"*
+> *"Soi thấu mọi đường link — An toàn trước khi chạm"* · **Trực tuyến 24/7 (0đ)**: https://la-chan-so.onrender.com/
 
-**Lá Chắn Số** là nền tảng web bảo vệ người dùng khỏi đường link lừa đảo (*phishing*), giả mạo thương hiệu, mã QR độc hại, tin nhắn thao túng tâm lý và phát tán mã độc, được thiết kế hướng tới giải cao nhất tại **Cuộc thi Khoa học Kỹ thuật (ViSEF) / STEM cấp THPT năm 2027** với **Động cơ Phòng vệ 5 Tầng AI** và **Lộ trình 100 Cấp độ (10 Giai đoạn)**.
+**Lá Chắn Số v2.0** là nền tảng phòng vệ an ninh mạng 5 tầng AI (100/100 Cấp độ · 10 Giai đoạn) bảo vệ học sinh, phụ huynh và người cao tuổi Việt Nam trước đường link giả mạo, mã QR dán đè, tệp `.apk`/`.pdf`/`.eml` độc hại, cuộc gọi & 25 kịch bản thao túng tâm lý VN, hướng tới giải cao nhất tại **Cuộc thi Khoa học Kỹ thuật (ViSEF) / STEM cấp THPT 2027**.
 
 - **Tài liệu kiến trúc tổng thể**: [PROJECT_CONTEXT.md](./PROJECT_CONTEXT.md)
-- **Lộ trình chi tiết 100 Cấp độ & Tiến độ sống**: [ROADMAP_100_LEVELS.md](./ROADMAP_100_LEVELS.md)
-- **Báo cáo Khoa học chuẩn ViSEF/ISEF 2027**: [docs/VISEF_SCIENTIFIC_REPORT.md](./docs/VISEF_SCIENTIFIC_REPORT.md)
-- **Thiết kế Poster A0 & Kịch bản Video 4 phút**: [docs/VISEF_POSTER_AND_VIDEO_SCRIPT.md](./docs/VISEF_POSTER_AND_VIDEO_SCRIPT.md)
-- **Cẩm nang Phản biện 25 Câu hỏi Giám khảo**: [docs/VISEF_JUDGE_QA_25.md](./docs/VISEF_JUDGE_QA_25.md)
-- **Nhật ký Nghiên cứu & Khai báo AI Minh bạch (Cấp 14)**: [docs/RESEARCH_LOG.md](./docs/RESEARCH_LOG.md)
-- **Hướng dẫn Bật Turso CSDL Bền vững & Giữ ấm 0đ (Cấp 12–13)**: [docs/TURSO_AND_WARMUP_GUIDE.md](./docs/TURSO_AND_WARMUP_GUIDE.md)
-- **Hướng dẫn Sử dụng bản Word (Cấp 1–4)**: [docs/Huong_Dan_Su_Dung_La_Chan_So_Cap_1_den_4.docx](./docs/Huong_Dan_Su_Dung_La_Chan_So_Cap_1_den_4.docx)
+- **Lộ trình chi tiết 100 Cấp độ (100/100 ✓)**: [ROADMAP_100_LEVELS.md](./ROADMAP_100_LEVELS.md)
+- **Báo cáo Khoa học chuẩn ViSEF (Việt & Anh — Cấp 98)**: [docs/VISEF_SCIENTIFIC_REPORT.md](./docs/VISEF_SCIENTIFIC_REPORT.md) · [docs/VISEF_SCIENTIFIC_REPORT_EN.md](./docs/VISEF_SCIENTIFIC_REPORT_EN.md)
+- **Bảng Tổng hợp Số liệu Khoa học Tái lập 100% (Cấp 70)**: [docs/SCIENTIFIC_METRICS_MASTER.md](./docs/SCIENTIFIC_METRICS_MASTER.md)
+- **Bộ 50 Câu Hỏi & Trả lời Phỏng vấn BGK (Cấp 97)**: [docs/VISEF_JUDGE_QA_50.md](./docs/VISEF_JUDGE_QA_50.md)
+- **Nhật ký Nghiên cứu & Khai báo AI Minh bạch (Cấp 1–100)**: [docs/RESEARCH_LOG.md](./docs/RESEARCH_LOG.md)
+- **Kế hoạch Duy trì Cộng đồng 0đ Sau Thi (Cấp 100)**: [docs/POST_COMPETITION_MAINTENANCE_PLAN.md](./docs/POST_COMPETITION_MAINTENANCE_PLAN.md)
+- **Trung tâm Minh bạch & Quyền riêng tư (Cấp 94)**: https://la-chan-so.onrender.com/privacy
 
 ---
 
-## Trạng thái hiện tại: `35 / 100 Cấp đã hoàn thành ✓` (Hoàn tất 100% Giai đoạn I, II, III & 50% Giai đoạn IV: Cấp 31–35!)
+## Trạng thái hiện tại: `100 / 100 Cấp đã hoàn thành ✓` — 🎉 PHÁT HÀNH LÁ CHẮN SỐ v2.0!
 
 ### Giai đoạn I — 10 Cấp Lõi Thi đấu ViSEF 2027 (Hoàn thành 10/10 ✓)
 - [x] **Cấp 1**: Monorepo chuẩn, Backend `FastAPI`, chống SSRF, giải nén Redirect 10 hops, DNS/SSL/RDAP, đồng bộ **`151.232` mục sống** (OpenPhish + Phishing Army) vào SQLite có Expression Index (`< 3,5 ms`).
@@ -49,12 +49,27 @@
 - [x] **Cấp 28–29 ⭐**: **Kiểm tra Tĩnh Tệp `.apk` (đọc nhị phân Android AXML không cài đặt), `.pdf`, `.docx`, `.xlsx`, `.zip` (0% thực thi)** (`file_auditor.py`, `POST /api/file/audit`, Tab 2 Web UI) — `100%` phát hiện quyền gián điệp VNeID/Thuế/EVN, PDF JS, Macro VBA, đuôi giả `.pdf.exe`, ZIP Bomb & `0%` FP tệp sạch.
 - [x] **Cấp 30**: **Phân loại Tên miền DGA (`F1 = 1,0000`, `0%` FP viết tắt VN) & Bản đồ Script Bên thứ 3** (`dga_detector.py`, `docs/LEVEL21_30_PHASE3_BENCHMARK.md`).
 
-### Giai đoạn IV — Thương hiệu, Ảnh, QR & Khảo sát Vòng 1 (Đang thực hiện: 5/10 ✓)
-- [x] **Cấp 31 ⭐**: **Kho `244` Thương hiệu Chính chủ Việt Nam (`317` tên miền xác thực)** kèm `verified_url` / `verified_date` & `GET /api/brands/directory` — tái kiểm toán **`1.476` URL sạch VN đạt `0,000%` FPR (`99,25%` Xanh)**.
-- [x] **Cấp 32 ⭐**: **Khoanh Đỏ Giải thích Trực tiếp Lên Ảnh Website & Phóng to An toàn** (`visual_explainer.py`, tọa độ DOM thực `dom_bboxes` + nút bật/tắt mượt Desktop & Mobile).
-- [x] **Cấp 33 🛡️**: **Đối chiếu Trực tiếp Web Nghi vấn ↔ Trang Chính chủ** (Tên miền, SSL, Tuổi đời & nút mở thẳng đúng trang chính thức).
-- [x] **Cấp 34 🛡️**: **OCR Tiếng Việt Tách Link (nối dòng/phục hồi che chấm) & SĐT VN/Quốc tế + Nút 1 Bấm Quét Sâu 5 Tầng** (`ocr_extractor.py`, `POST /api/ocr/extract`).
-- [x] **Cấp 35 ⭐**: **VietQR Chuẩn EMVCo (CRC-16, 52+ BIN NAPAS, STK/Số tiền/Nội dung CK) & Phát hiện Mã QR Dán đè Nhiều Mã** (`qr_scanner.py`, `POST /api/scan/qr/demo-overlay`, `docs/LEVEL31_35_BENCHMARK.md`).
+### Giai đoạn IV — Thương hiệu, Ảnh, QR & Khảo sát Vòng 1 (Hoàn thành 10/10 ✓)
+- [x] **Cấp 31–35**: Kho **244 Thương hiệu Chính chủ VN** (`0,000%` FPR trên `1.476` web Việt), Khoanh đỏ giải thích ảnh, Đối chiếu Chính chủ, OCR tách link/SĐT & **VietQR EMVCo CRC-16 + QR dán đè** (`docs/LEVEL31_35_BENCHMARK.md`).
+- [x] **Cấp 36–40**: Soi dấu hiệu ảnh chỉnh sửa (chỉ tham khảo), Phản hồi 👍/👎 (H1), Khảo sát Đợt 1 có đồng thuận & CSV 0 PII, **Thí nghiệm đối chứng A/B (H2)** Welch t-test/Cohen's d & **Bản tin Cảnh báo Chính thống** (`docs/LEVEL36_40_BENCHMARK.md`).
+
+### Giai đoạn V — Tin nhắn, Email, Cuộc gọi & Đời sống Số (Hoàn thành 10/10 ✓)
+- [x] **Cấp 41–50**: Bắt 100% link ngụy trang & lột link bọc FB/YouTube/Google/Outlook, Soi Email `.eml` (`< 2s`), Cuộc gọi lừa đảo (8 kịch bản VN), **Kho 25 Kịch bản Lừa đảo VN 2.0** (`25/25`, `0` FP), Việc nhẹ lương cao, Thẻ Độ tin cậy Shop Online, Hotline thật cho 244 thương hiệu, Trợ lý Q&A 100% có nguồn `.gov.vn`, Song ngữ `VI/EN` & **Live Ablation M1→M5 v1.5 trên 2.200 URL sống (`M5 F1 = 0,9243`, giảm FPR 22×)** (`docs/LEVEL50_LIVE_ABLATION_REPORT.md`).
+
+### Giai đoạn VI — Ứng cứu Khẩn cấp & Bảo vệ Gia đình (Hoàn thành 10/10 ✓)
+- [x] **Cấp 51–60**: Nút đỏ **🚨 Khẩn cấp 30 giây**, **42 Tổng đài Khóa thẻ** có nguồn, Hướng dẫn 6 bước gỡ Spyware Android (Accessibility), Bộ **Mật khẩu Gia đình** in 1 trang A4, Ghép cặp Telegram có đồng ý (`< 5s`), Ảnh PNG Thẻ cảnh báo gửi Zalo (`< 1s`), Người cao tuổi 2.0 (`1 chạm`), Giọng nói, **PWA Share Target** & **Chế độ Ngoại tuyến** (Chế độ Máy bay).
+
+### Giai đoạn VII — Kênh Bảo vệ 0đ & Chốt Số liệu Khoa học (Hoàn thành 10/10 ✓)
+- [x] **Cấp 61–70**: Bot Telegram Webhook 0đ (`< 5s`), **Extension v2.0.0** 4 trình duyệt (chấm màu rê chuột + chặn gõ OTP + cảnh báo tải `.apk/.exe/.scr` + tải `.zip` 0đ + Bookmarklet máy trường), Quét hàng loạt **200 URL** xuất Excel (`< 30s`), Watchlist CT Logs trường/shop, **Lead-time vs GSB (`+16,28%` lợi thế T+0h, bắt `54,91%` Zero-day chưa niêm yết)** & Bảng tổng hợp tái lập `9/9` báo cáo (`docs/SCIENTIFIC_METRICS_MASTER.md`).
+
+### Giai đoạn VIII — Pháp y Số, Cộng đồng & Hồ sơ Nộp (Hoàn thành 10/10 ✓)
+- [x] **Cấp 71–80**: Biên bản Bằng chứng **SHA-256 nhất quán** (`< 2s`), Đơn gỡ trang song ngữ Việt–Anh (`< 10s`), Radar Sóng 24h Z-score, Điểm uy tín cộng đồng chống đầu độc, **Cổng Khiếu nại Báo nhầm** (`< 24h`), So sánh thay đổi theo thời gian, Link báo cáo cố định (`/?report=...`), Bảng Minh bạch Tác động, Cẩm nang 3 đối tượng & Hồ sơ nộp Cấp 80.
+
+### Giai đoạn IX — Quyền riêng tư, Chống Sập & Hiệu chuẩn (Hoàn thành 10/10 ✓)
+- [x] **Cấp 81–90**: **Tự che PII/OTP/Token/JWT** trước DB & AI (`0 PII`), Cache phân tầng (`< 80 ms`), **Gemini Circuit Breaker** (`0%` HTTP 500), 3 nguồn ảnh + Thẻ tóm tắt WebP, **Hiệu chuẩn Ca khó Hard-Negative (`13,0% → 0,0%` FPR)**, **Chống né tránh đối kháng (`60/60 = 100%`, `0,0%` evasion)**, Độ chắc chắn, Giải thích phản thực, Gzip & **AST Security CI Gate (`0` lỗ hổng/77 tệp)**.
+
+### Giai đoạn X — Thi đấu ViSEF 2027 & Phát hành v2.0 (Hoàn thành 10/10 ✓)
+- [x] **Cấp 91–100**: **Phòng Lab 20 Kịch bản cô lập (`20/20` chính xác, `0/4` FP)**, Kiểm thử tải 20 người đồng thời (**`P95 = 1,23s < 5s`, `0%` 5xx**), Tự tấn công Red-Team 7 bề mặt (`0` lỗ hổng), **Trung tâm Minh bạch `/privacy`**, Tối ưu 4G, Bộ trình diễn & **QR Poster**, **50 Câu Hỏi BGK**, **Báo cáo Tiếng Anh**, **Sao lưu/Khôi phục 11 bảng SHA-256 (`46 ms < 5 phút`)** & Phát hành **Lá Chắn Số v2.0**!
 
 ---
 
