@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Lá Chắn Số — Bảo vệ An toàn Đường link AI (STEM ViSEF 2027)",
+  "version": "1.5.0",
+  "description": "Chủ động chặn trang web lừa đảo, giả mạo 244 thương hiệu VN/VNeID, Hosting miễn phí & DGA theo thời gian thực bằng Động cơ 5 Tầng Lá Chắn Số (Manifest V3).",
+  "permissions": [
+    "tabs",
+    "storage",
+    "contextMenus",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Lá Chắn Số — Kiểm tra trang hiện tại",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

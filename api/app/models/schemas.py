@@ -628,6 +628,35 @@ class SurveySubmitRequest(BaseModel):
     sus_answers: list[int] = Field(..., min_length=10, max_length=10, description="10 câu thang đo SUS từ 1 đến 5")
     xai_clarity_rating: int = Field(default=5, ge=1, le=5)
     feedback_note: str = Field(default="", max_length=500)
+    consent_agreed: bool = Field(
+        default=True,
+        description="Cấp 38: Đồng thuận tham gia nghiên cứu ẩn danh (bắt buộc True, 0 PII).",
+    )
+    survey_round: Literal["round1", "round2"] = Field(
+        default="round1",
+        description="Đợt thu thập thực địa (round1: N>=100 Đợt 1, round2: N>=300 Đợt 2).",
+    )
+
+
+class ScanFeedbackRequest(BaseModel):
+    scan_id: str = Field(..., min_length=4, max_length=64)
+    is_accurate: bool = Field(..., description="True = Đúng rồi (👍), False = Chưa chính xác (👎)")
+    predicted_verdict: Literal["safe", "suspicious", "dangerous", "unknown"] = Field(default="unknown")
+    reported_expected_verdict: Literal["safe", "suspicious", "dangerous", ""] = Field(default="")
+    note: str = Field(default="", max_length=400)
+
+
+class AbTrialSubmitRequest(BaseModel):
+    variant: Literal["A_score_only", "B_xai_vi"]
+    participant_group: Literal["hoc_sinh", "phu_huynh_gv", "nguoi_cao_tuoi"] = Field(default="hoc_sinh")
+    answers: list[dict[str, str]] = Field(
+        ...,
+        min_length=1,
+        max_length=12,
+        description="Danh sách [{id, action}] với action là 'block' hoặc 'open'",
+    )
+    avg_decision_seconds: float = Field(default=8.0, ge=0.5, le=300.0)
+    confidence_rating: int = Field(default=4, ge=1, le=5)
 
 
 class ApiKeyIssueRequest(BaseModel):

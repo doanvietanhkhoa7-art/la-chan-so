@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=1.5.1" />
+  <link rel="stylesheet" href="/static/styles.css?v=1.6" />
 </head>
 <body>
   <!-- ==================== HEADER SIÊU GỌN (1 DÒNG + 4 MỤC CHÍNH) ==================== -->
@@ -26,7 +26,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v1.5.1</span>
+            <span class="level-pill">v1.6</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -143,6 +143,12 @@
                 <button type="button" class="btn btn-expert-inline" id="toggleExpertInlineBtn">🔬 Xem Báo cáo Kỹ thuật 5 Tầng</button>
               </div>
               <div id="familyShareFeedback" class="family-feedback"></div>
+              <div id="scanFeedbackBar" class="verdict-action-bar" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(148,163,184,0.25); align-items: center;">
+                <span class="muted-p" style="margin: 0; font-size: 0.84rem;">Kết quả này có chính xác không?</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="feedbackThumbUpBtn">👍 Đúng rồi</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="feedbackThumbDownBtn">👎 Chưa chính xác</button>
+                <span id="scanFeedbackMsg" class="muted-p" style="margin: 0; font-size: 0.82rem;"></span>
+              </div>
             </div>
           </div>
         </div>
@@ -489,6 +495,38 @@
         </div>
         <div id="fileAuditResult" class="panel-result" aria-live="polite"></div>
       </div>
+
+      <!-- CẤP 36: SOI DẤU HIỆU ẢNH CHỈNH SỬA (CHỈ MANG TÍNH THAM KHẢO) -->
+      <div class="card" id="imageSignalsCard" style="margin-top: 16px;">
+        <div class="card-title">
+          <span>🖼️ Soi Dấu hiệu Ảnh Chỉnh sửa (Bill chuyển khoản · Công văn · Thẻ ngành)</span>
+          <span class="badge badge-suspicious">Cấp 36 · Chỉ tham khảo</span>
+        </div>
+        <p class="muted-p">
+          Kiểm tra siêu dữ liệu EXIF/PNG trong bộ nhớ để phát hiện dấu vết phần mềm chỉnh sửa (Photoshop, Canva, PicsArt...). <strong>Lưu ý:</strong> Kết quả <em>chỉ mang tính tham khảo</em>, tuyệt đối không thay thế việc kiểm tra số dư ngân hàng hoặc gọi xác minh chính thức!
+        </p>
+        <form id="imageSignalsForm" class="stack-form" novalidate>
+          <div class="inline-inputs">
+            <label for="imageDocTypeSelect" class="field-lbl">
+              <span>Loại hình ảnh cần tham khảo</span>
+              <select id="imageDocTypeSelect" class="url-input">
+                <option value="bill_chuyen_khoan">Bill / Ảnh chuyển khoản ngân hàng</option>
+                <option value="cong_van_the_nganh">Công văn / Thẻ ngành cơ quan</option>
+                <option value="anh_khac">Hình ảnh nghi vấn khác</option>
+              </select>
+            </label>
+            <label for="imageSignalsInput" class="upload-dropzone upload-dropzone-sm" id="imageSignalsDropzone">
+              <span class="upload-icon" aria-hidden="true">🔎</span>
+              <span class="upload-title" id="imageSignalsLabel">Chọn ảnh cần soi siêu dữ liệu (≤ 6 MB)</span>
+              <input type="file" id="imageSignalsInput" accept="image/*" class="sr-only" />
+            </label>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary" id="imageSignalsBtn">🔍 Soi Dấu hiệu Tham khảo</button>
+          </div>
+        </form>
+        <div id="imageSignalsResult" class="panel-result" aria-live="polite"></div>
+      </div>
     </div>
 
     <!-- ==================== TAB 3: CẢNH BÁO LỪA ĐẢO, BÁO CÁO & THỬ THÁCH PHẢN XẠ ==================== -->
@@ -615,6 +653,16 @@
             <div id="radarRecentList" class="evidence-list" style="margin-top: 12px;"></div>
           </div>
         </div>
+
+        <!-- CẤP 40: BẢN TIN CẢNH BÁO CHÍNH THỐNG CÓ DẪN NGUỒN -->
+        <div class="card" id="officialBulletinsCard" style="margin-top: 16px;">
+          <div class="card-title">
+            <span>📰 Bản tin Cảnh báo Chính thống Có Dẫn nguồn (Cấp 40)</span>
+            <span class="badge badge-official" id="bulletinsMetaBadge">Bộ Công an · Cục ATTT · NHNN</span>
+          </div>
+          <p class="muted-p">Tổng hợp khuyến cáo thủ đoạn lừa đảo nổi bật tại Việt Nam, 100% có đường dẫn nguồn chính thống (<code>.gov.vn</code> / cơ quan chức năng) để người dân đối chiếu.</p>
+          <div id="officialBulletinsList" class="evidence-list"></div>
+        </div>
       </div>
 
       <!-- SUB-TAB 3C: RADAR GIÁM SÁT CERTIFICATE TRANSPARENCY LOGS THỜI GIAN THỰC (CẤP 11) -->
@@ -678,6 +726,7 @@
       <div class="sub-tabs" role="tablist" aria-label="Công cụ Ban Giám khảo">
         <button type="button" class="sub-tab active" data-subtab="judge-science" data-group="judge">🔬 Khoa học &amp; Ablation</button>
         <button type="button" class="sub-tab" data-subtab="judge-survey" data-group="judge">📝 Khảo sát Xã hội (SUS)</button>
+        <button type="button" class="sub-tab" data-subtab="judge-ab" data-group="judge">🧪 Thí nghiệm A/B (H2) &amp; H1</button>
         <button type="button" class="sub-tab" data-subtab="judge-openapi" data-group="judge">🔌 Open API &amp; Extension</button>
       </div>
 
@@ -821,14 +870,23 @@
               <span class="badge badge-muted" id="surveyCountBadge">0 phiếu</span>
             </div>
             <form id="surveyForm" class="stack-form" novalidate>
-              <label for="surveyGroup" class="field-lbl">
-                <span>Nhóm đối tượng tham gia</span>
-                <select id="surveyGroup" class="url-input">
-                  <option value="hoc_sinh">Học sinh THPT</option>
-                  <option value="phu_huynh_gv">Phụ huynh / Giáo viên</option>
-                  <option value="nguoi_cao_tuoi">Người cao tuổi (≥ 60 tuổi)</option>
-                </select>
-              </label>
+              <div class="inline-inputs">
+                <label for="surveyGroup" class="field-lbl">
+                  <span>Nhóm đối tượng tham gia</span>
+                  <select id="surveyGroup" class="url-input">
+                    <option value="hoc_sinh">Học sinh THPT</option>
+                    <option value="phu_huynh_gv">Phụ huynh / Giáo viên</option>
+                    <option value="nguoi_cao_tuoi">Người cao tuổi (≥ 60 tuổi)</option>
+                  </select>
+                </label>
+                <label for="surveyRound" class="field-lbl">
+                  <span>Đợt khảo sát thực địa (Cấp 38 / 68)</span>
+                  <select id="surveyRound" class="url-input">
+                    <option value="round1">Đợt 1 (Cấp 38 · Mục tiêu N ≥ 100)</option>
+                    <option value="round2">Đợt 2 (Cấp 68 · Mục tiêu N ≥ 300)</option>
+                  </select>
+                </label>
+              </div>
 
               <div class="inline-inputs">
                 <label for="surveyPre" class="field-lbl">
@@ -861,7 +919,14 @@
                 <span>Góp ý thực tế của người tham gia (tùy chọn)</span>
                 <input type="text" id="surveyNote" class="url-input" placeholder="Cảm nhận sau khi trải nghiệm Lá Chắn Số..." />
               </label>
-              <button type="submit" class="btn btn-primary" id="surveySubmitBtn">Lưu Phiếu &amp; Tính Kiểm định Thống kê</button>
+              <label class="toggle-label" style="margin: 6px 0;">
+                <input type="checkbox" id="surveyConsent" checked />
+                <span>Tôi đồng ý tham gia khảo sát nghiên cứu STEM ẩn danh 100% (không thu thập họ tên, SĐT hay dữ liệu cá nhân).</span>
+              </label>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary" id="surveySubmitBtn">Lưu Phiếu &amp; Tính Kiểm định Thống kê</button>
+                <a href="/api/survey/export-csv" class="btn btn-secondary" download="lachanso_survey_anonymous.csv">📥 Xuất CSV Ẩn danh (0 PII)</a>
+              </div>
             </form>
             <div id="surveySaveToast" class="panel-result" aria-live="polite"></div>
           </div>
@@ -873,6 +938,52 @@
             </div>
             <p class="muted-p">Số liệu thật 100% do người tham gia nộp (không tạo số liệu giả). Hệ thống tự động tính điểm trung bình Pre/Post-test, SUS chuẩn Brooke (0–100), Paired t-test và Wilcoxon signed-rank khi đủ mẫu.</p>
             <div id="surveyStatsBox" class="panel-result show">Đang tải thống kê khảo sát...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 4B-2: THÍ NGHIỆM ĐỐI CHỨNG A/B (GIẢ THUYẾT H2 · CẤP 39) & PHẢN HỒI H1 (CẤP 37) -->
+      <div id="sub-judge-ab" class="sub-panel" data-group="judge">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>🧪 Thí nghiệm Đối chứng A/B (Kiểm chứng Giả thuyết H2 · Cấp 39)</span>
+              <span class="badge badge-official" id="abVariantBadge">Nhóm B — Có XAI</span>
+            </div>
+            <p class="muted-p">So sánh thực nghiệm khả năng tự nhận diện link độc hại giữa <strong>Nhóm A (chỉ xem điểm số)</strong> và <strong>Nhóm B (xem giải thích tiếng Việt XAI)</strong> qua 6 tình huống chuẩn hóa:</p>
+            <div class="inline-inputs" style="margin-bottom: 10px;">
+              <label for="abVariantSelect" class="field-lbl">
+                <span>Chọn nhóm thí nghiệm</span>
+                <select id="abVariantSelect" class="url-input">
+                  <option value="B_xai_vi">Nhóm B — Thực nghiệm (Điểm + Giải thích XAI Tiếng Việt)</option>
+                  <option value="A_score_only">Nhóm A — Đối chứng (Chỉ xem Điểm số)</option>
+                </select>
+              </label>
+              <label for="abGroupSelect" class="field-lbl">
+                <span>Nhóm đối tượng</span>
+                <select id="abGroupSelect" class="url-input">
+                  <option value="hoc_sinh">Học sinh THPT</option>
+                  <option value="phu_huynh_gv">Phụ huynh / Giáo viên</option>
+                  <option value="nguoi_cao_tuoi">Người cao tuổi (≥ 60)</option>
+                </select>
+              </label>
+            </div>
+            <div id="abQuestionsList" class="evidence-list"></div>
+            <div class="btn-row" style="margin-top: 12px;">
+              <button type="button" class="btn btn-primary" id="abSubmitBtn">Nộp lượt Thí nghiệm A/B</button>
+              <button type="button" class="btn btn-secondary" id="abRefreshStatsBtn">↻ Cập nhật Thống kê</button>
+            </div>
+            <div id="abSubmitToast" class="panel-result" aria-live="polite"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>📊 Kết quả Kiểm định H2 (Welch t-test) &amp; H1 (Phản hồi 👍/👎)</span>
+              <span class="badge badge-safe">SciPy Trực tiếp</span>
+            </div>
+            <div id="abStatsBox" class="panel-result show" style="margin-bottom: 12px;">Đang tải thống kê thí nghiệm A/B...</div>
+            <div class="sub-heading">Độ chính xác Thực tế qua Nút Phản hồi 👍/👎 (Cấp 37 · Mục tiêu ≥ 300 lượt):</div>
+            <div id="feedbackH1StatsBox" class="panel-result show" style="margin-top: 6px;">Đang tải thống kê phản hồi thực tế...</div>
           </div>
         </div>
       </div>
@@ -1009,12 +1120,12 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.5.1</strong> (Cấp 35/100 · 244 Thương hiệu VN · Khoanh đỏ Ảnh · Đối chiếu Chính chủ · OCR &amp; VietQR EMVCo) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v1.6</strong> (Cấp 40/100 · 244 Thương hiệu VN · Phản hồi H1 · Thí nghiệm A/B H2 · Bản tin Chính thống) · Mọi đường link hiển thị đều được vô hiệu hóa an toàn.
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>
   </footer>
 
-  <script src="/static/app.js?v=1.5.1"></script>
+  <script src="/static/app.js?v=1.6"></script>
 </body>
 </html>

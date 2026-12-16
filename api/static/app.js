@@ -496,6 +496,7 @@
     tabPanels.forEach((p) => p.classList.toggle("active", p.id === `tab-${tabId}`));
     if (tabId === "community-hub") {
       loadCommunityRadar();
+      loadOfficialBulletins();
       if (!simQuestionsAll.length) loadSimulator();
     }
     if (tabId === "judge-tools") {
@@ -536,9 +537,13 @@
       const targetId = btn.getAttribute("data-subtab");
       document.querySelectorAll(`.sub-tab[data-group="${group}"]`).forEach((b) => b.classList.toggle("active", b === btn));
       document.querySelectorAll(`.sub-panel[data-group="${group}"]`).forEach((p) => p.classList.toggle("active", p.id === `sub-${targetId}`));
-      if (targetId === "hub-comm") loadCommunityRadar();
+      if (targetId === "hub-comm") {
+        loadCommunityRadar();
+        loadOfficialBulletins();
+      }
       if (targetId === "hub-ct") loadCtRadar();
       if (targetId === "judge-survey") loadSurveyStatsOnly();
+      if (targetId === "judge-ab") loadAbExperimentAndH1();
       if (targetId === "judge-openapi") loadOfflineDemoPack();
     });
   });
@@ -1042,6 +1047,7 @@
     lastFamilyShareText = (xai && xai.family_share_text_vi) || `Nhờ kiểm tra link (đã vô hiệu hóa): ${data.defanged_final_url} — Kết quả: ${data.verdict_label} (${data.risk_score}/100).`;
     familyShareFeedback.textContent = "";
     scanMetaText.textContent = `Mã #${data.scan_id} · ${data.duration_ms} ms`;
+    resetScanFeedbackUi(data.scan_id, data.verdict);
 
     if (isSeniorMode && data.verdict !== "safe" && lastSpeechText) {
       speakVietnamese(lastSpeechText, "main");
@@ -2187,13 +2193,14 @@
   }
 
   async function loadScienceDashboard() {
-    const [mlRes, metRes, survRes, p2Res, p3Res, p4Res] = await Promise.all([
+    const [mlRes, metRes, survRes, p2Res, p3Res, p4Res, p4bRes] = await Promise.all([
       safeFetchJson("/api/ml/status"),
       safeFetchJson("/api/metrics"),
       safeFetchJson("/api/survey/stats"),
       safeFetchJson("/api/science/phase2-audits"),
       safeFetchJson("/api/science/phase3-benchmark"),
       safeFetchJson("/api/science/phase4a-benchmark"),
+      safeFetchJson("/api/science/phase4b-benchmark"),
     ]);
     loadBrandDirectory(
       brandDirSearch ? brandDirSearch.value.trim() : "",
@@ -2310,8 +2317,18 @@
         ]);
       }
 
+      if (p4bRes.ok && p4bRes.data && p4bRes.data.phase4b_benchmark) {
+        const p4b = p4bRes.data.phase4b_benchmark;
+        if (!p4b.all_5_kpis_passed) kpisPassedAll = false;
+        addBenchBox("Giai đoạn IV-B (Cấp 36–40)", p4b.all_5_kpis_passed ? "5/5 KPI ĐẠT ✓" : "Đang kiểm chuẩn", [
+          ["Soi Ảnh Tham khảo & Phản hồi H1", "0% khẳng định thật/giả · Loop 👍/👎 ✓"],
+          ["Khảo sát Đợt 1 & Thí nghiệm A/B (H2)", "Đồng thuận + CSV 0 PII · Welch t-test ✓"],
+          ["Bản tin Chính thống Có Dẫn nguồn", `${p4b.level40_official_bulletins?.curated_bulletins_count || 6} bản tin .gov.vn ✓`],
+        ]);
+      }
+
       if (benchBadge) {
-        benchBadge.textContent = kpisPassedAll ? "Toàn bộ KPI GĐ II–IV-A ĐẠT ✓" : "Đã tải báo cáo";
+        benchBadge.textContent = kpisPassedAll ? "Toàn bộ KPI GĐ II–IV ĐẠT ✓" : "Đã tải báo cáo";
       }
     }
   }
@@ -2350,6 +2367,13 @@
       toast.textContent = "Điểm Pre-test và Post-test phải nằm trong khoảng từ 0 đến 10.";
       return;
     }
+    const consentEl = document.getElementById("surveyConsent");
+    if (consentEl && !consentEl.checked) {
+      toast.className = "panel-result show suspicious";
+      toast.textContent = "Vui lòng tích vào ô đồng thuận tham gia khảo sát ẩn danh trước khi gửi phiếu.";
+      return;
+    }
+    const roundEl = document.getElementById("surveyRound");
     const susAnswers = [];
     for (let i = 1; i <= 10; i += 1) {
       susAnswers.push(Number(document.getElementById(`susQ${i}`).value) || 3);
@@ -2364,6 +2388,8 @@
         sus_answers: susAnswers,
         xai_clarity_rating: Number(document.getElementById("surveyXai").value) || 5,
         feedback_note: document.getElementById("surveyNote").value || "",
+        consent_agreed: consentEl ? Boolean(consentEl.checked) : true,
+        survey_round: roundEl ? roundEl.value : "round1",
       }),
     });
     if (!res.ok) {
@@ -2582,6 +2608,281 @@
       renderFileAuditResult(res.data);
     });
   });
+
+  // ==================== CẤP 37: NÚT PHẢN HỒI 👍/👎 ĐO ĐỘ CHÍNH XÁC THỰC TẾ (H1) ====================
+  const feedbackThumbUpBtn = document.getElementById("feedbackThumbUpBtn");
+  const feedbackThumbDownBtn = document.getElementById("feedbackThumbDownBtn");
+  const scanFeedbackMsg = document.getElementById("scanFeedbackMsg");
+  let activeFeedbackScanId = "";
+  let activeFeedbackVerdict = "unknown";
+
+  function resetScanFeedbackUi(scanId, verdict) {
+    activeFeedbackScanId = scanId || "";
+    activeFeedbackVerdict = verdict || "unknown";
+    if (feedbackThumbUpBtn) feedbackThumbUpBtn.disabled = !activeFeedbackScanId;
+    if (feedbackThumbDownBtn) feedbackThumbDownBtn.disabled = !activeFeedbackScanId;
+    if (scanFeedbackMsg) scanFeedbackMsg.textContent = "";
+  }
+
+  async function sendScanFeedback(isAccurate) {
+    if (!activeFeedbackScanId) return;
+    if (feedbackThumbUpBtn) feedbackThumbUpBtn.disabled = true;
+    if (feedbackThumbDownBtn) feedbackThumbDownBtn.disabled = true;
+    if (scanFeedbackMsg) scanFeedbackMsg.textContent = "Đang ghi nhận phản hồi...";
+    const res = await safeFetchJson("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scan_id: activeFeedbackScanId,
+        is_accurate: Boolean(isAccurate),
+        predicted_verdict: activeFeedbackVerdict,
+      }),
+    });
+    if (scanFeedbackMsg) {
+      scanFeedbackMsg.textContent = (res.ok && res.data && res.data.message_vi)
+        ? `✓ ${res.data.message_vi}`
+        : (res.error || "Không gửi được phản hồi.");
+    }
+  }
+
+  if (feedbackThumbUpBtn) feedbackThumbUpBtn.addEventListener("click", () => sendScanFeedback(true));
+  if (feedbackThumbDownBtn) feedbackThumbDownBtn.addEventListener("click", () => sendScanFeedback(false));
+
+  // ==================== CẤP 36: SOI DẤU HIỆU ẢNH CHỈNH SỬA (CHỈ THAM KHẢO) ====================
+  const imageSignalsForm = document.getElementById("imageSignalsForm");
+  const imageSignalsInput = document.getElementById("imageSignalsInput");
+  const imageSignalsLabel = document.getElementById("imageSignalsLabel");
+  const imageSignalsDropzone = document.getElementById("imageSignalsDropzone");
+  const imageSignalsBtn = document.getElementById("imageSignalsBtn");
+  const imageSignalsResult = document.getElementById("imageSignalsResult");
+
+  if (imageSignalsInput && imageSignalsLabel && imageSignalsDropzone) {
+    imageSignalsInput.addEventListener("change", () => {
+      const f = imageSignalsInput.files && imageSignalsInput.files[0];
+      if (f) {
+        imageSignalsLabel.textContent = `✓ Đã chọn ảnh: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+        imageSignalsDropzone.classList.add("has-file");
+      } else {
+        imageSignalsLabel.textContent = "Chọn ảnh cần soi siêu dữ liệu (≤ 6 MB)";
+        imageSignalsDropzone.classList.remove("has-file");
+      }
+    });
+  }
+
+  if (imageSignalsForm && imageSignalsInput && imageSignalsResult) {
+    imageSignalsForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = imageSignalsInput.files && imageSignalsInput.files[0];
+      if (!f) {
+        imageSignalsResult.className = "panel-result show suspicious";
+        imageSignalsResult.textContent = "Vui lòng chọn một tệp hình ảnh (PNG/JPG/WebP) để kiểm tra siêu dữ liệu tham khảo.";
+        return;
+      }
+      if (imageSignalsBtn) { imageSignalsBtn.disabled = true; imageSignalsBtn.textContent = "Đang kiểm tra EXIF..."; }
+      imageSignalsResult.className = "panel-result show";
+      imageSignalsResult.textContent = "Đang đọc siêu dữ liệu EXIF/PNG trong bộ nhớ (không lưu ảnh)...";
+      const fd = new FormData();
+      fd.append("file", f);
+      const docTypeEl = document.getElementById("imageDocTypeSelect");
+      fd.append("doc_type", docTypeEl ? docTypeEl.value : "bill_chuyen_khoan");
+      const res = await safeFetchJson("/api/image/inspect-signals", { method: "POST", body: fd });
+      if (imageSignalsBtn) { imageSignalsBtn.disabled = false; imageSignalsBtn.textContent = "🔍 Soi Dấu hiệu Tham khảo"; }
+      if (!res.ok || !res.data) {
+        imageSignalsResult.className = "panel-result show dangerous";
+        imageSignalsResult.textContent = res.error || "Không thể đọc ảnh này.";
+        return;
+      }
+      const d = res.data;
+      const hasWarn = Array.isArray(d.signals) && d.signals.some((s) => s.severity === "warning");
+      imageSignalsResult.className = `panel-result show ${hasWarn ? "suspicious" : "safe"}`;
+      imageSignalsResult.innerHTML = "";
+      const head = createEl("div", "", d.reference_label_vi || "Kết quả tham khảo");
+      head.style.fontWeight = "800";
+      imageSignalsResult.appendChild(head);
+      const disc = createEl("div", "factor-desc", `⚠️ ${d.disclaimer_vi || ""}`);
+      disc.style.marginTop = "6px";
+      disc.style.color = "#fcd34d";
+      imageSignalsResult.appendChild(disc);
+      (d.signals || []).forEach((s) => {
+        const box = createEl("div", `factor-item ${s.severity === "warning" ? "warning" : "positive"}`);
+        box.style.marginTop = "8px";
+        const left = createEl("div");
+        left.appendChild(createEl("div", "factor-title", s.title_vi));
+        left.appendChild(createEl("div", "factor-desc", s.detail_vi));
+        box.appendChild(left);
+        imageSignalsResult.appendChild(box);
+      });
+      if (Array.isArray(d.verification_steps_vi) && d.verification_steps_vi.length) {
+        const ul = createEl("ul", "ai-notes-list");
+        ul.style.marginTop = "8px";
+        d.verification_steps_vi.forEach((step) => ul.appendChild(createEl("li", "", step)));
+        imageSignalsResult.appendChild(ul);
+      }
+    });
+  }
+
+  // ==================== CẤP 40: BẢN TIN CẢNH BÁO CHÍNH THỐNG CÓ DẪN NGUỒN ====================
+  async function loadOfficialBulletins() {
+    const listEl = document.getElementById("officialBulletinsList");
+    const metaBadge = document.getElementById("bulletinsMetaBadge");
+    if (!listEl) return;
+    const res = await safeFetchJson("/api/bulletins?limit=12");
+    if (!res.ok || !res.data) return;
+    const items = res.data.bulletins || [];
+    if (metaBadge) metaBadge.textContent = `${items.length} Bản tin · Cập nhật ${res.data.updated_at || "hằng tuần"}`;
+    listEl.innerHTML = "";
+    items.forEach((b) => {
+      const card = createEl("div", "evidence-card");
+      card.appendChild(createEl("div", "evidence-title", `${b.title_vi}`));
+      const meta = createEl("div", "l2-summary-pills");
+      meta.style.margin = "6px 0";
+      const agency = b.source_org || b.source_agency || "Cơ quan chức năng";
+      meta.appendChild(createEl("span", "badge badge-official", agency));
+      meta.appendChild(createEl("span", "badge badge-muted", b.published_date || ""));
+      card.appendChild(meta);
+      card.appendChild(createEl("div", "factor-desc", b.summary_vi || ""));
+      const tips = Array.isArray(b.protection_tips_vi)
+        ? b.protection_tips_vi
+        : (b.protection_tip_vi ? [b.protection_tip_vi] : []);
+      if (tips.length) {
+        const ul = createEl("ul", "ai-notes-list");
+        ul.style.marginTop = "6px";
+        tips.forEach((t) => ul.appendChild(createEl("li", "", t)));
+        card.appendChild(ul);
+      }
+      if (b.source_url) {
+        const a = document.createElement("a");
+        a.href = b.source_url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.className = "btn btn-secondary btn-sm";
+        a.style.marginTop = "8px";
+        a.textContent = `🔗 Xem nguồn chính thức (${agency})`;
+        card.appendChild(a);
+      }
+      listEl.appendChild(card);
+    });
+  }
+
+  // ==================== CẤP 39 & 37: THÍ NGHIỆM A/B (H2) & PHẢN HỒI H1 TRONG HỒ SƠ BGK ====================
+  const abVariantSelect = document.getElementById("abVariantSelect");
+  const abGroupSelect = document.getElementById("abGroupSelect");
+  const abVariantBadge = document.getElementById("abVariantBadge");
+  const abQuestionsList = document.getElementById("abQuestionsList");
+  const abSubmitBtn = document.getElementById("abSubmitBtn");
+  const abRefreshStatsBtn = document.getElementById("abRefreshStatsBtn");
+  const abSubmitToast = document.getElementById("abSubmitToast");
+  const abStatsBox = document.getElementById("abStatsBox");
+  const feedbackH1StatsBox = document.getElementById("feedbackH1StatsBox");
+  let abCurrentScenarios = [];
+  let abSelections = {};
+  let abStartedAtMs = Date.now();
+
+  async function loadAbScenariosUi() {
+    if (!abQuestionsList) return;
+    const variant = abVariantSelect ? abVariantSelect.value : "B_xai_vi";
+    const res = await safeFetchJson(`/api/ab/scenarios?variant=${encodeURIComponent(variant)}`);
+    if (!res.ok || !res.data) return;
+    abCurrentScenarios = res.data.scenarios || [];
+    abSelections = {};
+    abStartedAtMs = Date.now();
+    if (abVariantBadge) abVariantBadge.textContent = variant === "A_score_only" ? "Nhóm A — Chỉ Điểm" : "Nhóm B — Có XAI";
+    abQuestionsList.innerHTML = "";
+    abCurrentScenarios.forEach((sc, idx) => {
+      const card = createEl("div", "evidence-card");
+      card.appendChild(createEl("div", "evidence-title", `Câu ${idx + 1}: ${sc.url_defanged}`));
+      card.appendChild(createEl("div", "factor-desc", `Đánh giá hệ thống: ${sc.risk_score}/100 · ${sc.verdict_label}`));
+      if (Array.isArray(sc.xai_bullets_vi) && sc.xai_bullets_vi.length) {
+        const ul = createEl("ul", "ai-notes-list");
+        ul.style.margin = "6px 0";
+        sc.xai_bullets_vi.forEach((line) => ul.appendChild(createEl("li", "", line)));
+        card.appendChild(ul);
+      }
+      const btnRow = createEl("div", "btn-row");
+      btnRow.style.marginTop = "8px";
+      const btnBlock = createEl("button", "btn btn-secondary btn-sm", "🚫 Chặn (Lừa đảo)");
+      btnBlock.type = "button";
+      const btnOpen = createEl("button", "btn btn-secondary btn-sm", "✅ Mở (An toàn)");
+      btnOpen.type = "button";
+      btnBlock.addEventListener("click", () => {
+        abSelections[sc.id] = "block";
+        btnBlock.classList.add("active");
+        btnOpen.classList.remove("active");
+      });
+      btnOpen.addEventListener("click", () => {
+        abSelections[sc.id] = "open";
+        btnOpen.classList.add("active");
+        btnBlock.classList.remove("active");
+      });
+      btnRow.appendChild(btnBlock);
+      btnRow.appendChild(btnOpen);
+      card.appendChild(btnRow);
+      abQuestionsList.appendChild(card);
+    });
+  }
+
+  async function loadAbStatsAndFeedbackH1() {
+    const [abRes, fbRes] = await Promise.all([
+      safeFetchJson("/api/ab/stats"),
+      safeFetchJson("/api/feedback/stats"),
+    ]);
+    if (abStatsBox && abRes.ok && abRes.data) {
+      const st = abRes.data;
+      const a = st.group_a_score_only || {};
+      const b = st.group_b_xai_vi || {};
+      const wt = st.statistical_tests && st.statistical_tests.welch_t_test;
+      const statStr = wt
+        ? ` | Welch t=${wt.t_statistic}, p=${wt.p_value.toExponential(2)}, Cohen's d=${wt.cohens_d}`
+        : ` | ${st.statistical_tests?.note_vi || "Chờ thêm lượt A và B."}`;
+      abStatsBox.textContent =
+        `Tổng ${st.total_trials} lượt · Nhóm A (chỉ điểm, n=${a.n || 0}): ${a.accuracy_mean || 0}% · ` +
+        `Nhóm B (XAI tiếng Việt, n=${b.n || 0}): ${b.accuracy_mean || 0}%${statStr}`;
+    }
+    if (feedbackH1StatsBox && fbRes.ok && fbRes.data) {
+      const fb = fbRes.data;
+      feedbackH1StatsBox.textContent =
+        `${fb.status_vi} (👍 ${fb.accurate_count} đúng · 👎 ${fb.inaccurate_count} chưa chính xác · Tiến độ KPI: ${fb.kpi_progress_pct}%).`;
+    }
+  }
+
+  function loadAbExperimentAndH1() {
+    loadAbScenariosUi();
+    loadAbStatsAndFeedbackH1();
+  }
+
+  if (abVariantSelect) abVariantSelect.addEventListener("change", loadAbScenariosUi);
+  if (abRefreshStatsBtn) abRefreshStatsBtn.addEventListener("click", loadAbStatsAndFeedbackH1);
+  if (abSubmitBtn) {
+    abSubmitBtn.addEventListener("click", async () => {
+      if (!abCurrentScenarios.length) return;
+      const missing = abCurrentScenarios.filter((s) => !abSelections[s.id]);
+      if (missing.length) {
+        abSubmitToast.className = "panel-result show suspicious";
+        abSubmitToast.textContent = `Còn ${missing.length}/${abCurrentScenarios.length} tình huống chưa chọn quyết định.`;
+        return;
+      }
+      const avgSec = Math.max(1.0, ((Date.now() - abStartedAtMs) / 1000) / abCurrentScenarios.length);
+      const res = await safeFetchJson("/api/ab/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          variant: abVariantSelect ? abVariantSelect.value : "B_xai_vi",
+          participant_group: abGroupSelect ? abGroupSelect.value : "hoc_sinh",
+          answers: abCurrentScenarios.map((s) => ({ id: s.id, action: abSelections[s.id] })),
+          avg_decision_seconds: Number(avgSec.toFixed(2)),
+          confidence_rating: 5,
+        }),
+      });
+      if (!res.ok || !res.data) {
+        abSubmitToast.className = "panel-result show dangerous";
+        abSubmitToast.textContent = res.error || "Không lưu được lượt thí nghiệm A/B.";
+        return;
+      }
+      abSubmitToast.className = "panel-result show safe";
+      abSubmitToast.textContent = `✓ Đã ghi nhận lượt thí nghiệm (${res.data.variant}): Đúng ${res.data.correct_count}/${res.data.total_count} (${res.data.accuracy_pct}%).`;
+      loadAbStatsAndFeedbackH1();
+    });
+  }
 
   // ==================== INIT LOADERS ====================
   async function loadFeedsStatus() {

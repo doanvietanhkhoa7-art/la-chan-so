@@ -10,6 +10,8 @@ Nền tảng Khảo sát Thực nghiệm Xã hội Pre-test / Post-test & Thang 
 
 from __future__ import annotations
 
+import csv
+import io
 import math
 from datetime import datetime, timezone
 from typing import Any
@@ -24,6 +26,11 @@ GROUP_LABELS_VI = {
     "hoc_sinh": "Học sinh THPT",
     "phu_huynh_gv": "Phụ huynh / Giáo viên",
     "nguoi_cao_tuoi": "Người cao tuổi (≥ 60)",
+}
+
+ROUND_LABELS_VI = {
+    "round1": "Đợt 1 (Cấp 38 · Mục tiêu N ≥ 100)",
+    "round2": "Đợt 2 (Cấp 68 · Mục tiêu N ≥ 300)",
 }
 
 
@@ -49,7 +56,12 @@ def submit_survey_response(
     sus_answers: list[int],
     xai_clarity_rating: int = 5,
     feedback_note: str = "",
+    consent_agreed: bool = True,
+    survey_round: str = "round1",
 ) -> dict[str, Any]:
+    if not consent_agreed:
+        raise ValueError("Cần xác nhận đồng thuận tham gia nghiên cứu ẩn danh (không thu thập PII) trước khi gửi phiếu.")
+    norm_round = survey_round if survey_round in ROUND_LABELS_VI else "round1"
     sus = compute_sus_score(sus_answers)
     now_iso = datetime.now(timezone.utc).isoformat()
     clean_note = (feedback_note or "").strip()[:500]
@@ -58,8 +70,8 @@ def submit_survey_response(
             """
             INSERT INTO survey_responses (
                 created_at, participant_group, pre_test_score, post_test_score,
-                sus_score, xai_clarity_rating, feedback_note
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                sus_score, xai_clarity_rating, feedback_note, consent_agreed, survey_round
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 now_iso,
@@ -69,6 +81,8 @@ def submit_survey_response(
                 sus,
                 int(xai_clarity_rating),
                 clean_note,
+                1,
+                norm_round,
             ),
         )
         row_id = cur.lastrowid
@@ -78,8 +92,8 @@ def submit_survey_response(
             """
             INSERT INTO survey_responses (
                 created_at, participant_group, pre_test_score, post_test_score,
-                sus_score, xai_clarity_rating, feedback_note
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                sus_score, xai_clarity_rating, feedback_note, consent_agreed, survey_round
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 now_iso,
@@ -89,6 +103,8 @@ def submit_survey_response(
                 sus,
                 int(xai_clarity_rating),
                 clean_note,
+                1,
+                norm_round,
             ),
         )
     return {
@@ -96,6 +112,8 @@ def submit_survey_response(
         "created_at": now_iso,
         "participant_group": participant_group,
         "participant_group_vi": GROUP_LABELS_VI.get(participant_group, participant_group),
+        "survey_round": norm_round,
+        "consent_agreed": True,
         "pre_test_score": int(pre_test_score),
         "post_test_score": int(post_test_score),
         "improvement_points": int(post_test_score) - int(pre_test_score),
@@ -109,7 +127,7 @@ def get_survey_statistics() -> dict[str, Any]:
         rows = conn.execute(
             """
             SELECT participant_group, pre_test_score, post_test_score,
-                   sus_score, xai_clarity_rating
+                   sus_score, xai_clarity_rating, consent_agreed, survey_round
             FROM survey_responses
             """
         ).fetchall()
@@ -118,8 +136,10 @@ def get_survey_statistics() -> dict[str, Any]:
     if n == 0:
         return {
             "total_participants": 0,
-            "status_vi": "Chưa có phiếu khảo sát thực tế nào được ghi nhận (sẵn sàng thu thập N ≥ 200 tại trường THPT).",
+            "status_vi": "Chưa có phiếu khảo sát thực tế nào được ghi nhận (Đợt 1 Cấp 38: N ≥ 100 · Đợt 2 Cấp 68: N ≥ 300).",
             "by_group": {},
+            "by_round": {},
+            "consent_verified_count": 0,
             "overall": None,
             "statistical_tests": None,
         }
@@ -129,6 +149,7 @@ def get_survey_statistics() -> dict[str, Any]:
     sus = np.array([float(r["sus_score"]) for r in rows])
     xai = np.array([float(r["xai_clarity_rating"]) for r in rows])
     diff = post - pre
+    consent_count = sum(1 for r in rows if int(r["consent_agreed"] if r["consent_agreed"] is not None else 1) == 1)
 
     stat_tests: dict[str, Any] = {"sample_size": n}
     if n >= 2 and float(np.std(diff, ddof=1)) > 0:
@@ -166,10 +187,27 @@ def get_survey_statistics() -> dict[str, Any]:
                 "sus_mean": round(sum(g_sus) / len(g_sus), 2),
             }
 
+    by_round: dict[str, Any] = {}
+    for r_key, r_label in ROUND_LABELS_VI.items():
+        r_rows = [r for r in rows if (r["survey_round"] or "round1") == r_key]
+        if r_rows:
+            r_pre = [float(r["pre_test_score"]) for r in r_rows]
+            r_post = [float(r["post_test_score"]) for r in r_rows]
+            r_sus = [float(r["sus_score"]) for r in r_rows]
+            by_round[r_key] = {
+                "label_vi": r_label,
+                "count": len(r_rows),
+                "pre_mean": round(sum(r_pre) / len(r_pre), 2),
+                "post_mean": round(sum(r_post) / len(r_post), 2),
+                "sus_mean": round(sum(r_sus) / len(r_sus), 2),
+            }
+
     return {
         "total_participants": n,
-        "status_vi": f"Đã ghi nhận {n} phiếu khảo sát hợp lệ (mục tiêu thực địa ViSEF: N ≥ 200).",
+        "consent_verified_count": consent_count,
+        "status_vi": f"Đã ghi nhận {n} phiếu khảo sát hợp lệ (ẩn danh 100% có đồng thuận · Đợt 1 ≥ 100, Đợt 2 ≥ 300).",
         "by_group": by_group,
+        "by_round": by_round,
         "overall": {
             "pre_test_mean": round(float(np.mean(pre)), 2),
             "pre_test_std": round(float(np.std(pre, ddof=1)) if n > 1 else 0.0, 2),
@@ -181,3 +219,53 @@ def get_survey_statistics() -> dict[str, Any]:
         },
         "statistical_tests": stat_tests,
     }
+
+
+def export_survey_csv() -> str:
+    """Cấp 38: Xuất dữ liệu khảo sát ẩn danh 100% (UTF-8 BOM, 0 PII) phục vụ kiểm định SPSS/SciPy."""
+    with _connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, created_at, survey_round, participant_group,
+                   pre_test_score, post_test_score, sus_score,
+                   xai_clarity_rating, consent_agreed
+            FROM survey_responses
+            ORDER BY id ASC
+            """
+        ).fetchall()
+
+    buf = io.StringIO()
+    buf.write("\ufeff")  # UTF-8 BOM để mở trực tiếp tiếng Việt chuẩn trong Excel
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "anon_id",
+            "created_at",
+            "survey_round",
+            "participant_group",
+            "pre_test_score",
+            "post_test_score",
+            "improvement_points",
+            "sus_score",
+            "xai_clarity_rating",
+            "consent_agreed",
+        ]
+    )
+    for r in rows:
+        pre_s = int(r["pre_test_score"])
+        post_s = int(r["post_test_score"])
+        writer.writerow(
+            [
+                f"P{int(r['id']):04d}",
+                r["created_at"],
+                r["survey_round"] or "round1",
+                r["participant_group"],
+                pre_s,
+                post_s,
+                post_s - pre_s,
+                r["sus_score"],
+                r["xai_clarity_rating"],
+                int(r["consent_agreed"] if r["consent_agreed"] is not None else 1),
+            ]
+        )
+    return buf.getvalue()

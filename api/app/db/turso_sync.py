@@ -33,6 +33,8 @@ PERSISTENT_TABLES: tuple[str, ...] = (
     "survey_responses",
     "api_keys",
     "ct_alerts",
+    "scan_feedback",
+    "ab_experiment_results",
 )
 
 REMOTE_SCHEMA_STATEMENTS: tuple[str, ...] = (
@@ -87,7 +89,9 @@ REMOTE_SCHEMA_STATEMENTS: tuple[str, ...] = (
         post_test_score INTEGER NOT NULL,
         sus_score REAL NOT NULL,
         xai_clarity_rating INTEGER NOT NULL,
-        feedback_note TEXT DEFAULT ''
+        feedback_note TEXT DEFAULT '',
+        consent_agreed INTEGER NOT NULL DEFAULT 1,
+        survey_round TEXT NOT NULL DEFAULT 'round1'
     )
     """,
     """
@@ -125,6 +129,36 @@ REMOTE_SCHEMA_STATEMENTS: tuple[str, ...] = (
         note_vi TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS scan_feedback (
+        feedback_id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        scan_id TEXT NOT NULL,
+        defanged_url TEXT DEFAULT '',
+        predicted_verdict TEXT NOT NULL,
+        is_accurate INTEGER NOT NULL,
+        reported_expected_verdict TEXT DEFAULT '',
+        note TEXT DEFAULT ''
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS ab_experiment_results (
+        trial_id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        variant TEXT NOT NULL,
+        participant_group TEXT NOT NULL,
+        correct_count INTEGER NOT NULL,
+        total_count INTEGER NOT NULL,
+        accuracy_pct REAL NOT NULL,
+        avg_decision_seconds REAL NOT NULL,
+        confidence_rating INTEGER NOT NULL
+    )
+    """,
+)
+
+REMOTE_MIGRATION_STATEMENTS: tuple[str, ...] = (
+    "ALTER TABLE survey_responses ADD COLUMN consent_agreed INTEGER NOT NULL DEFAULT 1",
+    "ALTER TABLE survey_responses ADD COLUMN survey_round TEXT NOT NULL DEFAULT 'round1'",
 )
 
 TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
@@ -173,6 +207,8 @@ TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
         "sus_score",
         "xai_clarity_rating",
         "feedback_note",
+        "consent_agreed",
+        "survey_round",
     ),
     "api_keys": (
         "key_id",
@@ -205,6 +241,27 @@ TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
         "cert_fingerprint",
         "note_vi",
     ),
+    "scan_feedback": (
+        "feedback_id",
+        "created_at",
+        "scan_id",
+        "defanged_url",
+        "predicted_verdict",
+        "is_accurate",
+        "reported_expected_verdict",
+        "note",
+    ),
+    "ab_experiment_results": (
+        "trial_id",
+        "created_at",
+        "variant",
+        "participant_group",
+        "correct_count",
+        "total_count",
+        "accuracy_pct",
+        "avg_decision_seconds",
+        "confidence_rating",
+    ),
 }
 
 HYDRATE_SELECT_SQL: dict[str, str] = {
@@ -214,6 +271,8 @@ HYDRATE_SELECT_SQL: dict[str, str] = {
     "survey_responses": f"SELECT {', '.join(TABLE_COLUMNS['survey_responses'])} FROM survey_responses ORDER BY id DESC LIMIT 2000",
     "api_keys": f"SELECT {', '.join(TABLE_COLUMNS['api_keys'])} FROM api_keys ORDER BY created_at DESC LIMIT 200",
     "ct_alerts": f"SELECT {', '.join(TABLE_COLUMNS['ct_alerts'])} FROM ct_alerts ORDER BY detected_at DESC LIMIT 500",
+    "scan_feedback": f"SELECT {', '.join(TABLE_COLUMNS['scan_feedback'])} FROM scan_feedback ORDER BY created_at DESC LIMIT 2000",
+    "ab_experiment_results": f"SELECT {', '.join(TABLE_COLUMNS['ab_experiment_results'])} FROM ab_experiment_results ORDER BY created_at DESC LIMIT 1000",
 }
 
 # Hàng đợi ghi nền bất đồng bộ giới hạn 500 lô (không bao giờ chặn event loop FastAPI trên Render Free!)
@@ -353,6 +412,12 @@ def ensure_remote_schema() -> bool:
         return False
     try:
         _execute_pipeline([(sql, ()) for sql in REMOTE_SCHEMA_STATEMENTS], timeout_s=8.0)
+        for mig_sql in REMOTE_MIGRATION_STATEMENTS:
+            try:
+                _execute_pipeline([(mig_sql, ())], timeout_s=4.0)
+            except Exception:
+                # Cột đã tồn tại trên Turso — bỏ qua an toàn
+                pass
         turso_state.connected = True
         turso_state.schema_ready = True
         turso_state.last_error = None
@@ -534,8 +599,8 @@ def push_local_to_turso(db_path: Path | None = None) -> dict[str, int]:
         elif tbl == "survey_responses":
             ins_sql = (
                 "INSERT INTO survey_responses ("
-                "created_at, participant_group, pre_test_score, post_test_score, sus_score, xai_clarity_rating, feedback_note"
-                ") SELECT ?, ?, ?, ?, ?, ?, ? "
+                "created_at, participant_group, pre_test_score, post_test_score, sus_score, xai_clarity_rating, feedback_note, consent_agreed, survey_round"
+                ") SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? "
                 "WHERE NOT EXISTS (SELECT 1 FROM survey_responses WHERE created_at = ? AND participant_group = ?)"
             )
             for r in rows_list:
@@ -550,6 +615,8 @@ def push_local_to_turso(db_path: Path | None = None) -> dict[str, int]:
                             r["sus_score"],
                             r["xai_clarity_rating"],
                             r["feedback_note"],
+                            r.get("consent_agreed", 1),
+                            r.get("survey_round", "round1"),
                             r["created_at"],
                             r["participant_group"],
                         ),

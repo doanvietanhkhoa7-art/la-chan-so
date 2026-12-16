@@ -1,0 +1,90 @@
+{
+  "updated_at": "2026-12-16",
+  "update_cadence": "Hằng tuần (dẫn nguồn trực tiếp từ cơ quan chức năng Việt Nam)",
+  "bulletins": [
+    {
+      "id": "blt-01",
+      "title_vi": "Cảnh giác thủ đoạn giả mạo Công an phường gọi Zalo yêu cầu cài đặt ứng dụng VNeID dạng file .apk",
+      "published_date": "2026-12-14",
+      "category": "vneid_apk",
+      "severity": "danger",
+      "source_org": "Cổng Thông tin Điện tử Bộ Công an",
+      "source_url": "https://bocongan.gov.vn/",
+      "summary_vi": "Đối tượng gọi điện giả cán bộ công an yêu cầu đồng bộ dữ liệu dân cư/định danh mức 2, gửi đường link tải file .apk giả VNeID nhằm chiếm quyền Trợ năng (Accessibility) và đọc trộm mã OTP ngân hàng.",
+      "protection_tips_vi": [
+        "Chỉ tải ứng dụng VNeID chính thức (com.vnid) trên Google Play hoặc App Store.",
+        "Công an KHÔNG yêu cầu tải file .apk qua Zalo hay chuyển tiền xác minh."
+      ]
+    },
+    {
+      "id": "blt-02",
+      "title_vi": "Cảnh báo chiêu trò dán đè mã QR giả mạo tại cửa hàng, bãi gửi xe và hóa đơn điện tử",
+      "published_date": "2026-12-12",
+      "category": "qr_quishing",
+      "severity": "danger",
+      "source_org": "Cục An toàn Thông tin — Cổng Không gian mạng Quốc gia",
+      "source_url": "https://khonggianmang.vn/",
+      "summary_vi": "Kẻ gian dán đè miếng giấy in mã QR chứa đường link lừa đảo ngân hàng hoặc tráo số tài khoản cá nhân lên bảng VietQR của quán ăn, cửa hàng tiện lợi.",
+      "protection_tips_vi": [
+        "Kiểm tra bề mặt bảng QR xem có vết dán đè hay có từ 2 mã cạnh nhau không.",
+        "Dùng mục Quét QR của Lá Chắn Số để soi chuẩn EMVCo và đối chiếu tên chủ tài khoản với thu ngân."
+      ]
+    },
+    {
+      "id": "blt-03",
+      "title_vi": "Cảnh báo trang web giả mạo xác thực sinh trắc học ngân hàng ký sinh nền tảng tạo web miễn phí",
+      "published_date": "2026-12-10",
+      "category": "bank_biometric",
+      "severity": "danger",
+      "source_org": "Ngân hàng Nhà nước Việt Nam",
+      "source_url": "https://sbv.gov.vn/",
+      "summary_vi": "Nhiều trang giả mạo giao diện Vietcombank, BIDV, MB Bank, Agribank được dựng trên Google Sites, Firebase, Netlify để lách danh sách đen và dụ người dân nhập mật khẩu + SmartOTP.",
+      "protection_tips_vi": [
+        "Chỉ cập nhật sinh trắc học trực tiếp trong ứng dụng ngân hàng chính thức hoặc tại quầy giao dịch.",
+        "Ngân hàng KHÔNG BAO GIỜ gửi link xác thực trên sites.google.com, web.app hay đuôi .xyz/.top."
+      ]
+    },
+    {
+      "id": "blt-04",
+      "title_vi": "Cảnh báo giả mạo Tổng cục Thuế hoàn thuế thu nhập cá nhân & gửi đường link cài ứng dụng eTax giả",
+      "published_date": "2026-12-08",
+      "category": "tax_scam",
+      "severity": "warning",
+      "source_org": "Tổng cục Thuế Việt Nam",
+      "source_url": "https://gdt.gov.vn/",
+      "summary_vi": "Tin nhắn SMS/Zalo giả danh cán bộ thuế thông báo hoàn thuế nhanh hoặc nợ thuế cần nộp gấp, dẫn sang trang web tên miền lạ không kết thúc bằng .gov.vn.",
+      "protection_tips_vi": [
+        "Mọi trang chính thức của cơ quan Thuế Việt Nam đều dùng tên miền đuôi .gov.vn (gdt.gov.vn, thuedientu.gdt.gov.vn).",
+        "Không cung cấp mã OTP ngân hàng cho người tự xưng cán bộ thuế qua điện thoại."
+      ]
+    },
+    {
+      "id": "blt-05",
+      "title_vi": "Cảnh báo tấn công Fake CAPTCHA (ClickFix) dụ người dùng bấm Win+R → Ctrl+V chạy mã độc PowerShell",
+      "published_date": "2026-12-05",
+      "category": "clickfix_malware",
+      "severity": "danger",
+      "source_org": "Trung tâm Ứng cứu Khẩn cấp Không gian mạng Việt Nam (VNCERT/CC)",
+      "source_url": "https://vncert.vn/",
+      "summary_vi": "Trang web hiện hộp thoại xác minh robot giả, lén sao chép lệnh PowerShell/MSHTA vào Clipboard rồi hướng dẫn người dùng bấm tổ hợp phím Win+R → Ctrl+V → Enter để chiếm quyền máy tính.",
+      "protection_tips_vi": [
+        "Không một hệ thống CAPTCHA hợp pháp nào yêu cầu mở hộp thoại Run (Win+R) hay dán lệnh hệ thống.",
+        "Đóng ngay tab trình duyệt nếu thấy hướng dẫn bấm Win+R."
+      ]
+    },
+    {
+      "id": "blt-06",
+      "title_vi": "Cảnh giác bẫy 'Việc nhẹ lương cao', làm nhiệm vụ thả tim TikTok/Shopee & học bổng du học giả",
+      "published_date": "2026-12-02",
+      "category": "job_scholarship",
+      "severity": "warning",
+      "source_org": "Cục An toàn Thông tin (Bộ TT&TT)",
+      "source_url": "https://ais.gov.vn/",
+      "summary_vi": "Kẻ gian nhắm vào học sinh, sinh viên và phụ huynh bằng lời mời cộng tác viên hoa hồng cao hoặc thông báo trúng học bổng yêu cầu chuyển khoản giữ suất/chứng minh tài chính.",
+      "protection_tips_vi": [
+        "Tuyệt đối không nạp tiền để làm nhiệm vụ hay đóng phí chứng minh tài chính vào tài khoản cá nhân.",
+        "Xác minh mọi thông báo học bổng trực tiếp với giáo viên chủ nhiệm hoặc trang chính thức của nhà trường (.edu.vn)."
+      ]
+    }
+  ]
+}

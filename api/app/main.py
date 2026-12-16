@@ -1,4 +1,4 @@
-"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.5.1 (Cấp 1 → Cấp 35 / 100 · ViSEF THPT 2027)."""
+"""Điểm khởi chạy ứng dụng FastAPI — Lá Chắn Số v1.6 (Cấp 1 → Cấp 40 / 100 · ViSEF THPT 2027)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from typing import Literal
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core.ai_router import get_ai_runtime_status
@@ -33,6 +33,7 @@ from app.db.turso_sync import (
     turso_state,
 )
 from app.models.schemas import (
+    AbTrialSubmitRequest,
     ApiKeyIssueRequest,
     BrandRegistrySummary,
     CommunityRadarResponse,
@@ -50,13 +51,20 @@ from app.models.schemas import (
     QuickCheckRequest,
     ScamAnalysisResult,
     ScamAnalyzeRequest,
+    ScanFeedbackRequest,
     ScanHistoryItem,
     ScanRequest,
     ScanResult,
     SimulatorSubmitRequest,
     SurveySubmitRequest,
 )
+from app.services.ab_experiment_service import (
+    get_ab_experiment_statistics,
+    get_ab_scenarios_public,
+    submit_ab_experiment_trial,
+)
 from app.services.brand_detector import get_official_domain_map, load_brands_registry
+from app.services.bulletins_service import get_official_bulletins
 from app.services.community_service import get_scam_radar, submit_community_report
 from app.services.ct_monitor import (
     ct_stream_worker,
@@ -67,11 +75,13 @@ from app.services.ct_monitor import (
     run_ct_demo_burst,
 )
 from app.services.feature_extractor import FEATURE_NAMES, analyze_url_level2
+from app.services.feedback_service import get_feedback_stats, submit_scan_feedback
 from app.services.file_auditor import (
     MAX_FILE_AUDIT_BYTES,
     audit_uploaded_file_bytes,
     build_demo_sample_file,
 )
+from app.services.image_forensics import inspect_image_editing_signals
 from app.services.ml_engine import is_ml_model_ready
 from app.services.ocr_extractor import extract_ocr_links_and_phones
 from app.services.open_api import (
@@ -92,7 +102,11 @@ from app.services.simulator_service import (
     get_simulator_leaderboard,
     get_simulator_questions_public,
 )
-from app.services.survey_service import get_survey_statistics, submit_survey_response
+from app.services.survey_service import (
+    export_survey_csv,
+    get_survey_statistics,
+    submit_survey_response,
+)
 from app.services.threat_intel import (
     get_feeds_status,
     needs_feed_sync,
@@ -368,6 +382,15 @@ async def read_phase4a_benchmark_report() -> dict:
     p4_path = settings.repo_root / "ml" / "reports" / "phase4a_levels31_35.json"
     return {
         "phase4a_benchmark": json.loads(p4_path.read_text(encoding="utf-8")) if p4_path.exists() else None,
+    }
+
+
+@app.get("/api/science/phase4b-benchmark", tags=["Level 36-40 - Phase IV-B Benchmark"])
+async def read_phase4b_benchmark_report() -> dict:
+    """Trả kết quả kiểm chuẩn Giai đoạn IV-B (Cấp 36–40: Dấu hiệu ảnh tham khảo, Feedback H1, Survey Đợt 1, A/B H2 & Bản tin chính thống)."""
+    p4b_path = settings.repo_root / "ml" / "reports" / "phase4b_levels36_40.json"
+    return {
+        "phase4b_benchmark": json.loads(p4b_path.read_text(encoding="utf-8")) if p4b_path.exists() else None,
     }
 
 
@@ -800,23 +823,115 @@ async def read_simulator_leaderboard(limit: int = Query(default=15, ge=1, le=50)
 # ======================== CẤP 9: KHẢO SÁT THỰC NGHIỆM XÃ HỘI ========================
 
 
-@app.post("/api/survey/submit", tags=["Level 9 - Production & Monitoring"])
+@app.post("/api/survey/submit", tags=["Level 9 & 38 - User Study Survey"])
 async def submit_user_study_survey(payload: SurveySubmitRequest) -> dict:
-    """Ghi nhận ẩn danh 1 phiếu Khảo sát Thực nghiệm Xã hội (Pre-test / Post-test + Thang đo SUS 10 câu)."""
-    return submit_survey_response(
-        participant_group=payload.participant_group,
-        pre_test_score=payload.pre_test_score,
-        post_test_score=payload.post_test_score,
-        sus_answers=payload.sus_answers,
-        xai_clarity_rating=payload.xai_clarity_rating,
-        feedback_note=payload.feedback_note,
-    )
+    """Ghi nhận ẩn danh 1 phiếu Khảo sát Thực nghiệm Xã hội (có đồng thuận, Pre/Post-test + SUS 10 câu)."""
+    try:
+        return submit_survey_response(
+            participant_group=payload.participant_group,
+            pre_test_score=payload.pre_test_score,
+            post_test_score=payload.post_test_score,
+            sus_answers=payload.sus_answers,
+            xai_clarity_rating=payload.xai_clarity_rating,
+            feedback_note=payload.feedback_note,
+            consent_agreed=payload.consent_agreed,
+            survey_round=payload.survey_round,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.get("/api/survey/stats", tags=["Level 9 - Production & Monitoring"])
+@app.get("/api/survey/stats", tags=["Level 9 & 38 - User Study Survey"])
 async def read_user_study_stats() -> dict:
     """Thống kê trực tiếp Khảo sát Xã hội kèm kiểm định Paired t-test, Wilcoxon & điểm SUS."""
     return get_survey_statistics()
+
+
+@app.get("/api/survey/export-csv", tags=["Level 38 - User Study Round 1"])
+async def export_user_study_csv() -> PlainTextResponse:
+    """Cấp 38: Xuất dữ liệu khảo sát ẩn danh 100% (UTF-8 BOM, 0 PII) định dạng CSV cho kiểm định SciPy/SPSS."""
+    csv_text = export_survey_csv()
+    return PlainTextResponse(
+        content=csv_text,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="lachanso_survey_anonymous.csv"'},
+    )
+
+
+# ======================== CẤP 36–40: GIAI ĐOẠN IV-B (ẢNH THAM KHẢO, FEEDBACK H1, A/B H2, BẢN TIN) ========================
+
+
+@app.post("/api/image/inspect-signals", tags=["Level 36 - Image Metadata Signals (Reference Only)"])
+async def inspect_image_signals_endpoint(
+    file: UploadFile = File(...),
+    doc_type: str = Form(default="bill_chuyen_khoan"),
+) -> dict:
+    """Cấp 36: Soi dấu hiệu siêu dữ liệu ảnh chỉnh sửa (EXIF/PNG) — CHỈ MANG TÍNH THAM KHẢO, tuyệt đối không kết luận thật/giả."""
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not raw:
+        raise HTTPException(status_code=400, detail="Ảnh tải lên rỗng.")
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Ảnh vượt quá giới hạn an toàn 6 MB.")
+    try:
+        return inspect_image_editing_signals(raw, doc_type=doc_type)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/feedback", tags=["Level 37 - Scan Feedback Loop (H1)"])
+async def submit_scan_feedback_endpoint(payload: ScanFeedbackRequest) -> dict:
+    """Cấp 37: Ghi nhận phản hồi 👍 Đúng / 👎 Chưa chính xác sau mỗi lượt quét để đo độ chính xác thực tế (H1)."""
+    try:
+        return submit_scan_feedback(
+            scan_id=payload.scan_id,
+            is_accurate=payload.is_accurate,
+            predicted_verdict=payload.predicted_verdict,
+            reported_expected_verdict=payload.reported_expected_verdict,
+            note=payload.note,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/feedback/stats", tags=["Level 37 - Scan Feedback Loop (H1)"])
+async def read_scan_feedback_stats() -> dict:
+    """Cấp 37: Thống kê độ chính xác thực tế (H1) và tiến độ thu thập ≥ 300 phản hồi từ người dùng."""
+    return get_feedback_stats()
+
+
+@app.get("/api/ab/scenarios", tags=["Level 39 - A/B XAI Experiment (H2)"])
+async def read_ab_experiment_scenarios(
+    variant: Literal["A_score_only", "B_xai_vi"] = Query(default="B_xai_vi"),
+) -> dict:
+    """Cấp 39: Lấy 6 tình huống đối chứng A/B (Nhóm A chỉ xem điểm số vs Nhóm B xem Giải thích XAI Tiếng Việt)."""
+    return get_ab_scenarios_public(variant=variant)
+
+
+@app.post("/api/ab/submit", tags=["Level 39 - A/B XAI Experiment (H2)"])
+async def submit_ab_experiment_endpoint(payload: AbTrialSubmitRequest) -> dict:
+    """Cấp 39: Ghi nhận kết quả 1 lượt thí nghiệm A/B kiểm chứng giả thuyết H2."""
+    return submit_ab_experiment_trial(
+        variant=payload.variant,
+        participant_group=payload.participant_group,
+        answers=payload.answers,
+        avg_decision_seconds=payload.avg_decision_seconds,
+        confidence_rating=payload.confidence_rating,
+    )
+
+
+@app.get("/api/ab/stats", tags=["Level 39 - A/B XAI Experiment (H2)"])
+async def read_ab_experiment_stats() -> dict:
+    """Cấp 39: Thống kê so sánh Nhóm B (XAI) vs Nhóm A (Chỉ điểm số) kèm Welch t-test, Mann-Whitney U & Cohen's d."""
+    return get_ab_experiment_statistics()
+
+
+@app.get("/api/bulletins", tags=["Level 40 - Official Security Bulletins"])
+async def read_official_bulletins_endpoint(
+    category: str = Query(default="", max_length=40),
+    limit: int = Query(default=20, ge=1, le=50),
+) -> dict:
+    """Cấp 40: Bản tin cảnh báo thủ đoạn lừa đảo chính thống có dẫn nguồn (.gov.vn / Bộ Công an / Cục ATTT / NHNN)."""
+    return get_official_bulletins(category=category, limit=limit)
 
 
 # ======================== CẤP 10: OPEN API v1, API KEYS & DEMO DỰ PHÒNG ========================

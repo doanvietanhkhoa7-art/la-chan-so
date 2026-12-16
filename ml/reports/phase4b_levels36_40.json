@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-12-16T08:18:37.857498+00:00",
+  "phase": "IV-B (Levels 36-40 · v1.6)",
+  "all_5_kpis_passed": true,
+  "level36_image_signals_reference_only": {
+    "passed": true,
+    "conclusive_claim_always_false": true,
+    "detected_canva_sample": [
+      "Canva"
+    ]
+  },
+  "level37_feedback_h1_loop": {
+    "passed": true,
+    "smoke_accuracy_pct": 90.0,
+    "kpi_target_responses": 300
+  },
+  "level38_survey_round1_consent_csv": {
+    "passed": true,
+    "consent_enforced": true,
+    "zero_pii_csv_ready": true
+  },
+  "level39_ab_xai_experiment_h2": {
+    "passed": true,
+    "scenarios_count": 6,
+    "welch_t_test_verified": true
+  },
+  "level40_official_bulletins": {
+    "passed": true,
+    "curated_bulletins_count": 6,
+    "all_sources_https_verified": true
+  }
+}

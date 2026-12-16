@@ -126,8 +126,39 @@ def init_db(db_path: Path | None = None) -> None:
                 post_test_score INTEGER NOT NULL,
                 sus_score REAL NOT NULL,
                 xai_clarity_rating INTEGER NOT NULL,
-                feedback_note TEXT DEFAULT ''
+                feedback_note TEXT DEFAULT '',
+                consent_agreed INTEGER NOT NULL DEFAULT 1,
+                survey_round TEXT NOT NULL DEFAULT 'round1'
             );
+
+            CREATE TABLE IF NOT EXISTS scan_feedback (
+                feedback_id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                scan_id TEXT NOT NULL,
+                defanged_url TEXT DEFAULT '',
+                predicted_verdict TEXT NOT NULL,
+                is_accurate INTEGER NOT NULL,
+                reported_expected_verdict TEXT DEFAULT '',
+                note TEXT DEFAULT ''
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_scan_feedback_created
+                ON scan_feedback (created_at DESC);
+
+            CREATE TABLE IF NOT EXISTS ab_experiment_results (
+                trial_id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                variant TEXT NOT NULL,
+                participant_group TEXT NOT NULL,
+                correct_count INTEGER NOT NULL,
+                total_count INTEGER NOT NULL,
+                accuracy_pct REAL NOT NULL,
+                avg_decision_seconds REAL NOT NULL,
+                confidence_rating INTEGER NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_ab_experiment_created
+                ON ab_experiment_results (created_at DESC);
 
             CREATE TABLE IF NOT EXISTS api_keys (
                 key_id TEXT PRIMARY KEY,
@@ -172,6 +203,15 @@ def init_db(db_path: Path | None = None) -> None:
                 ON ct_alerts (LOWER(registered_domain));
             """
         )
+        # Di trú an toàn cho CSDL cũ đã tồn tại từ v1.0-v1.5 (Cấp 38: consent_agreed & survey_round)
+        for alter_sql in (
+            "ALTER TABLE survey_responses ADD COLUMN consent_agreed INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE survey_responses ADD COLUMN survey_round TEXT NOT NULL DEFAULT 'round1'",
+        ):
+            try:
+                conn.execute(alter_sql)
+            except sqlite3.OperationalError:
+                pass
 
 
 def _should_replicate(db_path: Path | None) -> bool:

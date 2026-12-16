@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lá Chắn Số đã chặn trang web nguy hiểm!</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at top, #450a0a, #070d19 65%); color: #f8fafc; font-family: "Segoe UI", system-ui, sans-serif; padding: 20px; }
+    .card { max-width: 640px; width: 100%; background: #111c33; border: 2px solid #ef4444; border-radius: 18px; padding: 28px; box-shadow: 0 25px 60px rgba(0,0,0,0.65); }
+    .tag { display: inline-block; background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid #ef4444; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 12px; }
+    h1 { margin: 14px 0 8px; font-size: 24px; color: #fef2f2; }
+    .defanged { background: #070d19; border: 1px solid #334155; padding: 10px 14px; border-radius: 10px; font-family: monospace; color: #fca5a5; word-break: break-all; margin: 14px 0; }
+    .reason { font-size: 15px; line-height: 1.6; color: #e2e8f0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .btn { padding: 12px 18px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-size: 14px; }
+    .btn-safe { background: #10b981; color: #052e16; }
+    .btn-ai { background: #0ea5e9; color: #fff; }
+    .btn-risk { background: transparent; color: #94a3b8; border: 1px solid #475569; margin-left: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="tag" id="scoreTag">LÁ CHẮN SỐ — CHẶN TỨC THÌ</span>
+    <h1>Trang web này có dấu hiệu LỪA ĐẢO / MÃ ĐỘC!</h1>
+    <div class="defanged" id="defangedUrl"></div>
+    <p class="reason" id="reasonText"></p>
+    <div class="actions">
+      <button class="btn btn-safe" id="backBtn">Quay lại trang an toàn</button>
+      <button class="btn btn-ai" id="sandboxBtn">Kích hoạt AI Trinh sát Xem trước An toàn</button>
+      <button class="btn btn-risk" id="bypassBtn">Tôi hiểu rủi ro, vẫn tiếp tục</button>
+    </div>
+  </div>
+  <script src="blocked.js"></script>
+</body>
+</html>
