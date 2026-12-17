@@ -1427,18 +1427,37 @@
     };
   }
 
+  let currentHeroMode = "url";
+
   function runScan(rawUrl, opts = {}) {
     const trimmed = String(rawUrl || "").trim();
     if (!trimmed) {
-      showAlert("Vui lòng nhập hoặc dán đường link cần kiểm tra vào ô phía trên.", "error");
+      showAlert(
+        currentHeroMode === "fakenews"
+          ? "Vui lòng nhập tiêu đề hoặc đoạn tin đồn cần kiểm chứng."
+          : currentHeroMode === "scam"
+            ? "Vui lòng dán đoạn tin nhắn Zalo/SMS cần kiểm tra."
+            : "Vui lòng nhập hoặc dán đường link cần kiểm tra vào ô phía trên.",
+        "error"
+      );
       urlInput.focus();
+      return;
+    }
+    if (!opts.forceUrl && currentHeroMode === "fakenews") {
+      runHeroFakeNewsCheck(trimmed);
+      return;
+    }
+    if (!opts.forceUrl && currentHeroMode === "scam") {
+      runHeroScamTextCheck(trimmed);
       return;
     }
     // Đột phá v2.1 Omni-Drop: Nếu người dùng dán cả đoạn tin nhắn dài (> 65 ký tự, có khoảng trắng và không phải 1 URL đơn) -> tự chuyển sang Phân tích 25 Kịch bản Tin nhắn!
     if (!opts.forceUrl && trimmed.length > 65 && /\s/.test(trimmed) && !/^https?:\/\/\S+$/i.test(trimmed)) {
-      routeOmniTextToScamAnalyzer(trimmed);
+      runHeroScamTextCheck(trimmed);
       return;
     }
+    const inlineCard = document.getElementById("heroInlineResultCard");
+    if (inlineCard) inlineCard.style.display = "none";
     const deep = deepScanToggle ? deepScanToggle.checked : true;
     const refreshParam = opts.forceRefresh ? "&force_refresh=true" : "";
     startSseStream(
@@ -3280,59 +3299,71 @@
     });
   });
 
-  // Cấp 49 + v2.1: Song ngữ Việt–Anh Toàn diện Chuẩn ViSEF/ISEF (0 vỡ bố cục)
+  // Cấp 49 + v3.0: Song ngữ Việt–Anh Toàn diện Chuẩn ViSEF/ISEF Editorial Light Edition
   const langToggleBtn = document.getElementById("langToggleBtn");
   const langToggleLabel = document.getElementById("langToggleLabel");
   let currentLang = localStorage.getItem("lachanso_lang") || "vi";
   const I18N_MAP = {
     vi: {
       toggle: "EN",
-      sub: "An toàn trước khi chạm",
+      sub: "5 Tầng AI · An toàn trước khi chạm",
       btnEmergency: "Khẩn cấp",
       btnExpert: "Chuyên gia",
       btnSenior: "Người cao tuổi",
-      btnSystem: "Hệ thống",
-      tabScan: "🛡️ Kiểm tra Link",
-      tabQr: "📷 QR, Tin nhắn & Tệp",
-      tabHub: "🚨 Cảnh báo & Báo cáo",
-      heroH1: "Kiểm tra độ an toàn mọi đường link trước khi bấm",
-      heroLead: "Dán đường link nhận từ Zalo, SMS hoặc Email — Lá Chắn Số tự động kiểm tra qua 5 tầng AI, xem trước ảnh giao diện an toàn và giải thích rõ bằng tiếng Việt.",
-      scanBtn: "Quét ngay",
+      headerCta: "Kiểm Tra Ngay",
+      tabScan: "Trang Chủ",
+      tabQr: "QR · Bill · Tệp",
+      tabHub: "Cảnh Báo",
+      tabGuide: "Hướng Dẫn",
+      eyebrow: "Nền tảng Xác thực & Phòng vệ 5 Tầng AI · STEM ViSEF 2027",
+      heroLine1: "BẢO VỆ",
+      heroLine2: "THÔNG TIN",
+      heroLine3: "LÁ CHẮN SỐ AI",
+      heroLead: "Kiểm tra đường link lừa đảo, tin giả, tin nhắn mạo danh, mã QR dán đè và hóa đơn chuyển khoản giả ngay lập tức. Công nghệ phân tích 5 tầng AI bảo vệ bạn và gia đình miễn phí 24/7.",
+      heroBtn1: "Kiểm tra ngay →",
+      heroBtn2: "Xem bộ công cụ",
+      scanBtn: "Bắt đầu kiểm tra →",
       urlPlaceholder: "Dán đường link cần kiểm tra... (vd: https://vietcombank.com.vn)",
       oneTapBtn: "📋 Dán & Kiểm tra ngay (1 Chạm — Người cao tuổi 2.0)",
-      deepLabel: "Quét sâu an toàn (Chụp ảnh xem trước giao diện & Soi mã nguồn AI)",
+      deepLabel: "Quét sâu an toàn (Xem trước giao diện & Soi mã nguồn AI)",
       trustNote: "Chống SSRF · Tôn trọng CAPTCHA",
       quickLabel: "Thử nhanh:",
       demoBank: "Vietcombank thật",
-      demoPhish: "Link giả mạo (Zero-day)",
-      demoSsrf: "Test chống SSRF",
-      omniHint: "✨ Omni-Drop v2.1: Dán Link, dán trực tiếp ảnh chụp màn hình / QR / Bill (Ctrl+V), dán đoạn tin nhắn hoặc kéo-thả tệp .apk/.pdf/.eml vào ngay khung này — AI tự nhận diện & phân luồng!",
+      demoPhish: "Link giả OTP",
+      demoSsrf: "Test SSRF",
+      omniHint: "✨ Omni-Drop: Dán Link, dán ảnh chụp màn hình / QR / Bill (Ctrl+V), hoặc kéo-thả tệp .apk/.pdf/.eml vào ngay hộp đen này!",
       historyTitle: "Lịch sử kiểm tra gần đây",
       privacyLink: "🔒 Minh bạch & Quyền riêng tư",
       judgeLink: "📚 Hồ sơ Khoa học & Ban Giám khảo",
     },
     en: {
       toggle: "VI",
-      sub: "Safe before you click",
+      sub: "5-Layer AI · Safe before you click",
       btnEmergency: "Emergency",
       btnExpert: "Expert",
       btnSenior: "Senior",
-      btnSystem: "System",
-      tabScan: "🛡️ URL Shield",
-      tabQr: "📷 QR, SMS & Files",
-      tabHub: "🚨 Alerts & Radar",
-      heroH1: "Verify any link safely with 5-Layer AI before clicking",
-      heroLead: "Paste any link from chat, SMS, or email — Digital Shield inspects it across 5 defensive AI layers, renders a safe preview, and explains risks clearly.",
-      scanBtn: "Scan Now",
+      headerCta: "Scan Now",
+      tabScan: "Home",
+      tabQr: "QR · Bill · Files",
+      tabHub: "Alerts",
+      tabGuide: "Guide",
+      eyebrow: "5-Layer AI Cyber Defense & Verification · ViSEF / ISEF 2027",
+      heroLine1: "PROTECT",
+      heroLine2: "INFORMATION",
+      heroLine3: "DIGITAL SHIELD AI",
+      heroLead: "Verify phishing links, fake news rumors, scam messages, overlaid QR codes, and forged bank bills instantly. 5-Layer defensive AI protecting families 24/7 for free.",
+      heroBtn1: "Start Checking →",
+      heroBtn2: "Explore Tools",
+      scanBtn: "Start Analysis →",
       urlPlaceholder: "Paste any URL to inspect... (e.g. https://vietcombank.com.vn)",
       oneTapBtn: "📋 Paste & Scan Instantly (1-Tap Senior Mode 2.0)",
-      deepLabel: "Deep Safe Scan (Isolated visual preview & static HTML/JS AI audit)",
+      deepLabel: "Deep Safe Scan (Isolated preview & static HTML/JS AI audit)",
       trustNote: "Anti-SSRF · CAPTCHA-Respectful",
       quickLabel: "Quick demos:",
-      demoBank: "Official Vietcombank",
-      demoPhish: "Zero-day Phishing Link",
-      demoSsrf: "Anti-SSRF Test",
-      omniHint: "✨ Omni-Drop v2.1: Paste a URL, paste any screenshot / QR / bank bill (Ctrl+V), paste a scam text, or drag-and-drop .apk/.pdf/.eml files right here!",
+      demoBank: "Official Bank",
+      demoPhish: "Phishing OTP",
+      demoSsrf: "SSRF Test",
+      omniHint: "✨ Omni-Drop: Paste a URL, paste any screenshot / QR / bill (Ctrl+V), or drag-and-drop .apk/.pdf/.eml files right into this box!",
       historyTitle: "Recent Security Scans",
       privacyLink: "🔒 Privacy & Ethics Center",
       judgeLink: "📚 ViSEF / ISEF Judge Portal",
@@ -3348,23 +3379,38 @@
     const emLbl = document.querySelector("#openEmergencyModalBtn .btn-label-text");
     const exLbl = document.querySelector("#expertModeBtn .btn-label-text");
     const snLbl = document.querySelector("#seniorModeBtn .btn-label-text");
-    const syLbl = document.querySelector("#openSystemModalBtn .btn-label-text");
     if (emLbl) emLbl.textContent = t.btnEmergency;
     if (exLbl) exLbl.textContent = t.btnExpert;
     if (snLbl) snLbl.textContent = t.btnSenior;
-    if (syLbl) syLbl.textContent = t.btnSystem;
+    const hdrCta = document.getElementById("headerCtaBtn");
+    if (hdrCta) hdrCta.textContent = t.headerCta;
     const t1 = document.querySelector('.nav-tab[data-tab="scanner"]');
     const t2 = document.querySelector('.nav-tab[data-tab="qr-scam"]');
     const t3 = document.querySelector('.nav-tab[data-tab="community-hub"]');
+    const t4 = document.getElementById("navGuideJumpBtn");
     if (t1) t1.textContent = t.tabScan;
     if (t2) t2.textContent = t.tabQr;
     if (t3) t3.textContent = t.tabHub;
-    const heroH1 = document.querySelector(".hero h1");
-    if (heroH1) heroH1.textContent = t.heroH1;
+    if (t4) t4.textContent = t.tabGuide;
+    const ey = document.getElementById("heroEyebrowText");
+    if (ey) ey.textContent = t.eyebrow;
+    const heroH1 = document.getElementById("heroMainTitle");
+    if (heroH1) {
+      heroH1.innerHTML = "";
+      heroH1.appendChild(document.createTextNode(t.heroLine1));
+      heroH1.appendChild(document.createElement("br"));
+      heroH1.appendChild(document.createTextNode(t.heroLine2));
+      heroH1.appendChild(document.createElement("br"));
+      heroH1.appendChild(createEl("span", "h1-accent-italic", t.heroLine3));
+    }
     const heroLead = document.querySelector(".hero-lead");
     if (heroLead) heroLead.textContent = t.heroLead;
+    const b1 = document.getElementById("heroFocusInputBtn");
+    const b2 = document.getElementById("heroExploreToolsBtn");
+    if (b1) b1.textContent = t.heroBtn1;
+    if (b2) b2.textContent = t.heroBtn2;
     if (scanBtn && !scanBtn.disabled) scanBtn.textContent = t.scanBtn;
-    if (urlInput) urlInput.placeholder = t.urlPlaceholder;
+    if (urlInput && currentHeroMode === "url") urlInput.placeholder = t.urlPlaceholder;
     const oneTap = document.getElementById("seniorPasteScanBtn");
     if (oneTap) oneTap.textContent = t.oneTapBtn;
     const deepSpan = document.querySelector(".toggle-label span");
@@ -4590,6 +4636,258 @@
       }
     }
   });
+
+  // ==================== v3.0 EDITORIAL LIGHT EDITION: HERO 4 CHẾ ĐỘ, TIN GIẢ, BENTO, FAQ & DOT-RAIL ====================
+  const heroInlineCard = document.getElementById("heroInlineResultCard");
+  const heroInlineTitle = document.getElementById("heroInlineResultTitle");
+  const heroInlineBody = document.getElementById("heroInlineResultBody");
+  const closeHeroInlineBtn = document.getElementById("closeHeroInlineBtn");
+  if (closeHeroInlineBtn && heroInlineCard) {
+    closeHeroInlineBtn.addEventListener("click", () => { heroInlineCard.style.display = "none"; });
+  }
+
+  function setHeroMode(mode) {
+    if (mode === "media") {
+      switchTab("qr-scam");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    currentHeroMode = mode === "fakenews" || mode === "scam" ? mode : "url";
+    document.querySelectorAll(".hero-mode-btn").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-hero-mode") === currentHeroMode);
+    });
+    const kicker = document.getElementById("darkBoxKickerText");
+    if (currentHeroMode === "fakenews") {
+      if (urlInput) urlInput.placeholder = "Nhập tiêu đề, tin đồn y tế / chính sách hoặc đoạn bài đăng cần kiểm chứng...";
+      if (kicker) kicker.textContent = "KIỂM TRA TIN GIẢ · FACT-CHECK AI";
+    } else if (currentHeroMode === "scam") {
+      if (urlInput) urlInput.placeholder = "Dán tin nhắn Zalo / SMS / tuyển dụng nghi lừa đảo vào đây...";
+      if (kicker) kicker.textContent = "SOI TIN NHẮN LỪA ĐẢO · 25 KỊCH BẢN VN";
+    } else {
+      if (urlInput) urlInput.placeholder = I18N_MAP[currentLang].urlPlaceholder;
+      if (kicker) kicker.textContent = "KIỂM TRA NGAY · 5 TẦNG AI";
+    }
+  }
+
+  document.querySelectorAll(".hero-mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setHeroMode(btn.getAttribute("data-hero-mode") || "url"));
+  });
+
+  async function runHeroFakeNewsCheck(text) {
+    if (!heroInlineCard || !heroInlineBody) return;
+    hideAlert();
+    heroInlineCard.style.display = "block";
+    if (heroInlineTitle) heroInlineTitle.textContent = "📰 Kết quả Kiểm chứng Dấu hiệu Tin giả / Tin đồn (v3.0)";
+    heroInlineBody.innerHTML = "";
+    heroInlineBody.appendChild(createEl("div", "muted-p", "Đang phân tích 8 nhóm dấu hiệu tin giả tiếng Việt & đối chiếu bản tin .gov.vn..."));
+    heroInlineCard.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    const res = await safeFetchJson("/api/analyze/fake-news", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    heroInlineBody.innerHTML = "";
+    if (!res.ok || !res.data) {
+      heroInlineBody.appendChild(createEl("div", "alert alert-error show", res.error || "Không thể phân tích nội dung này."));
+      return;
+    }
+    const d = res.data;
+    const tone = d.verdict === "high_misinfo_risk" ? "dangerous" : (d.verdict === "needs_verification" ? "suspicious" : "safe");
+    const box = createEl("div", `panel-result show ${tone}`);
+    box.style.marginTop = "0";
+    box.appendChild(createEl("div", "factor-title", `${d.verdict_label_vi} (${d.misinfo_risk_score}/100 · ${d.duration_ms} ms)`));
+    box.appendChild(createEl("div", "factor-desc", d.summary_vi));
+    if (d.ai_analysis_note_vi) {
+      const aiNote = createEl("div", "ai-verdict-box");
+      aiNote.style.marginTop = "8px";
+      aiNote.appendChild(createEl("div", "ai-verdict-title", "🤖 Nhận định bổ trợ AI:"));
+      aiNote.appendChild(createEl("div", "ai-verdict-summary", d.ai_analysis_note_vi));
+      box.appendChild(aiNote);
+    }
+    if (Array.isArray(d.matched_signals) && d.matched_signals.length) {
+      const ul = createEl("ul", "ai-notes-list");
+      d.matched_signals.forEach((s) => ul.appendChild(createEl("li", "", `⚠️ ${s.title_vi} (+${s.weight}): ${s.detail_vi}`)));
+      box.appendChild(ul);
+    }
+    if (Array.isArray(d.verification_links) && d.verification_links.length) {
+      const row = createEl("div", "btn-row");
+      row.style.marginTop = "10px";
+      d.verification_links.forEach((lk) => {
+        const a = document.createElement("a");
+        a.href = lk.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.className = "btn btn-secondary btn-sm";
+        a.textContent = `🔍 ${lk.label}`;
+        row.appendChild(a);
+      });
+      box.appendChild(row);
+    }
+    const disc = createEl("div", "meta-note", `ℹ️ ${d.scientific_disclaimer_vi}`);
+    box.appendChild(disc);
+    heroInlineBody.appendChild(box);
+    if (isSeniorMode) speakVietnamese(`${d.verdict_label_vi}. ${d.summary_vi}`, "main");
+  }
+
+  async function runHeroScamTextCheck(text) {
+    if (!heroInlineCard || !heroInlineBody) return;
+    hideAlert();
+    heroInlineCard.style.display = "block";
+    if (heroInlineTitle) heroInlineTitle.textContent = "💬 Kết quả Phân tích 25 Kịch bản Tin nhắn Lừa đảo VN";
+    heroInlineBody.innerHTML = "";
+    heroInlineBody.appendChild(createEl("div", "muted-p", "Đang phân tích ngữ cảnh thao túng tâm lý & đường link ẩn trong tin nhắn..."));
+    heroInlineCard.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    const fd = new FormData();
+    fd.append("text", text);
+    const res = await safeFetchJson("/api/analyze/scam/upload", { method: "POST", body: fd });
+    heroInlineBody.innerHTML = "";
+    if (!res.ok || !res.data) {
+      heroInlineBody.appendChild(createEl("div", "alert alert-error show", res.error || "Không phân tích được tin nhắn."));
+      return;
+    }
+    const d = res.data;
+    const box = createEl("div", `panel-result show ${d.verdict || "safe"}`);
+    box.style.marginTop = "0";
+    box.appendChild(createEl("div", "factor-title", `${d.verdict_label || "Kết quả"} (${d.risk_score}/100)`));
+    box.appendChild(createEl("div", "factor-desc", d.summary_vi || ""));
+    if (d.recommendation_vi) {
+      const rec = createEl("div", "xai-action", d.recommendation_vi);
+      rec.style.marginTop = "8px";
+      box.appendChild(rec);
+    }
+    const speakBtn = createEl("button", "btn btn-voice btn-sm", "🔊 Đọc cảnh báo tiếng Việt");
+    speakBtn.type = "button";
+    speakBtn.addEventListener("click", () => speakVietnamese(d.speech_text_vi || `${d.verdict_label}. ${d.summary_vi}`, "main"));
+    box.appendChild(speakBtn);
+    heroInlineBody.appendChild(box);
+    if (isSeniorMode && d.verdict !== "safe") speakVietnamese(d.speech_text_vi || d.summary_vi, "main");
+  }
+
+  // Bento Grid 5 thẻ chiêu lừa bấm thử 1 chạm!
+  document.querySelectorAll("[data-bento-demo]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const kind = btn.getAttribute("data-bento-demo");
+      if (kind === "vneid_scam") {
+        runLabScenario("vneid_clickjack_apk_injection", "Lab 2: Giả VNeID Clickjack + APK");
+      } else if (kind === "bank_otp") {
+        runLabScenario("telegram_otp_stealer", "Lab 1: Giả Ngân hàng OTP → Telegram");
+      } else if (kind === "bill_ela") {
+        switchTab("qr-scam");
+        activateLifeSubtab("life-bill");
+        document.getElementById("billDemoBtn")?.click();
+        document.getElementById("billAuditResult")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else if (kind === "fake_health") {
+        setHeroMode("fakenews");
+        const sample = "CHIA SẺ GẤP trước khi bị xóa!!! Bài thuốc gia truyền uống 1 ly nước lá này mỗi sáng chữa khỏi hẳn ung thư và tiểu đường, bác sĩ giấu kín không cho ai biết!";
+        if (urlInput) urlInput.value = sample;
+        runHeroFakeNewsCheck(sample);
+      } else if (kind === "job_scam") {
+        setHeroMode("scam");
+        const sample = "Tuyển cộng tác viên làm tại nhà việc nhẹ lương cao 500k-2 triệu/ngày. Bấm vào nhóm Telegram để nhận nhiệm vụ chốt đơn và nạp cọc 500.000đ nhận hoa hồng 30%!";
+        if (urlInput) urlInput.value = sample;
+        runHeroScamTextCheck(sample);
+      }
+    });
+  });
+
+  // FAQ Accordion
+  document.querySelectorAll("#faqAccordion .faq-q").forEach((qBtn) => {
+    qBtn.addEventListener("click", () => {
+      const item = qBtn.closest(".faq-item");
+      if (!item) return;
+      const willOpen = !item.classList.contains("open");
+      item.classList.toggle("open", willOpen);
+      qBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+  });
+
+  // Scroll jumps, Header CTA, Brand Home, Footer Tabs & Mobile Drawer
+  function scrollToSection(sel) {
+    switchTab("scanner");
+    const el = document.querySelector(sel);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  document.querySelectorAll("[data-scroll]").forEach((el) => {
+    el.addEventListener("click", () => scrollToSection(el.getAttribute("data-scroll")));
+  });
+  document.querySelectorAll("[data-footer-tab]").forEach((el) => {
+    el.addEventListener("click", () => {
+      switchTab(el.getAttribute("data-footer-tab") || "scanner");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  const brandHomeBtn = document.getElementById("brandHomeBtn");
+  if (brandHomeBtn) {
+    brandHomeBtn.addEventListener("click", () => { switchTab("scanner"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  }
+  const headerCtaBtn = document.getElementById("headerCtaBtn");
+  const heroFocusInputBtn = document.getElementById("heroFocusInputBtn");
+  const heroExploreToolsBtn = document.getElementById("heroExploreToolsBtn");
+  if (headerCtaBtn) headerCtaBtn.addEventListener("click", () => { switchTab("scanner"); urlInput?.focus(); document.getElementById("scannerBox")?.scrollIntoView({ behavior: "smooth", block: "center" }); });
+  if (heroFocusInputBtn) heroFocusInputBtn.addEventListener("click", () => { urlInput?.focus(); document.getElementById("scannerBox")?.scrollIntoView({ behavior: "smooth", block: "center" }); });
+  if (heroExploreToolsBtn) heroExploreToolsBtn.addEventListener("click", () => { switchTab("qr-scam"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+
+  const bannerEmergencyBtn = document.getElementById("bannerEmergencyBtn");
+  const footerEmergencyBtn = document.getElementById("footerEmergencyBtn");
+  if (bannerEmergencyBtn) bannerEmergencyBtn.addEventListener("click", () => document.getElementById("openEmergencyModalBtn")?.click());
+  if (footerEmergencyBtn) footerEmergencyBtn.addEventListener("click", () => document.getElementById("openEmergencyModalBtn")?.click());
+
+  const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+  const mobileNavDrawer = document.getElementById("mobileNavDrawer");
+  if (mobileMenuBtn && mobileNavDrawer) {
+    mobileMenuBtn.addEventListener("click", () => {
+      const open = !mobileNavDrawer.classList.contains("open");
+      mobileNavDrawer.classList.toggle("open", open);
+      mobileMenuBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.querySelectorAll("[data-mobile-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchTab(btn.getAttribute("data-mobile-tab") || "scanner");
+        mobileNavDrawer.classList.remove("open");
+        mobileMenuBtn.setAttribute("aria-expanded", "false");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+    const mobileSystemBtn = document.getElementById("mobileSystemBtn");
+    if (mobileSystemBtn) {
+      mobileSystemBtn.addEventListener("click", () => {
+        mobileNavDrawer.classList.remove("open");
+        mobileMenuBtn.setAttribute("aria-expanded", "false");
+        document.getElementById("openSystemModalBtn")?.click();
+      });
+    }
+    const mobileJudgeBtn = document.getElementById("mobileJudgeBtn");
+    if (mobileJudgeBtn) {
+      mobileJudgeBtn.addEventListener("click", () => {
+        switchTab("judge-tools");
+        mobileNavDrawer.classList.remove("open");
+        mobileMenuBtn.setAttribute("aria-expanded", "false");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+  }
+
+  // Right-edge Scroll-Spy Dot Rail
+  const railBtns = Array.from(document.querySelectorAll(".dot-rail-btn"));
+  if (railBtns.length && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.target.id) {
+            const targetSel = `#${entry.target.id}`;
+            railBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-scroll") === targetSel));
+          }
+        });
+      },
+      { rootMargin: "-35% 0px -50% 0px", threshold: 0.01 }
+    );
+    railBtns.forEach((b) => {
+      const sec = document.querySelector(b.getAttribute("data-scroll") || "");
+      if (sec) io.observe(sec);
+    });
+  }
 
   loadFeedsStatus();
   loadHealthAndBrands();

@@ -120,6 +120,7 @@ from app.services.file_auditor import (
 )
 from app.services.forensic_report import build_forensic_evidence_pack, build_takedown_draft
 from app.services.bill_auditor import audit_transfer_bill_image, generate_demo_tampered_bill_bytes
+from app.services.fake_news_auditor import analyze_fake_news_text
 from app.services.image_forensics import inspect_image_editing_signals
 from app.services.job_scam_auditor import audit_job_posting
 from app.services.judge_qa_service import search_judge_qa
@@ -1596,6 +1597,24 @@ async def read_judge_qa_bank(
 ) -> dict:
     """Đột phá v2.1: Tra cứu nhanh Bộ 50 Câu hỏi Phản biện Hội đồng Giám khảo ViSEF/ISEF 2027."""
     return search_judge_qa(query=q, limit=limit)
+
+
+from pydantic import BaseModel as _PydanticBaseModel
+from pydantic import Field as _PydanticField
+
+
+class FakeNewsAnalyzeRequest(_PydanticBaseModel):
+    text: str = _PydanticField(..., min_length=8, max_length=6000)
+    title: str = _PydanticField(default="", max_length=300)
+
+
+@app.post("/api/analyze/fake-news", tags=["v3.0 - Fake News & Rumor Fact-Check"])
+async def analyze_fake_news_endpoint(payload: FakeNewsAnalyzeRequest) -> dict:
+    """v3.0: Phân tích dấu hiệu tin giả, tin đồn y tế/chính sách tiếng Việt và đề xuất link đối chiếu .gov.vn."""
+    try:
+        return await analyze_fake_news_text(payload.text, title=payload.title)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "INVALID_TEXT", "message": str(exc)}) from exc
 
 
 @app.get("/api/scans/{scan_id}/report-qr.png", tags=["v2.1 - A4 Security Certificate"])
