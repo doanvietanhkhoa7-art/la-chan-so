@@ -1,11 +1,10 @@
 # ==============================================================================
-# Render.com Blueprint — Lá Chắn Số v1.5.1 (Cấp 35/100 · Gói Free 0đ · Không cần thẻ ngân hàng)
+# Render.com Blueprint — Lá Chắn Số v2.1 Champion Edition (100/100 Cấp · Gói Free 0đ · 24/7)
 # - Tự động xây dựng từ `Dockerfile.render` (Python 3.12-slim siêu nhẹ < 280 MB RAM)
 # - Chạy 24/7 (tắt máy tính cá nhân vẫn vào được), có HTTPS cố định `.onrender.com`
-# - Bật trọn vẹn: Tầng 1 (151k+ URL), Tầng 2 (244 Thương hiệu + XGBoost SHAP + Hosting + DGA),
-#   Tầng 4 (AI Mã nguồn 5 tầng + SimHash + BitB + Web3 + Static Canvas Vision + Gemini Free),
-#   Tầng 5 (XAI, VietQR EMVCo & QR Dán đè, OCR Link/SĐT, Kiểm tra Tệp APK/PDF/Office/ZIP,
-#   12 Kịch bản Scam, Phòng tập Flashcard, Cộng đồng, Khảo sát 10 câu SUS, Open API & Widget 1 dòng)
+# - Đầy đủ 100 cấp + 5 Đột phá v2.1: 151k+ URL, 244 Thương hiệu + XGBoost SHAP, 20 Phòng Lab,
+#   Soi Bill Giả ELA, Sơ đồ SVG Kill-Chain, Omni-Drop, 42 Tổng đài Khẩn cấp, Extension v2.0 ZIP,
+#   11 bảng Turso Cloud, HTTP Security Headers A+, Biên bản PDF A4 SHA-256 & Judge Cockpit!
 # ==============================================================================
 services:
   - type: web

@@ -1,0 +1,302 @@
+[
+  {
+    "number": 1,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Dự án Lá Chắn Số giải quyết vấn đề gì ở Việt Nam?",
+    "answer_vi": "Giúp học sinh, phụ huynh và người cao tuổi kiểm tra độ an toàn mọi đường link, mã QR, tin nhắn, tệp `.apk`/`.pdf`/`.eml` trước khi bấm — chống các chiêu giả mạo ngân hàng, VNeID, Thuế, Điện lực và \"việc nhẹ lương cao\" phổ biến tại Việt Nam, chạy miễn phí 0đ 24/7 tại `https://la-chan-so.onrender.com`."
+  },
+  {
+    "number": 2,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Câu hỏi nghiên cứu trung tâm (H1 & H2) của em là gì?",
+    "answer_vi": "*(H1 Kỹ thuật)*: Hệ thống hợp nhất 5 tầng AI + giải thích tiếng Việt có phát hiện link lừa đảo nhắm người Việt sớm hơn và chính xác hơn danh sách đen quốc tế không? *(H2 Con người)*: Giải thích tiếng Việt (XAI) có giúp người dùng tự nhận diện lừa đảo chính xác hơn chỉ nhìn điểm số không?"
+  },
+  {
+    "number": 3,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Điểm khác biệt lớn nhất so với Google Safe Browsing (GSB) hay VirusTotal?",
+    "answer_vi": "GSB chủ yếu dựa trên danh sách đen hậu kiểm và thiếu ngữ cảnh thương hiệu Việt Nam (244 ngân hàng/cơ quan `.gov.vn`, ngôn ngữ thao túng tâm lý VN, VietQR EMVCo, file `.apk` giả VNeID). Trên 1.100 URL độc hại sống (Cấp 69), Lá Chắn Số bắt sớm ngay ở `T+0h` tới **54,91% (179/326)** link Zero-day chưa có trên danh sách đen quốc tế (`+16,28%` lợi thế tổng thể)."
+  },
+  {
+    "number": 4,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Tại sao không chỉ dùng AI Gemini để hỏi thẳng \"link này có lừa đảo không\"?",
+    "answer_vi": "LLM thuần dễ bị *Prompt Injection* (kẻ gian giấu lệnh bắt AI chấm 0 điểm), tốn hạn mức API và chậm. Kiến trúc 5 tầng của em dùng thuật toán xác định (Threat Intel, 244 Brand, XGBoost ML, AST/Static Code Auditor, Vision AI) làm lõi, còn Gemini chỉ bổ trợ diễn đạt và có Circuit Breaker (Cấp 83) tự ngắt khi quá tải."
+  },
+  {
+    "number": 5,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Dự án có tốn chi phí vận hành máy chủ không?",
+    "answer_vi": "**0 đồng.** Web chạy 24/7 trên Render Free (512 MB RAM), CSDL bền vững trên Turso Cloud Free (5 GB, Cấp 12), giữ ấm qua `cron-job.org` miễn phí (Cấp 13), Extension phân phối qua `.zip` & Firefox AMO miễn phí (Cấp 65) và AI mặc định `AI_TIER=free`."
+  },
+  {
+    "number": 6,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Người cao tuổi ít rành công nghệ dùng Lá Chắn Số thế nào?",
+    "answer_vi": "Em thiết kế Chế độ Người cao tuổi 2.0 (Cấp 57): chữ siêu to, nút **`📋 Dán & Kiểm tra ngay`** 1 chạm, tự đọc cảnh báo bằng giọng nói tiếng Việt (TTS), nút **`👨‍👩‍👧 Gửi hỏi Con/Cháu`**, thẻ ảnh PNG gửi Zalo (Cấp 56) và ghép cặp Telegram báo động Đỏ cho con cháu (Cấp 55)."
+  },
+  {
+    "number": 7,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Nếu người dân đã lỡ bấm link hoặc lỡ cài file `.apk` giả VNeID rồi thì sao?",
+    "answer_vi": "Nút đỏ **`🚨 Khẩn cấp`** ngay đầu trang (Cấp 51–53) hỏi 3 câu và đưa Checklist cứu tài khoản từng phút trong `< 30 giây` (bật Chế độ Máy bay → tắt quyền Trợ năng Accessibility → gọi 1 chạm trong **42 tổng đài khóa thẻ** chính thức có nguồn)."
+  },
+  {
+    "number": 8,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Mất mạng (Chế độ Máy bay khi nghi dính mã độc Android) thì có mở được hướng dẫn không?",
+    "answer_vi": "Có! Cấp 60 tích hợp Service Worker PWA (`lachanso-pwa-v20`) lưu ngoại tuyến sẵn 42 tổng đài khóa thẻ, hướng dẫn 6 bước gỡ Spyware Android và danh bạ 244 thương hiệu chính chủ."
+  },
+  {
+    "number": 9,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Tại sao em bỏ chức năng \"tra SĐT/số tài khoản lừa đảo\" khỏi lộ trình 100 cấp?",
+    "answer_vi": "Vì không có nguồn dữ liệu chính thống mở cho SĐT/STK cá nhân — nếu lưu dữ liệu người dùng tự báo cáo mà không kiểm chứng pháp lý sẽ gây rủi ro vu khống người vô tội. Em chỉ xây những tính năng có cơ sở kỹ thuật kiểm chứng được."
+  },
+  {
+    "number": 10,
+    "section": "Phần A — Ý tưởng, Câu hỏi Nghiên cứu & Giá trị Thực tiễn (Câu 1–10)",
+    "question_vi": "Dự án đã tự dùng AI như thế nào trong quá trình nghiên cứu? Em có khai báo minh bạch không?",
+    "answer_vi": "Có, em ghi đầy đủ trong Bảng Khai báo AI Minh bạch của `docs/RESEARCH_LOG.md` (Cấp 14) và tự viết mục \"Tự giải thích 5 dòng\" cho từng mốc 1–100 để làm chủ 100% kiến trúc và mã nguồn."
+  },
+  {
+    "number": 11,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Hãy mô tả ngắn gọn 5 tầng phòng vệ của Lá Chắn Số?",
+    "answer_vi": "Tầng 1: Threat Intel (151k+ OpenPhish/Phishing Army) + CT Logs + DNS/SSL/RDAP/Wayback/Hosting Cấp 17. Tầng 2: 37 đặc trưng URL + 244 Thương hiệu VN + XGBoost ML + SHAP + DGA Cấp 30A. Tầng 3: Hộp cát xem trước an toàn (Playwright/Cloud 3 nguồn + Safe Card). Tầng 4: Soi mã nguồn HTML/JS tĩnh 5 tầng + Vision AI 57 thương hiệu. Tầng 5: Risk Fusion trọng số động + Veto + XAI tiếng Việt."
+  },
+  {
+    "number": 12,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Số liệu Ablation Study trên dữ liệu sống Cấp 50 chứng minh điều gì?",
+    "answer_vi": "Trên **2.200 URL sống** (Cấp 15), chỉ dùng Blacklist (M1) đạt `F1 = 0,8260` (bỏ sót 326 ca Zero-day); chỉ dùng ML XGBoost (M2) bị 197 báo nhầm (`FPR = 17,91%`). Khi hợp nhất toàn hệ thống (M5), **F1 đạt `0,9243` (`95% CI [0,9112–0,9354]`, Accuracy `92,91%`, Precision `99,06%`, Recall `86,64%`)**, cắt giảm FPR **22 lần** so với ML đơn lẻ!"
+  },
+  {
+    "number": 13,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Làm sao đảm bảo Bộ dữ liệu Kiểm chuẩn Sống (Cấp 15) không bị trùng lặp hay rò rỉ dữ liệu?",
+    "answer_vi": "`ml/build_live_benchmark.py` chuẩn hóa URL, khử trùng tuyệt đối (`0,00%` trùng lặp trên `2.200` mẫu: 1.100 sạch VN + 1.100 độc hại sống) và đóng băng mô hình v1.5 bằng mã băm SHA-256 (`1b16a81bda3b16...`) trước khi đo ở Cấp 50."
+  },
+  {
+    "number": 14,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Tỷ lệ báo nhầm (FPR) trên website sạch Việt Nam là bao nhiêu?",
+    "answer_vi": "Kiểm toán trên **1.476 URL sạch Việt Nam** (Cấp 16 + Cấp 31): **`0 / 1.476` (`0,000%` FPR Đỏ)**, `99,25%` An toàn Xanh!"
+  },
+  {
+    "number": 15,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Ca khó như dự án STEM của học sinh trên `github.io`/`vercel.app` hay báo URL dài có bị báo nhầm không?",
+    "answer_vi": "Khi chạy kiểm toán Cấp 85 lần đầu trên 100 ca khó, em phát hiện 13 dự án học sinh nhiều dấu gạch ngang bị ML báo nhầm Đỏ (`13,0%`). Sau khi hiệu chuẩn kết hợp với bộ phát hiện lạm dụng Hosting Cấp 17, Hard-Negative FPR giảm xuống **`0,0%` (`100/100` An toàn Xanh)**!"
+  },
+  {
+    "number": 16,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Việc hiệu chuẩn chống báo nhầm đó có làm kẻ lừa đảo dễ lách luật hơn không?",
+    "answer_vi": "Không! Em kiểm chứng ngay bằng Cấp 86 trên **60 biến thể tấn công đối kháng** (nhồi đường dẫn sạch, thêm query rác, viết hoa thường lẫn lộn, ký sinh `sites.google.com`/`web.app`) — hệ thống chặn **`60 / 60` (`100,0%` Detection, `0,0%` Evasion Rate)**!"
+  },
+  {
+    "number": 17,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Vì sao chọn XGBoost + SHAP mà không dùng mô hình Transformer/PhoBERT nặng GPU?",
+    "answer_vi": "Render Free chỉ có 512 MB RAM và không có GPU. XGBoost trên 37 đặc trưng URL chỉ nặng vài MB, suy luận `< 25 ms`, đạt `F1 > 0,92` khi hợp nhất và tích hợp TreeSHAP giải thích tường minh từng đặc trưng cho Ban Giám khảo."
+  },
+  {
+    "number": 18,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Cơ chế Quyền Phủ quyết (Veto) ở Tầng 5 hoạt động thế nào?",
+    "answer_vi": "Trọng số động tránh một tầng nhỏ kéo điểm sai, nhưng khi gặp bằng chứng độc hại chắc chắn (như `Telegram/Discord Exfiltration`, `Fake CAPTCHA ClickFix`, `BitB`, `Web3 Seed Drainer`, `Prompt Injection`, hoặc `Free-Hosting Impersonation` Cấp 17), cơ chế Veto lập tức đẩy điểm lên `82–96/100` (Nguy hiểm cao)."
+  },
+  {
+    "number": 19,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Làm sao hệ thống chặn được lừa đảo ký sinh `sites.google.com` hay `docs.google.com/forms`?",
+    "answer_vi": "Em xây dựng danh sách `is_public_multitenant_host()` (Cấp 17 + P0-1) chặn các host đa người dùng này kế thừa danh sách trắng `google.com`, kể cả khi Google Sites chuyển hướng HTTP 302 sang màn hình đăng nhập `accounts.google.com`!"
+  },
+  {
+    "number": 20,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Bộ phát hiện DGA (Cấp 30A) tránh báo nhầm các tên miền viết tắt Việt Nam (`vcb`, `fpt`, `evn`, `hust`) thế nào?",
+    "answer_vi": "Kết hợp Shannon Entropy, tỷ lệ phụ âm liên tiếp, bigram xác suất với danh sách bảo vệ **115+ từ viết tắt chuẩn Việt Nam** — đạt `F1 = 1,0000` trên tập kiểm chuẩn và `0/50 (0%)` báo nhầm viết tắt VN."
+  },
+  {
+    "number": 21,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Hệ thống Radar Certificate Transparency Logs (Cấp 11) phát hiện sớm thế nào?",
+    "answer_vi": "Lắng nghe luồng cấp chứng chỉ SSL toàn cầu (`CertStream` / `crt.sh`) qua tiền lọc 2 tầng (`0,214 ms/cert`) đối chiếu 244 thương hiệu VN + Watchlist tùy chỉnh (Cấp 67) + XGBoost ML → phát hiện tên miền nhái trong `< 60 giây` sau khi vừa cấp SSL (`50/50` Recall, `0%` FP chính chủ)."
+  },
+  {
+    "number": 22,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Vision AI (Tầng 4) bắt được loại lừa đảo nào mà phân tích URL/HTML bó tay?",
+    "answer_vi": "Trang vẽ toàn bộ giao diện đăng nhập giả bằng thẻ `<canvas>` hoặc ảnh PNG trên tên miền trung tính không chứa tên ngân hàng (Lab 6). Vision AI so khớp bảng màu chủ đạo, pHash & bố cục với Kho 57 thương hiệu (kèm fallback tĩnh DOM khi không có Chromium trên Render Free)."
+  },
+  {
+    "number": 23,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Bộ giải mã JavaScript làm rối 5 tầng (Cấp 21–22) có dùng `eval()` không?",
+    "answer_vi": "Tuyệt đối KHÔNG! Dùng bộ biến đổi tĩnh thuần Python (Hex, Unicode, `String.fromCharCode`, đảo chuỗi, nối chuỗi động `window['fe'+'tch']`, `atob` lồng tối đa 5 tầng) kết hợp Lexer gỡ comment `//`/`/* */` có nhận diện regex literal `/.../` — giảm `100%` FP trên mã sạch mà 0 nguy cơ thực thi mã độc."
+  },
+  {
+    "number": 24,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Bộ kiểm tra file `.apk` (Cấp 28) đọc `AndroidManifest.xml` nhị phân kiểu gì không cần cài `androguard`?",
+    "answer_vi": "Em tự viết bộ đọc cấu trúc nhị phân **Android AXML** (`0x0003` + String Pool UTF-16LE/UTF-8) 100% trong RAM bằng Python chuẩn: phát hiện tức thì tổ hợp quyền gián điệp `BIND_ACCESSIBILITY_SERVICE + READ_SMS + SYSTEM_ALERT_WINDOW` (`6/6` APK độc, `0/4` FP APK sạch)."
+  },
+  {
+    "number": 25,
+    "section": "Phần B — Kiến trúc 5 Tầng, ML & Kiểm chuẩn Khoa học H1 (Câu 11–25)",
+    "question_vi": "Độ chắc chắn (Cấp 87) và Giải thích phản thực (Cấp 88) thêm ích lợi gì?",
+    "answer_vi": "Độ chắc chắn (`confidence_score`) cho người dùng biết có bao nhiêu tầng đã cùng xác nhận; còn giải thích phản thực (*\"Trang cần gì để đáng tin?\"*) dạy người dân nhận biết tiêu chuẩn của trang web thật."
+  },
+  {
+    "number": 26,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "VietQR EMVCo & phát hiện QR dán đè (Cấp 35) hoạt động ra sao?",
+    "answer_vi": "Giải mã đệ quy thẻ TLV chuẩn EMVCo, tính kiểm toàn vẹn **CRC-16/CCITT-FALSE** và tra **52+ mã BIN NAPAS** (hiển thị Ngân hàng, STK, Số tiền, Tên chủ TK); đồng thời dùng OpenCV `detectAndDecodeMulti` + quét phân vùng bắt ảnh có `≥ 2` mã QR dán đè hoặc tráo STK!"
+  },
+  {
+    "number": 27,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Vì sao Cấp 36 (Soi dấu hiệu ảnh chỉnh sửa) luôn ghi \"CHỈ MANG TÍNH THAM KHẢO\"?",
+    "answer_vi": "Vì ảnh gửi qua Zalo/Messenger bị nén xóa siêu dữ liệu gốc EXIF; kết luận chắc chắn \"bill thật/giả\" từ ảnh nén là sai khoa học. Công cụ chỉ báo dấu vết phần mềm đồ họa (Photoshop, Canva, PicsArt) nếu còn trong EXIF/PNG và luôn nhắc kiểm tra biến động số dư thật trên app ngân hàng."
+  },
+  {
+    "number": 28,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Cấp 41 bắt link ngụy trang trong Email/Tin nhắn thế nào?",
+    "answer_vi": "So sánh tên miền hiển thị trong `<a href>` / Markdown `[text](url)` với tên miền đích thật sau khi tự lột các lớp bọc chuyển hướng (`l.facebook.com/l.php`, `youtube.com/redirect`, `google.com/url`, `Outlook SafeLinks`). Đạt **100%** trên mọi mẫu bất khớp."
+  },
+  {
+    "number": 29,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Soi tệp Email `.eml` (Cấp 42) kiểm tra những gì và mất bao lâu?",
+    "answer_vi": "Dùng `email.policy.default` kiểm tra giả mạo Display Name so với 244 thương hiệu, bất khớp `From / Reply-To / Return-Path`, header `SPF / DKIM / DMARC`, quét mọi link ngụy trang (Cấp 41) và soi tĩnh mọi tệp đính kèm qua `file_auditor.py` (Cấp 28–29) trong `< 2 giây`."
+  },
+  {
+    "number": 30,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Kho 25 kịch bản lừa đảo VN 2.0 (Cấp 44) & Cuộc gọi lừa đảo (Cấp 43) có bị báo nhầm tin nhắn bình thường không?",
+    "answer_vi": "Mỗi kịch bản yêu cầu khớp tối thiểu `min_hits ≥ 2` cụm từ đặc trưng thao túng tâm lý; kiểm thử tự động chứng minh **`25/25` Recall** trên cả 25 kịch bản và **`0` báo nhầm** trên các tin nhắn học tập/gia đình đời thường."
+  },
+  {
+    "number": 31,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Thẻ Độ tin cậy Shop Online (Cấp 46) dựa vào tiêu chí gì?",
+    "answer_vi": "Chỉ kích hoạt trên trang mua sắm/TMĐT để tránh nhiễu; chấm điểm dựa trên tuổi tên miền RDAP, Wayback Machine, giả mạo sàn TMĐT VN, giảm giá ảo 80–99% + đếm ngược Dark Pattern, hosting miễn phí và sự hiện diện của chính sách đổi trả / MST / địa chỉ."
+  },
+  {
+    "number": 32,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Trợ lý Hỏi-Đáp An toàn Mạng (Cấp 48) tránh bịa đặt thông tin (Hallucination) thế nào?",
+    "answer_vi": "Ưu tiên so khớp kho playbook tình huống đời thực đã kiểm duyệt sẵn, có rào chắn từ chối mọi câu hỏi tấn công/vượt CAPTCHA và **100% câu trả lời đều gắn đường link nguồn `.gov.vn`** (Bộ Công an, Cục ATTT, NHNN, VNCERT/CC)."
+  },
+  {
+    "number": 33,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Extension v2.0.0 (Cấp 62–65) hỗ trợ những trình duyệt nào và có cần trả phí Chrome Web Store không?",
+    "answer_vi": "Hỗ trợ **4/4 trình duyệt** (Chrome, Edge, Cốc Cốc qua `manifest.json` và Firefox qua `manifest.firefox.json`). Đóng gói `.zip` tải trực tiếp 0đ (`GET /api/extension/download-zip`) + kèm **Bookmarklet 1 dòng** cho máy phòng Tin học bị khóa cài Extension!"
+  },
+  {
+    "number": 34,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Extension v2 bảo vệ người dùng theo những lớp nào?",
+    "answer_vi": "(1) Chấm màu `🟢/🟡/🔴` khi rê chuột qua liên kết ngoài (Cấp 62), (2) Thanh cảnh báo đỏ chặn gõ khi bấm vào ô Mật khẩu/OTP trên trang rủi ro (Cấp 63), (3) Cảnh báo khi tải tệp `.apk/.exe/.scr` từ nguồn lạ (Cấp 64)."
+  },
+  {
+    "number": 35,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Tính năng Quét hàng loạt 200 URL (Cấp 66) chạy trong bao lâu?",
+    "answer_vi": "Tắt bước SHAP cục bộ khi chạy lô lớn giúp xử lý trọn vẹn **200 URL chỉ trong vài giây (`< 30 giây` KPI)** và xuất thẳng CSV UTF-8 BOM mở ngay bằng Excel."
+  },
+  {
+    "number": 36,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Bot Telegram (Cấp 61) có cần thuê server riêng chạy 24/7 không?",
+    "answer_vi": "Không — chạy dạng **Webhook** ngay trên chính FastAPI server (`POST /api/telegram/webhook`) có xác thực `X-Telegram-Bot-Api-Secret-Token`, phản hồi `< 5 giây`, tốn 0đ."
+  },
+  {
+    "number": 37,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Biên bản Pháp y Số SHA-256 (Cấp 71) và Đơn Gỡ trang (Cấp 72) có ý nghĩa gì?",
+    "answer_vi": "Biên bản khóa toàn bộ bằng chứng (URL vô hiệu hóa, IP, SSL, mã độc, mốc UTC quét gốc) bằng mã băm SHA-256 nhất quán để người bị hại nộp Công an; Đơn Gỡ trang tự gợi ý email abuse từ RDAP và soạn sẵn mẫu song ngữ Việt–Anh `< 10 giây`."
+  },
+  {
+    "number": 38,
+    "section": "Phần C — Đời sống Số, QR, Ảnh, Email, Extension & Kênh 0đ (Câu 26–38)",
+    "question_vi": "Tính năng So sánh Thay đổi Theo Thời gian (Cấp 76) giải quyết vấn đề gì?",
+    "answer_vi": "Phát hiện trang \"thay áo theo ngày\" — lúc mới tạo là trang trắng để qua mặt kiểm duyệt, hôm sau mới chèn form đánh cắp OTP; khi quét lại hệ thống tự chỉ ra mức tăng rủi ro và số biểu mẫu mới xuất hiện."
+  },
+  {
+    "number": 39,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Hệ thống xử lý thế nào khi trang web có Cloudflare CAPTCHA? Em có vượt CAPTCHA không?",
+    "answer_vi": "Tuyệt đối KHÔNG vượt CAPTCHA (tuân thủ đạo đức an ninh mạng hợp pháp). Hệ thống nhận diện cổng chống bot hợp pháp (đã vá P0-2 để không bị lừa bởi comment HTML giả mạo!), hiển thị minh bạch độ phủ phân tích và kết luận dựa trên Tầng 1–2."
+  },
+  {
+    "number": 40,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Nếu người dùng lỡ dán đường link chứa `?password=...&otp=...&token=...` thì sao?",
+    "answer_vi": "Mô-đun `pii_redactor.py` (Cấp 81) tự động thay mọi giá trị mật khẩu, OTP, token, JWT, CCCD, email và `user:pass@` thành `REDACTED` **TRƯỚC KHI** lưu SQLite/Turso hay gửi lên Gemini AI — kiểm chứng 0 PII rò rỉ."
+  },
+  {
+    "number": 41,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Hệ thống tự bảo vệ mình trước tấn công SSRF, Path Traversal, ZIP Bomb, DoS ra sao?",
+    "answer_vi": "Bộ tự kiểm thử Red-Team Cấp 93 (`test_level93_redteam_security.py`) kiểm chứng chặn **100%**: SSRF mọi dạng IP nội bộ (`127.1`, octal `0177.0.0.1`, integer `2130706433`, hex `0x7f.0.0.1`, `[::1]`, `169.254.169.254`), Path Traversal, ZipSlip, Upload `> 6/12 MB` (`HTTP 413`), Prompt Injection và Webhook giả (`HTTP 403`)."
+  },
+  {
+    "number": 42,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Cổng Kiểm định Bảo mật CI Gate (Cấp 90) kiểm tra những gì?",
+    "answer_vi": "Dùng cây cú pháp **Python AST** (`ast.parse`) quét toàn bộ 76 tệp mã nguồn đảm bảo 0 lệnh `eval()`/`exec()`/`pickle.loads()`/`shell=True` và 0 rò rỉ API key/token (`0` lỗ hổng mức cao)."
+  },
+  {
+    "number": 43,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Render Free xóa ổ đĩa mỗi khi ngủ/redeploy — dữ liệu khảo sát và lịch sử có bị mất không?",
+    "answer_vi": "Không! Cấp 12 đồng bộ lai **SQLite cục bộ + Turso Cloud Singapore (0đ)** trên toàn bộ **11 bảng bền vững** qua hàng đợi ghi nền không chặn event loop; khi máy chủ khởi động lại tự kéo 100% dữ liệu về (0 bản ghi mất)."
+  },
+  {
+    "number": 44,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Sao lưu & khôi phục toàn bộ CSDL mất bao lâu (Cấp 99)?",
+    "answer_vi": "Công cụ `backup_restore_db.py` xuất toàn bộ 11 bảng kèm kiểm toàn vẹn SHA-256 và khôi phục hoàn chỉnh chỉ trong **`< 1 giây`** (vượt xa KPI `< 5 phút`)."
+  },
+  {
+    "number": 45,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Hệ thống chịu tải 20 người dùng cùng lúc có bị sập hay lỗi 500 không (Cấp 92)?",
+    "answer_vi": "Kiểm thử tải 20 người đồng thời (`infra/load_test_level92.py`, 100 yêu cầu hỗn hợp) đạt **P95 `< 5.000 ms`**, **0% lỗi HTTP 5xx**, cộng thêm nén Gzip (Cấp 89) và Cache thông minh `< 80 ms` (Cấp 82)."
+  },
+  {
+    "number": 46,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Phương pháp kiểm chứng giả thuyết H2 (tác động lên con người) của em là gì?",
+    "answer_vi": "Kết hợp 3 nguồn dữ liệu thực: (1) Khảo sát Pre/Post-test + thang đo **Brooke SUS 10 câu** ẩn danh có ô đồng thuận (Cấp 38 & 68, xuất CSV 0 PII, tính Paired t-test & Wilcoxon); (2) **Thí nghiệm đối chứng A/B** giữa Nhóm A chỉ thấy điểm và Nhóm B thấy giải thích XAI tiếng Việt (Cấp 39, tính Welch t-test, Mann-Whitney U & Cohen's d); (3) Nút phản hồi 👍/👎 ngoài đời thực (Cấp 37)."
+  },
+  {
+    "number": 47,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Chuyện gì xảy ra nếu kẻ xấu lợi dụng mục Báo cáo Cộng đồng để vu khống website sạch của đối thủ?",
+    "answer_vi": "Cộng đồng có 2 lớp chống phá hoại: (1) AI tự từ chối mọi báo cáo nhắm vào 244 thương hiệu/trang sạch (Cấp 8); (2) Hệ thống Điểm Uy tín & Chống Đầu độc Cấp 74 tự hạ trọng số tài khoản cố tình báo cáo oan `≥ 2` lần; (3) Chủ website luôn có Cổng Khiếu nại Báo nhầm Cấp 75 tự động tái kiểm ngay & SLA `< 24 giờ`."
+  },
+  {
+    "number": 48,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Phòng Lab 20 kịch bản (Cấp 91) chạy thế nào khi hội trường thi bị mất Wi-Fi?",
+    "answer_vi": "Cả **20 kịch bản** (16 kiểu tấn công đa dạng + 4 trang sạch đối chứng) chạy **100% cô lập ngoại tuyến**, đạt chính xác **`20 / 20` (`16/16` Đỏ, `0/4` báo nhầm trang sạch)** — sẵn sàng trình diễn ngay cả khi mất mạng hoàn toàn!"
+  },
+  {
+    "number": 49,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Khi đến ngày thi em chuyển từ AI miễn phí sang AI mạnh hơn thế nào?",
+    "answer_vi": "Chỉ cần đổi 1 biến môi trường duy nhất `AI_TIER=paid` (không cần sửa 1 dòng code nào!) để định tuyến sang `Gemini 4 Carbon / Neon`; kết thúc cuộc thi chuyển lại `AI_TIER=free` để vận hành 0đ lâu dài."
+  },
+  {
+    "number": 50,
+    "section": "Phần D — Đạo đức, Quyền riêng tư, Bảo mật, Khảo sát H2 & Vận hành (Câu 39–50)",
+    "question_vi": "Sau cuộc thi ViSEF 2027, em duy trì dự án cho cộng đồng thế nào (Cấp 100)?",
+    "answer_vi": "Thực hiện theo `docs/POST_COMPETITION_MAINTENANCE_PLAN.md`: duy trì `AI_TIER=free` trên Render + Turso Free 0đ, tự động cập nhật OpenPhish/Phishing Army mỗi 3 giờ, định kỳ bổ sung bản tin `.gov.vn` & danh bạ thương hiệu mỗi tháng, và mở mã nguồn cho CLB Tin học các trường THPT cùng đóng góp!"
+  }
+]

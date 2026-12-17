@@ -1,9 +1,10 @@
 # ==============================================================================
-# Lá Chắn Số v1.5.1 (Cấp 35/100) — Dockerfile Siêu Nhẹ Tối ưu Cho Render.com Free (0đ · 512 MB RAM)
+# Lá Chắn Số v2.1 Champion Edition (100/100 Cấp) — Dockerfile Siêu Nhẹ Cho Render.com Free (0đ · 512 MB RAM)
 # - Không cài Chromium (~1.2 GB) để build siêu tốc (~60 giây) và tiêu thụ < 280 MB RAM
 # - Vẫn chạy trọn vẹn 100%: 151k+ Threat Intel, 244 Thương hiệu VN, XGBoost + SHAP,
-#   6 Phòng Lab (Phân tích mã nguồn HTML/JS + Static Canvas Vision + Gemini 4), VietQR EMVCo & QR Dán đè,
-#   OCR Tách Link/SĐT, Kiểm tra Tệp APK/PDF/Office/ZIP, 12 Kịch bản Tin nhắn, Phòng tập, Cộng đồng, Ablation & Widget!
+#   20 Phòng Lab (Phân tích mã nguồn HTML/JS + Ảnh Tóm tắt PIL + Static Canvas Vision + Gemini 4),
+#   VietQR EMVCo & QR Dán đè, Soi Bill Giả ELA, OCR, Kiểm tra Tệp APK/PDF/Office/ZIP/.eml,
+#   25 Kịch bản Tin nhắn, 42 Tổng đài Khẩn cấp, Extension MV3 v2.0 ZIP, Khảo sát SUS, A/B & Widget!
 # ==============================================================================
 FROM python:3.12-slim
 
@@ -31,12 +32,13 @@ COPY infra/render/requirements-render.txt /app/requirements-render.txt
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r /app/requirements-render.txt
 
-# Sao chép đúng cấu trúc dự án (/app/api + /app/testbed + /app/ml/reports)
+# Sao chép đúng cấu trúc dự án (/app/api + /app/testbed + /app/ml/reports + /app/extension)
 COPY --chown=appuser:appuser api/app /app/api/app
 COPY --chown=appuser:appuser api/static /app/api/static
 COPY --chown=appuser:appuser api/data /app/api/data
 COPY --chown=appuser:appuser testbed /app/testbed
 COPY --chown=appuser:appuser ml/reports /app/ml/reports
+COPY --chown=appuser:appuser extension /app/extension
 
 # Bảo đảm không bao giờ tồn tại file .env hay DB cục bộ cũ; cấp quyền ghi thư mục data
 RUN rm -f /app/api/.env /app/api/data/*.db* && \

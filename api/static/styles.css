@@ -1852,6 +1852,140 @@ body.senior-mode .xai-action { font-size: 1.12rem; line-height: 1.72; }
   padding: 10px 14px;
 }
 
+/* ==================== v2.1 CHAMPION: OMNI-DROP, KILL-CHAIN SVG, ELA BILL & JUDGE COCKPIT ==================== */
+.omni-drop-hint {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px dashed rgba(56, 189, 248, 0.35);
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.scanner-box.omni-dragover {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35), var(--shadow);
+  background: rgba(14, 165, 233, 0.08);
+}
+
+.killchain-wrap {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 8px;
+}
+
+.kc-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 10px;
+  border-radius: 12px;
+  background: rgba(7, 13, 25, 0.78);
+  border: 1.5px solid var(--border);
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.kc-node:hover {
+  transform: translateY(-2px);
+  background: rgba(15, 23, 42, 0.95);
+}
+
+.kc-node.safe { border-color: rgba(16, 185, 129, 0.65); }
+.kc-node.warning { border-color: rgba(245, 158, 11, 0.75); }
+.kc-node.danger { border-color: rgba(239, 68, 68, 0.85); background: rgba(127, 29, 29, 0.22); }
+.kc-node.info { border-color: rgba(56, 189, 248, 0.55); }
+
+.kc-step-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.kc-title {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.kc-detail {
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  line-height: 1.38;
+  word-break: break-word;
+}
+
+.ela-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.ela-pane {
+  background: #020617;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+}
+
+.ela-pane img {
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 8px;
+  object-fit: contain;
+  margin-top: 6px;
+}
+
+.cockpit-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cockpit-kpi {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(7, 13, 25, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.cockpit-kpi-val {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.cockpit-kpi-lbl {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+@media (max-width: 960px) {
+  .killchain-wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cockpit-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .killchain-wrap { grid-template-columns: minmax(0, 1fr); }
+  .ela-compare-grid { grid-template-columns: minmax(0, 1fr); }
+  .cockpit-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 768px) {
   .topbar {
     position: static; /* Không dính che màn hình điện thoại, kể cả khi bật Người cao tuổi! */

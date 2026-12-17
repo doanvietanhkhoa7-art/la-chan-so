@@ -55,8 +55,10 @@ from app.services.pii_redactor import redact_sensitive_url
 from app.services.risk_fusion import fuse_five_layers
 from app.services.sandbox_engine import (
     SandboxCapture,
+    cleanup_old_previews,
     execute_lightweight_cloud_probe,
     execute_sandbox_probe,
+    generate_safe_summary_card_webp,
 )
 from app.services.scan_cache import scan_cache
 from app.services.shop_trust_auditor import evaluate_shop_trust
@@ -324,10 +326,27 @@ async def scan_url(
     redacted_norm_url, redacted_fields_norm = redact_sensitive_url(initial_parsed.normalized_url)
     pii_redacted_fields = list(dict.fromkeys(redacted_fields_in + redacted_fields_norm))
 
-    # Cấp 82: Bộ nhớ đệm thông minh theo mức rủi ro (< 80 ms khi quét lại!)
+    # Cấp 82 + v2.1: Bộ nhớ đệm thông minh (< 80 ms) có kiểm tra tính toàn vẹn file ảnh preview trên đĩa!
     if not force_refresh and not pii_redacted_fields:
         cached_dict = scan_cache.get(initial_parsed.normalized_url, deep_scan=deep_scan)
         if cached_dict is not None:
+            sb_cached = cached_dict.get("sandbox_audit")
+            cached_sid = str(cached_dict.get("scan_id") or "")
+            if isinstance(sb_cached, dict) and cached_sid:
+                if sb_cached.get("desktop_preview_url") and not (settings.previews_dir / f"{cached_sid}_desktop.webp").exists():
+                    # Tái tạo thẻ PIL nhẹ nếu file cũ đã bị dọn để tuyệt đối không vỡ ảnh 404
+                    regenerated = generate_safe_summary_card_webp(
+                        dest_path=settings.previews_dir / f"{cached_sid}_desktop.webp",
+                        defanged_url=str(cached_dict.get("defanged_final_url") or initial_parsed.defanged_url),
+                        registered_domain=str((cached_dict.get("dns_info") or {}).get("registered_domain") or initial_parsed.registered_domain),
+                        page_title=str(sb_cached.get("page_title") or ""),
+                        http_status=sb_cached.get("http_status"),
+                        accent_mode="danger" if cached_dict.get("verdict") == "dangerous" else ("safe" if cached_dict.get("verdict") == "safe" else "info"),
+                    )
+                    if not regenerated:
+                        sb_cached["desktop_preview_url"] = None
+                if sb_cached.get("mobile_preview_url") and not (settings.previews_dir / f"{cached_sid}_mobile.webp").exists():
+                    sb_cached["mobile_preview_url"] = None
             cached_dict["from_cache"] = True
             cached_dict["duration_ms"] = max(1, int((time.perf_counter() - started) * 1000))
             return ScanResult(**cached_dict)
@@ -1159,7 +1178,7 @@ async def detonate_lab_scenario(
     else:
         capture = SandboxCapture(executed=False, final_rendered_url=parsed.normalized_url)
 
-    # Chế độ dự phòng tĩnh (Render Free 512MB không chạy Chromium): vẫn phân tích trọn vẹn HTML/JS của Phòng Lab!
+    # Chế độ dự phòng tĩnh (Render Free 512MB không chạy Chromium): vẫn phân tích trọn vẹn HTML/JS + sinh ảnh xem trước PIL!
     if not capture.executed:
         from bs4 import BeautifulSoup
 
@@ -1170,16 +1189,55 @@ async def detonate_lab_scenario(
             for idx, sc in enumerate(soup.find_all("script"), start=1)
             if (sc.string or sc.get_text() or "").strip()
         ]
+        accent_m = "safe" if scenario.expected_verdict == "safe" else "danger"
+        highlights = [
+            f"Lab Scenario: {scenario.id}",
+            f"Mode: Isolated Static HTML/JS + Vision Audit (Cloud Free 0d)",
+            f"Forms detected: {len(soup.find_all('form'))} | Scripts: {len(inline_scripts)} | Canvas: {len(soup.find_all('canvas'))}",
+            f"Description: {scenario.description[:88]}",
+        ]
+        desk_dest = settings.previews_dir / f"{scan_id}_desktop.webp"
+        mob_dest = settings.previews_dir / f"{scan_id}_mobile.webp"
+        desk_url = None
+        mob_url = None
+        if generate_safe_summary_card_webp(
+            dest_path=desk_dest,
+            defanged_url=parsed.defanged_url,
+            registered_domain=parsed.registered_domain,
+            page_title=title_txt[:180],
+            http_status=200,
+            size=(960, 540),
+            accent_mode=accent_m,
+            subtitle="Isolated ViSEF Lab Preview Card (Zero-Chromium Cloud Free Mode)",
+            highlights=highlights,
+        ):
+            desk_url = f"/api/previews/{scan_id}/desktop"
+        if generate_safe_summary_card_webp(
+            dest_path=mob_dest,
+            defanged_url=parsed.defanged_url,
+            registered_domain=parsed.registered_domain,
+            page_title=title_txt[:180],
+            http_status=200,
+            size=(390, 620),
+            accent_mode=accent_m,
+            subtitle="Isolated ViSEF Mobile Preview",
+            highlights=highlights,
+        ):
+            mob_url = f"/api/previews/{scan_id}/mobile"
+        if desk_url or mob_url:
+            cleanup_old_previews()
         capture = SandboxCapture(
             executed=True,
             browser_engine="static_html_auditor",
             final_rendered_url=parsed.normalized_url,
             page_title=title_txt[:180],
             http_status=200,
+            desktop_preview_path=desk_url,
+            mobile_preview_path=mob_url,
             html_dom=scenario.html_content,
             scripts=inline_scripts,
             duration_ms=int((time.perf_counter() - started) * 1000),
-            error="Đang chạy chế độ Phân tích Mã nguồn Tĩnh (tiết kiệm RAM trên Cloud Free — tắt chụp ảnh Chromium).",
+            error="Đang chạy chế độ Phân tích Mã nguồn Tĩnh + Thẻ Xem trước PIL (tối ưu RAM trên Cloud Free).",
         )
 
     await _emit(
@@ -1224,8 +1282,10 @@ async def detonate_lab_scenario(
         total_steps,
         "Tầng 4 (Vision AI): Đối chiếu ảnh chụp với Kho 57 Thương hiệu Chính chủ VN (bắt giả mạo Canvas)...",
     )
+    # Khi chạy chế độ static_html_auditor (không chụp Chromium thật), không chấm pHash lên thẻ chữ PIL — truyền None để Vision AI dùng static_canvas_dom_fallback!
+    vision_img_path = None if capture.browser_engine == "static_html_auditor" else capture.desktop_preview_path
     vision_eval = await run_vision_impersonation_audit(
-        desktop_preview_url=capture.desktop_preview_path,
+        desktop_preview_url=vision_img_path,
         registered_domain=parsed.registered_domain,
         defanged_url=parsed.defanged_url,
         html_dom=capture.html_dom,
@@ -1327,6 +1387,9 @@ async def detonate_lab_scenario(
         official_brand_name=None,
     )
 
+    lab_conf = 96 if fusion.veto_triggered else (92 if (sandbox_audit and sandbox_audit.executed) else 85)
+    lab_conf_label = "Rất chắc chắn" if lab_conf >= 88 else "Khá chắc chắn"
+
     result = ScanResult(
         scan_id=scan_id,
         scanned_at=datetime.now(timezone.utc).isoformat(),
@@ -1340,6 +1403,8 @@ async def detonate_lab_scenario(
         verdict_label=verdict_label,
         summary_vi=summary_vi,
         recommendation_vi=recommendation_vi,
+        confidence_score=lab_conf,
+        confidence_label_vi=lab_conf_label,
         was_shortened=False,
         redirect_chain=[
             RedirectHop(

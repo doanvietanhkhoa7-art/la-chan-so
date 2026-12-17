@@ -119,8 +119,10 @@ from app.services.file_auditor import (
     build_demo_sample_file,
 )
 from app.services.forensic_report import build_forensic_evidence_pack, build_takedown_draft
+from app.services.bill_auditor import audit_transfer_bill_image, generate_demo_tampered_bill_bytes
 from app.services.image_forensics import inspect_image_editing_signals
 from app.services.job_scam_auditor import audit_job_posting
+from app.services.judge_qa_service import search_judge_qa
 from app.services.message_link_auditor import audit_links_in_message
 from app.services.ml_engine import is_ml_model_ready
 from app.services.ocr_extractor import extract_ocr_links_and_phones
@@ -212,10 +214,10 @@ app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description=(
-        "Hệ thống Phòng vệ & Trinh sát Đường dẫn Đa tầng Ứng dụng AI (Dự án STEM / ViSEF THPT 2027 — Lá Chắn Số v1.5.1 · Cấp 35 / 100). "
+        "Hệ thống Phòng vệ & Trinh sát Đường dẫn Đa tầng Ứng dụng AI (Dự án STEM / ViSEF THPT 2027 — Lá Chắn Số v2.1 Champion Edition · 100 / 100 Cấp). "
         "Động cơ 5 Tầng: Tầng 1 Threat Intel (151k+) + Tầng 2 37 Đặc trưng, 244 Thương hiệu VN & ML Zero-Day (XGBoost + SHAP) + "
-        "Tầng 3 Hộp cát Playwright (Desktop/Mobile Preview + Khoanh đỏ + Minh bạch CAPTCHA) + Tầng 4 AI Trinh sát Mã nguồn (Deobfuscation 5 tầng, SimHash, BitB, Web3, Form Audit) & Vision AI (57 Brand Vault) + "
-        "Tầng 5 Risk Fusion & Explainable AI Giọng nói, OCR Tách Link/SĐT, VietQR EMVCo & QR Dán đè, Kiểm tra Tệp APK/PDF/Office/ZIP, Chrome Extension MV3, Cộng đồng, Khảo sát SUS & Open API/Widget."
+        "Tầng 3 Hộp cát Playwright / PIL Cloud Preview + Tầng 4 AI Trinh sát Mã nguồn (Deobfuscation 5 tầng, SimHash, BitB, Web3, Form Audit) & Vision AI (57 Brand Vault) + "
+        "Tầng 5 Risk Fusion, Explainable AI Giọng nói, Omni-Drop, Soi Bill Giả ELA, Sơ đồ SVG Kill-Chain, 42 Tổng đài Khẩn cấp, Extension v2.0, Pháp chứng SHA-256 / PDF A4 & Judge Cockpit."
     ),
     lifespan=lifespan,
 )
@@ -228,6 +230,38 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    """v2.1: Gắn trọn bộ 6 HTTP Security Headers chuẩn phòng thủ A+ cho mọi phản hồi."""
+    response = await call_next(request)
+    path = request.url.path or ""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), geolocation=(), payment=(), usb=()")
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if path.startswith("/docs") or path.startswith("/redoc"):
+        csp = (
+            "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://fastapi.tiangolo.com; "
+            "frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+        )
+    else:
+        csp = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com data:; "
+            "img-src 'self' data: blob:; "
+            "connect-src 'self'; "
+            "frame-ancestors 'self'; "
+            "object-src 'none'; "
+            "base-uri 'self'"
+        )
+    response.headers.setdefault("Content-Security-Policy", csp)
+    return response
 
 
 def _is_trusted_proxy(host: str) -> bool:
@@ -596,6 +630,7 @@ async def create_scan(payload: ScanRequest) -> ScanResult:
 async def stream_scan(
     url: str = Query(..., min_length=3, max_length=2048),
     deep_scan: bool = Query(default=True),
+    force_refresh: bool = Query(default=False),
 ):
     metrics.inc("scans_total")
     queue: asyncio.Queue[str | None] = asyncio.Queue()
@@ -610,7 +645,12 @@ async def stream_scan(
 
     async def runner() -> None:
         try:
-            result = await scan_url(url, deep_scan=deep_scan, progress_callback=on_progress)
+            result = await scan_url(
+                url,
+                deep_scan=deep_scan,
+                force_refresh=force_refresh,
+                progress_callback=on_progress,
+            )
             await queue.put(_sse_pack("result", result.model_dump()))
         except UnsafeTargetError as exc:
             metrics.inc("ssrf_blocked_total")
@@ -1521,6 +1561,57 @@ async def open_api_quick_check(
 async def read_offline_demo_pack() -> dict:
     """Thông tin Gói Demo Dự phòng Ngoại tuyến (Offline Fail-Safe) cho ngày chấm giải ViSEF."""
     return get_offline_demo_pack()
+
+
+# ======================== v2.1 CHAMPION EDITION: SOI BILL GIẢ ELA, QR BIÊN BẢN A4 & KHO 50 Q&A BGK ========================
+
+
+@app.post("/api/audit/transfer-bill", tags=["v2.1 - ELA Transfer Bill Shield"])
+async def audit_transfer_bill_endpoint(file: UploadFile = File(...)) -> dict:
+    """Đột phá v2.1: Kiểm toán ảnh biên lai chuyển khoản bằng Bản đồ nhiệt ELA + Metadata + VietQR (100% trong RAM, 0 lưu đĩa)."""
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not raw:
+        raise HTTPException(status_code=400, detail={"error_code": "EMPTY_FILE", "message": "Ảnh biên lai tải lên rỗng."})
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail={"error_code": "FILE_TOO_LARGE", "message": "Ảnh biên lai vượt quá giới hạn 6 MB."})
+    try:
+        return await asyncio.to_thread(audit_transfer_bill_image, raw, filename=file.filename or "bill.jpg")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail={"error_code": "INVALID_BILL_IMAGE", "message": str(exc)}) from exc
+
+
+@app.post("/api/audit/transfer-bill/demo", tags=["v2.1 - ELA Transfer Bill Shield"])
+async def audit_transfer_bill_demo_endpoint() -> dict:
+    """Đột phá v2.1: Chạy 1 chạm mẫu biên lai chuyển khoản mô phỏng bị sửa số tiền (50k -> 50tr) để xem Bản đồ nhiệt ELA."""
+    demo_bytes = await asyncio.to_thread(generate_demo_tampered_bill_bytes)
+    res = await asyncio.to_thread(audit_transfer_bill_image, demo_bytes, filename="demo_tampered_bill_50m.jpg")
+    res["is_demo_sample"] = True
+    return res
+
+
+@app.get("/api/judge/qa-bank", tags=["v2.1 - ViSEF Judge Cockpit"])
+async def read_judge_qa_bank(
+    q: str = Query(default="", max_length=120),
+    limit: int = Query(default=50, ge=1, le=60),
+) -> dict:
+    """Đột phá v2.1: Tra cứu nhanh Bộ 50 Câu hỏi Phản biện Hội đồng Giám khảo ViSEF/ISEF 2027."""
+    return search_judge_qa(query=q, limit=limit)
+
+
+@app.get("/api/scans/{scan_id}/report-qr.png", tags=["v2.1 - A4 Security Certificate"])
+async def get_scan_report_qr_png(scan_id: str, request: Request):
+    """Đột phá v2.1: Sinh mã QR PNG trỏ thẳng về liên kết báo cáo cố định /?report={scan_id} để gắn lên Biên bản PDF A4."""
+    if not SCAN_ID_RE.match(scan_id):
+        raise HTTPException(status_code=400, detail={"error_code": "INVALID_SCAN_ID", "message": "Mã lượt quét không hợp lệ."})
+    import io as _io
+    import qrcode as _qrcode
+
+    base = str(request.base_url).rstrip("/")
+    target = f"{base}/?report={scan_id}"
+    img = _qrcode.make(target)
+    buf = _io.BytesIO()
+    img.save(buf, format="PNG")
+    return Response(content=buf.getvalue(), media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
 
 
 # ======================== CẤP 11: GIÁM SÁT CERTIFICATE TRANSPARENCY LOGS (CT LOGS) ========================

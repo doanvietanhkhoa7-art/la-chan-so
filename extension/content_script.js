@@ -4,10 +4,25 @@
   window.__lachansoV2Injected = true;
 
   const hoverCache = new Map();
+  const MAX_HOVER_CACHE = 200;
+  const HOVER_DEBOUNCE_MS = 180;
+  let hoverTimer = null;
   let pageRiskResult = null;
   let bannerShown = false;
 
-  // ==================== CẤP 62: CHẤM MÀU AN TOÀN KHI RÊ CHUỘT QUA LINK ====================
+  // Bỏ qua chính trang Lá Chắn Số & localhost để tránh tự kiểm tra chính mình
+  const SELF_HOSTS = new Set(["localhost", "127.0.0.1", "la-chan-so.onrender.com"]);
+  if (SELF_HOSTS.has((window.location.hostname || "").toLowerCase())) return;
+
+  function setHoverCache(key, val) {
+    hoverCache.set(key, val);
+    if (hoverCache.size > MAX_HOVER_CACHE) {
+      const oldest = hoverCache.keys().next().value;
+      hoverCache.delete(oldest);
+    }
+  }
+
+  // ==================== CẤP 62: CHẤM MÀU AN TOÀN KHI RÊ CHUỘT QUA LINK (DEBOUNCE 180ms + LRU 200) ====================
   function createDotBadge(score, verdict, reason) {
     const span = document.createElement("span");
     span.className = "lcs-hover-dot";
@@ -27,23 +42,39 @@
       const href = a.href || "";
       if (!/^https?:\/\//i.test(href)) return;
       try {
-        if (new URL(href).hostname === window.location.hostname) return;
+        const u = new URL(href);
+        if (u.hostname === window.location.hostname || SELF_HOSTS.has(u.hostname.toLowerCase())) return;
       } catch {
         return;
       }
-      a.dataset.lcsChecked = "1";
 
-      const cached = hoverCache.get(href);
-      if (cached) {
-        a.appendChild(createDotBadge(cached.risk_score, cached.verdict, cached.reason_vi));
-        return;
-      }
-      if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.sendMessage) {
-        chrome.runtime.sendMessage({ type: "QUICK_CHECK", url: href }, (resp) => {
-          if (chrome.runtime.lastError || !resp || !resp.ok || !resp.data) return;
-          hoverCache.set(href, resp.data);
-          a.appendChild(createDotBadge(resp.data.risk_score, resp.data.verdict, resp.data.reason_vi));
-        });
+      if (hoverTimer) clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => {
+        if (!a.isConnected || a.dataset.lcsChecked === "1") return;
+        a.dataset.lcsChecked = "1";
+        const cached = hoverCache.get(href);
+        if (cached) {
+          a.appendChild(createDotBadge(cached.risk_score, cached.verdict, cached.reason_vi));
+          return;
+        }
+        if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.sendMessage) {
+          chrome.runtime.sendMessage({ type: "QUICK_CHECK", url: href }, (resp) => {
+            if (chrome.runtime.lastError || !resp || !resp.ok || !resp.data) return;
+            setHoverCache(href, resp.data);
+            a.appendChild(createDotBadge(resp.data.risk_score, resp.data.verdict, resp.data.reason_vi));
+          });
+        }
+      }, HOVER_DEBOUNCE_MS);
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    "mouseout",
+    (e) => {
+      if (hoverTimer && e.target && e.target.closest && e.target.closest("a[href]")) {
+        clearTimeout(hoverTimer);
+        hoverTimer = null;
       }
     },
     { passive: true }

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=2.0.1" />
+  <link rel="stylesheet" href="/static/styles.css?v=2.1" />
 </head>
 <body>
   <a href="#mainContent" class="sr-only">Chuyển nhanh tới nội dung chính</a>
@@ -27,7 +27,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>LÁ CHẮN SỐ</span>
-            <span class="level-pill">v2.0</span>
+            <span class="level-pill">v2.1</span>
           </div>
           <div class="brand-sub">An toàn trước khi chạm</div>
         </div>
@@ -80,7 +80,7 @@
           Dán đường link nhận từ Zalo, SMS hoặc Email — <strong>Lá Chắn Số</strong> tự động kiểm tra qua 5 tầng AI, xem trước ảnh giao diện an toàn và giải thích rõ bằng tiếng Việt.
         </p>
 
-        <div class="scanner-box">
+        <div class="scanner-box" id="scannerBox">
           <form id="scanForm" class="scan-form" autocomplete="off" novalidate>
             <label for="urlInput" class="sr-only">Đường link cần kiểm tra</label>
             <input
@@ -95,6 +95,11 @@
               Quét ngay
             </button>
           </form>
+
+          <div id="omniDropHint" class="omni-drop-hint">
+            ✨ <strong>Omni-Drop v2.1:</strong> Dán Link, dán trực tiếp ảnh chụp màn hình / QR / Bill (<code>Ctrl+V</code>), dán đoạn tin nhắn hoặc kéo-thả tệp <code>.apk/.pdf/.eml</code> vào ngay khung này — AI tự nhận diện &amp; phân luồng!
+          </div>
+          <div id="omniDropToast" class="panel-result" style="margin-top: 8px;" aria-live="polite"></div>
 
           <div class="btn-row" id="seniorOneTapBar" style="margin-top: 10px;">
             <button type="button" class="btn btn-senior" id="seniorPasteScanBtn" style="width: 100%; justify-content: center; font-weight: 800;" title="Cấp 57: 1 chạm tự dán đường link vừa sao chép và kiểm tra ngay!">
@@ -161,7 +166,9 @@
                 <button type="button" class="btn btn-secondary" id="downloadZaloCardBtn" title="Cấp 56: Xuất ảnh PNG thẻ cảnh báo rõ ràng để gửi ngay vào nhóm Zalo gia đình (< 1 giây)">📸 Ảnh gửi Zalo</button>
                 <button type="button" class="btn btn-secondary" id="copyReportLinkBtn" title="Cấp 77: Sao chép liên kết xem lại kết quả an toàn cố định (/?report=...)">🔗 Link Báo cáo</button>
                 <button type="button" class="btn btn-secondary" id="forensicPackBtn" title="Cấp 71: Xuất Biên bản Bằng chứng Pháp y Số có mã băm SHA-256 (< 2s)">🧾 Biên bản SHA-256</button>
+                <button type="button" class="btn btn-secondary" id="printA4CertBtn" title="Đột phá v2.1: Xuất Biên bản Kiểm định An ninh A4 PDF chuyên nghiệp kèm mã QR tra cứu &amp; dấu vân tay SHA-256">🖨️ Xuất PDF A4</button>
                 <button type="button" class="btn btn-secondary" id="takedownDraftBtn" title="Cấp 72: Soạn đơn báo cáo gỡ trang lừa đảo song ngữ Việt–Anh (< 10s)">📨 Đơn gỡ trang</button>
+                <button type="button" class="btn btn-secondary" id="forceRefreshScanBtn" style="display: none;" title="Cấp 82: Bỏ qua bộ nhớ đệm và quét lại trực tiếp từ đầu">🔄 Quét mới trực tiếp</button>
                 <button type="button" class="btn btn-secondary" id="copyCleanUrlBtn" style="display: none;" title="Sao chép đường link an toàn đã xóa sạch mã theo dõi quảng cáo">🧹 Sao chép Link Sạch</button>
                 <button type="button" class="btn btn-expert-inline" id="toggleExpertInlineBtn">🔬 Xem Báo cáo Kỹ thuật 5 Tầng</button>
               </div>
@@ -176,6 +183,15 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- KHỐI 1A (ĐỘT PHÁ v2.1 — SƠ ĐỒ CHUỖI TẤN CÔNG TƯƠNG TÁC SVG KILL-CHAIN) -->
+        <div class="card" id="killChainCard" style="display: none;">
+          <div class="card-title">
+            <span>🕸️ Sơ đồ Luồng Kiểm định &amp; Chuỗi Tấn công 5 Mắt xích (Kill-Chain SVG · v2.1)</span>
+            <span class="badge badge-official" id="killChainStatusBadge">Bấm từng mắt xích để soi chi tiết</span>
+          </div>
+          <div id="killChainSvgWrap" class="killchain-wrap" role="region" aria-label="Sơ đồ chuỗi tấn công 5 tầng"></div>
         </div>
 
         <!-- KHỐI 1B (CẤP 27 — LUÔN HIỂN THỊ KHI PHÁT HIỆN BIỂU MẪU MẬT KHẨU / OTP / THẺ / CCCD) -->
@@ -567,13 +583,26 @@
       <div class="card" id="lifeShieldToolbox" style="margin-top: 16px;">
         <div class="card-title">
           <span>🧰 Bảo vệ Đời sống Số: Link Ẩn · Email .eml · Cuộc gọi · Tuyển dụng (Cấp 41–45)</span>
-          <span class="badge badge-official">4 Công cụ Thực chiến</span>
+          <span class="badge badge-official">5 Công cụ Thực chiến</span>
         </div>
         <div class="sub-tabs" role="tablist" aria-label="Công cụ bảo vệ đời sống số" style="margin-bottom: 12px;">
           <button type="button" class="sub-tab active" data-subtab="life-links" data-group="life">🔗 Soi Link Ẩn (Cấp 41)</button>
+          <button type="button" class="sub-tab" data-subtab="life-bill" data-group="life">🧾 Soi Bill Giả ELA (v2.1)</button>
           <button type="button" class="sub-tab" data-subtab="life-eml" data-group="life">📧 Soi Email .eml (Cấp 42)</button>
           <button type="button" class="sub-tab" data-subtab="life-call" data-group="life">📞 Cuộc gọi Lừa đảo (Cấp 43)</button>
           <button type="button" class="sub-tab" data-subtab="life-job" data-group="life">💼 Việc nhẹ Lương cao (Cấp 45)</button>
+        </div>
+
+        <div id="sub-life-bill" class="sub-panel" data-group="life">
+          <p class="muted-p"><strong>Đột phá v2.1 — Error Level Analysis (ELA):</strong> Tải ảnh chụp biên lai chuyển khoản để tạo <strong>Bản đồ nhiệt sai số nén JPEG 8×8</strong> khoanh vùng dấu hiệu ghép số tiền / tên người nhận (100% trong RAM, chỉ mang tính tham khảo — luôn kiểm tra biến động số dư thật trong App Ngân hàng!):</p>
+          <form id="billAuditForm" class="stack-form" novalidate>
+            <input type="file" id="billImageInput" accept="image/*" class="url-input" />
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="billAuditBtn">🧾 Soi Bill &amp; Tạo Bản đồ nhiệt ELA</button>
+              <button type="button" class="chip chip-danger" id="billDemoBtn">🧪 Thử Bill Giả Demo (50k → 50tr · Xem ELA)</button>
+            </div>
+          </form>
+          <div id="billAuditResult" class="panel-result" aria-live="polite"></div>
         </div>
 
         <div id="sub-life-links" class="sub-panel active" data-group="life">
@@ -792,6 +821,7 @@
             </div>
             <div id="transparencyStatsBox" class="kv-list"></div>
             <div id="surge24hBox" class="panel-result show" style="margin-top: 10px;">Đang theo dõi Z-score sóng lừa đảo 24h...</div>
+            <div id="communityReputationBox" class="kv-list" style="margin-top: 10px;"></div>
           </div>
 
           <div class="card">
@@ -889,6 +919,30 @@
 
       <!-- SUB-TAB 4A: KHOA HỌC, PHÒNG LAB DEMO & ABLATION M1-M5 -->
       <div id="sub-judge-science" class="sub-panel active" data-group="judge">
+        <!-- ĐỘT PHÁ v2.1: BẢNG ĐIỀU KHIỂN TRÌNH DIỄN THI ĐẤU 1 CHẠM (ViSEF JUDGE COCKPIT) -->
+        <div class="card" id="judgeCockpitCard" style="border-color: rgba(56,189,248,0.45);">
+          <div class="card-title">
+            <span>🏆 ViSEF / ISEF 2027 Judge Cockpit — Bảng Trình diễn 1 Chạm (v2.1)</span>
+            <span class="badge badge-safe" id="masterSummaryBadge">Đang tải 9/9 Báo cáo Tái lập...</span>
+          </div>
+          <p class="muted-p">Tổng hợp trực tiếp 9/9 chỉ số thực nghiệm tái lập (Cấp 70), kịch bản trình diễn 4 phút (Cấp 96), mã QR Poster A0 PNG và Kho tra cứu 50 câu hỏi phản biện BGK (Cấp 97):</p>
+          <div id="masterKpiGrid" class="cockpit-kpi-grid"></div>
+          <div class="btn-row" style="margin-top: 12px;">
+            <button type="button" class="btn btn-primary btn-sm" id="pitchDemoSafeBtn">▶️ Demo 1: Vietcombank thật (Xanh)</button>
+            <button type="button" class="btn btn-sm" id="pitchDemoAttackBtn" style="background:#dc2626;color:#fff;">▶️ Demo 2: Lab Base64→Telegram (Đỏ)</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="pitchDemoStudentBtn">▶️ Demo 3: Lab Blog GitHub.io (0% FP)</button>
+            <a href="/api/demo/poster-qr.png" download="la-chan-so-poster-qr.png" class="btn btn-secondary btn-sm">📥 Tải QR Poster A0 (PNG)</a>
+          </div>
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+            <div class="sys-label" style="margin-bottom: 6px;">🎤 Tra cứu nhanh 50 Câu hỏi Phản biện Hội đồng BGK (Cấp 97 — gõ từ khóa: SHAP, CAPTCHA, FPR, 512MB, ELA, Turso...)</div>
+            <div class="scan-form" style="margin-bottom: 8px;">
+              <input type="text" id="judgeQaSearchInput" class="url-input" placeholder="Gõ từ khóa phản biện BGK... (vd: FPR, CAPTCHA, SHAP, 512MB)" />
+              <button type="button" class="btn btn-secondary" id="judgeQaSearchBtn">🔍 Tra cứu 50 Q&amp;A</button>
+            </div>
+            <div id="judgeQaResultsBox" class="evidence-list" style="max-height: 280px; overflow-y: auto;"></div>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-title">
             <span>🧪 Phòng Lab Mô phỏng ViSEF (20 Kịch bản Demo An toàn — Cấp 91)</span>
@@ -1284,13 +1338,14 @@
             <button type="button" class="btn btn-secondary" id="syncDbCloudBtn">🔄 Đồng bộ Cloud</button>
           </div>
           <div id="dbPersistDetail" class="sys-subnote"></div>
+          <div id="dbBackupSummaryText" class="sys-subnote" style="color: #7dd3fc;"></div>
           <div id="dbSyncResult" class="panel-result" aria-live="polite"></div>
         </div>
 
         <div class="sys-row">
           <div>
             <div class="sys-label">Hồ sơ Trình diễn &amp; Chấm giải ViSEF 2027</div>
-            <div class="sys-value">6 Phòng Lab Demo · Ablation M1–M5 · Khảo sát SUS · Open API</div>
+            <div class="sys-value">20 Phòng Lab · 9/9 Kiểm chuẩn · 50 Q&amp;A BGK · Khảo sát SUS · Open API</div>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="openJudgeFromSysBtn">📊 Mở Hồ sơ BGK</button>
         </div>
@@ -1386,6 +1441,7 @@
               <button type="button" class="btn btn-secondary btn-sm" id="confirmFamilyPairBtn">✅ Đồng ý Ghép cặp</button>
             </div>
             <div id="familyPairResult" class="panel-result" aria-live="polite"></div>
+            <div id="familyLinksListBox" class="kv-list" style="margin-top: 8px;"></div>
           </div>
         </div>
       </div>
@@ -1410,14 +1466,14 @@
 
   <footer class="footer container">
     <div>
-      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v2.0 (100/100 Cấp ✓)</strong> · 5 Tầng AI · 244 Thương hiệu VN · 42 Tổng đài Khóa thẻ · 20 Kịch bản Lab · 0đ Bền vững 24/7.
+      Dự án STEM KHKT THPT 2027 · <strong>Lá Chắn Số v2.1 Champion (100/100 Cấp ✓)</strong> · 5 Tầng AI · 244 Thương hiệu VN · 42 Tổng đài · Soi Bill ELA · 20 Lab · 0đ Bền vững 24/7.
       <span class="footer-sep">·</span>
-      <a href="/privacy" class="footer-link-btn" style="text-decoration: none;">🔒 Minh bạch &amp; Quyền riêng tư</a>
+      <a href="/privacy" class="footer-link-btn" id="footerPrivacyLink" style="text-decoration: none;">🔒 Minh bạch &amp; Quyền riêng tư</a>
       <span class="footer-sep">·</span>
       <button type="button" class="footer-link-btn" id="openJudgeFromFooterBtn">📚 Hồ sơ Khoa học &amp; Ban Giám khảo</button>
     </div>
   </footer>
 
-  <script src="/static/app.js?v=2.0.1"></script>
+  <script src="/static/app.js?v=2.1"></script>
 </body>
 </html>

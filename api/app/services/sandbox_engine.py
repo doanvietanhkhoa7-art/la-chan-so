@@ -770,26 +770,50 @@ def generate_safe_summary_card_webp(
     registered_domain: str,
     page_title: str = "",
     http_status: int | None = None,
+    size: tuple[int, int] = (960, 540),
+    accent_mode: str = "info",
+    subtitle: str = "Target blocked remote screenshot capture. Static 5-layer URL, SSL, RDAP, ML & Code checks completed safely.",
+    highlights: list[str] | None = None,
 ) -> bool:
-    """Cấp 84: Sinh ảnh Thẻ Tóm tắt An toàn (WebP 960×540) bằng Pillow thuần khi đích chặn chụp ảnh."""
+    """Cấp 84 / v2.1: Sinh ảnh Thẻ Xem trước Tóm tắt An toàn (WebP) bằng Pillow thuần khi chạy Cloud Free hoặc đích chặn chụp."""
     try:
         from PIL import Image, ImageDraw
 
-        img = Image.new("RGB", (960, 540), color=(11, 19, 36))
+        w, h = size
+        img = Image.new("RGB", (w, h), color=(11, 19, 36))
         draw = ImageDraw.Draw(img)
-        draw.rectangle([(0, 0), (960, 14)], fill=(14, 165, 233))
-        draw.rectangle([(36, 48), (924, 492)], outline=(51, 65, 85), width=2)
-        draw.text((64, 80), "LA CHAN SO — SAFE VISUAL SUMMARY CARD (LEVEL 84)", fill=(56, 189, 248))
-        draw.text((64, 136), f"Domain: {registered_domain[:60]}", fill=(248, 250, 252))
-        draw.text((64, 184), f"Defanged URL: {defanged_url[:74]}", fill=(203, 213, 225))
-        safe_title = (page_title or "No title").encode("ascii", errors="ignore").decode("ascii")[:72]
-        draw.text((64, 236), f"Page Title: {safe_title or 'N/A'}", fill=(148, 163, 184))
-        draw.text((64, 286), f"HTTP Status: {http_status if http_status is not None else 'Protected / Blocked'}", fill=(250, 204, 21))
+        accent_map = {
+            "danger": (239, 68, 68),
+            "safe": (16, 185, 129),
+            "warning": (245, 158, 11),
+            "info": (14, 165, 233),
+        }
+        accent = accent_map.get(accent_mode, (14, 165, 233))
+        draw.rectangle([(0, 0), (w, 14)], fill=accent)
+        pad = 24 if w < 500 else 36
+        draw.rectangle([(pad, 36), (w - pad, h - 32)], outline=(51, 65, 85), width=2)
+        x0 = pad + 20
+        max_chars = 42 if w < 500 else 78
+
+        def _ascii(s: str, limit: int = max_chars) -> str:
+            return (s or "").encode("ascii", errors="ignore").decode("ascii")[:limit]
+
+        draw.text((x0, 58), _ascii("LA CHAN SO v2.1 — SAFE VISUAL PREVIEW CARD"), fill=accent)
+        draw.text((x0, 96), _ascii(f"Domain: {registered_domain}"), fill=(248, 250, 252))
+        draw.text((x0, 130), _ascii(f"Defanged: {defanged_url}"), fill=(203, 213, 225))
+        draw.text((x0, 164), _ascii(f"Title: {page_title or 'N/A'}"), fill=(148, 163, 184))
         draw.text(
-            (64, 360),
-            "Target blocked remote screenshot capture. Static 5-layer URL, SSL, RDAP, ML & Code checks completed safely.",
-            fill=(110, 231, 183),
+            (x0, 198),
+            _ascii(f"HTTP: {http_status if http_status is not None else 'Protected / Isolated Lab'}"),
+            fill=(250, 204, 21),
         )
+        y = 242
+        for line in (highlights or [])[:6]:
+            draw.text((x0, y), _ascii(f"- {line}"), fill=(226, 232, 240))
+            y += 28
+            if y > h - 90:
+                break
+        draw.text((x0, h - 68), _ascii(subtitle), fill=(110, 231, 183))
         dest_path.parent.mkdir(parents=True, exist_ok=True)
         img.save(str(dest_path), format="WEBP", quality=82)
         return True

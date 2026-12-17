@@ -238,17 +238,17 @@ def get_offline_demo_pack() -> dict[str, Any]:
     return {
         "mode": "offline_failsafe_ready",
         "note_vi": (
-            "Chế độ Demo Dự phòng ViSEF 2027 (v1.5.1 · Cấp 35/100): Toàn bộ 6 kịch bản Phòng Lab Playwright, "
-            f"CSDL 151k+ Threat Intel SQLite, {brands_count} Thương hiệu VN, Brand Vault 57 Thương hiệu Vision AI "
-            "và Mô hình ML Zero-Day XGBoost + SHAP đều chạy 100% CỤC BỘ không phụ thuộc Internet!"
+            f"Chế độ Demo Dự phòng ViSEF 2027 (v2.1 Champion · 100/100 Cấp): Toàn bộ {len(scenarios)} kịch bản Phòng Lab cô lập, "
+            f"CSDL 151k+ Threat Intel SQLite, {brands_count} Thương hiệu VN, Brand Vault 57 Thương hiệu Vision AI, "
+            "Soi Bill Giả ELA, 42 Tổng đài Khẩn cấp và Mô hình ML Zero-Day XGBoost + SHAP đều chạy 100% CỤC BỘ không phụ thuộc Internet!"
         ),
         "offline_capabilities": [
-            "6 Kịch bản Phòng Lab thực thi thật bằng Playwright Chromium cục bộ (Telegram Base64, VNeID Clickjack/APK/Prompt Injection, Shopee Cloaking, Fake CAPTCHA ClickFix, Canvas Bank Vision AI, Trang STEM sạch)",
-            "Tra cứu tức thì 151.000+ URL cảnh báo trong SQLite cục bộ (< 5ms)",
-            f"Giải phẫu 37 đặc trưng + {brands_count} thương hiệu VN chính chủ + Mô hình ML XGBoost + SHAP (< 20ms)",
-            "Đối chiếu Thị giác 57 thương hiệu trong Official Brand Vault & Khoanh đỏ ảnh xem trước (< 120ms)",
-            "Quét mã QR ảnh / VietQR EMVCo CRC-16 / phát hiện dán đè QR bằng OpenCV + OCR tách Link/SĐT + 12 kịch bản tin nhắn VN",
-            "Kiểm tra tĩnh trong RAM tệp .apk / .pdf / .docx / .zip + Phòng tập Phản xạ 18 tình huống + Đọc giọng nói TTS",
+            f"{len(scenarios)} Kịch bản Phòng Lab cô lập (16 bộ tấn công: Base64 Telegram, Clickjack/APK/Prompt Injection, Cloaking, Fake CAPTCHA ClickFix, Canvas Bank Vision AI, BitB, Web3 Drainer, Free Hosting, Homoglyph, Subdomain, Dark Pattern + 4 trang sạch đối chứng 0% báo nhầm)",
+            "Tra cứu tức thì 151.000+ URL cảnh báo trong SQLite cục bộ (< 5 ms)",
+            f"Giải phẫu 37 đặc trưng + {brands_count} thương hiệu VN chính chủ + Mô hình ML XGBoost + SHAP (< 20 ms)",
+            "Đối chiếu Thị giác 57 thương hiệu trong Official Brand Vault & Ảnh Xem trước PIL dự phòng 100% trên Cloud Free (< 120 ms)",
+            "Quét mã QR/VietQR EMVCo & phát hiện dán đè QR + Soi Bill chuyển khoản giả bằng Bản đồ nhiệt ELA + 25 kịch bản tin nhắn VN + 42 Tổng đài Khẩn cấp",
+            "Kiểm tra tĩnh 100% trong RAM tệp .apk/.pdf/.docx/.zip/.eml + Biên bản Pháp y SHA-256 / PDF A4 + Đọc giọng nói TTS & Chế độ Người cao tuổi 2.0",
         ],
         "lab_scenarios": [
             {"id": s.id, "short_label": s.short_label, "expected_verdict": s.expected_verdict}
