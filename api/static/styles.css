@@ -540,16 +540,20 @@ a:hover { text-decoration: underline; }
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-bottom: -26px;
-  z-index: 2;
-  pointer-events: none;
+  gap: 10px;
+  margin-bottom: -24px;
+  z-index: 4;
+  width: 100%;
+  max-width: 480px;
 }
 
 .hero-shield-img {
-  width: min(290px, 68vw);
+  width: min(248px, 56vw);
   height: auto;
   filter: drop-shadow(0 20px 28px rgba(15, 118, 110, 0.16));
   animation: shieldFloat 5.5s ease-in-out infinite;
+  pointer-events: none;
+  flex-shrink: 0;
 }
 
 @keyframes shieldFloat {
@@ -1860,7 +1864,6 @@ body.senior-mode .xai-action { font-size: 1.12rem; line-height: 1.72; }
   .topbar-actions .btn-label-text { display: none; }
   .topbar-actions .btn { padding: 6px 8px; font-size: 0.8rem; }
   #headerCtaBtn, #expertModeBtn, #openSystemModalBtn { display: none; }
-  .hero-shield-img { width: min(210px, 58vw); }
   .hero-stats-row { gap: 10px; }
   .hero-stat-num { font-size: 1.24rem; }
   .hero-mode-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1873,4 +1876,491 @@ body.senior-mode .xai-action { font-size: 1.12rem; line-height: 1.72; }
   .card { padding: 16px; }
   .badge-ellipsis { max-width: 220px; }
   .scan-form .btn-primary { width: 100%; }
+}
+
+/* ==================== v3.1 MOTION EDITION (60FPS GPU · 100% ORIGINAL · REDUCED-MOTION SAFE) ==================== */
+
+/* 1. BÉ KHIÊN AI — LINH VẬT BẢO HỘ NGUYÊN BẢN TƯƠNG TÁC (THEO DÕI CHUỘT + CHỚP MẮT + 5 TRÒ VUI) */
+.mascot-dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  z-index: 5;
+}
+
+.mascot-bubble {
+  position: relative;
+  background: #ffffff;
+  color: #141414;
+  border: 1.5px solid #e2dfd6;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.3;
+  box-shadow: 0 8px 20px rgba(17, 17, 17, 0.08);
+  margin-bottom: 6px;
+  max-width: 185px;
+  text-align: center;
+  transition: transform 0.22s ease, background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+  pointer-events: none;
+}
+.mascot-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-right: 1.5px solid #e2dfd6;
+  border-bottom: 1.5px solid #e2dfd6;
+  transform: translateX(-50%) rotate(45deg);
+}
+.mascot-dock.mood-safe .mascot-bubble {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+.mascot-dock.mood-warn .mascot-bubble {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+.mascot-dock.mood-danger .mascot-bubble {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+.mascot-btn {
+  position: relative;
+  width: 122px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.mascot-btn:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 4px;
+  border-radius: 20px;
+}
+
+.mascot-body-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: mascotFloat 3.6s ease-in-out infinite;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+.mascot-btn:hover .mascot-body-wrap {
+  transform: scale(1.07) translateY(-3px);
+}
+
+.mascot-svg {
+  width: 108px;
+  height: 118px;
+  display: block;
+  filter: drop-shadow(0 12px 18px rgba(15, 118, 110, 0.22));
+  overflow: visible;
+}
+
+.mascot-eye-group {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.12s ease;
+}
+.mascot-dock.is-blinking .mascot-eye-group {
+  transform: scaleY(0.1);
+}
+.mascot-dock.trick-wink .mascot-eye-right {
+  transform: scaleY(0.12);
+}
+
+.mascot-pupil-group {
+  transition: transform 0.08s linear;
+  will-change: transform;
+}
+
+.mascot-shadow {
+  width: 68px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 118, 110, 0.26) 0%, rgba(15, 118, 110, 0) 74%);
+  margin-top: -6px;
+  animation: mascotShadowPulse 3.6s ease-in-out infinite;
+}
+
+.mascot-radar-ring {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 2.5px solid var(--accent-orange);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mascot-dock.trick-jump .mascot-body-wrap { animation: mascotJump 0.68s cubic-bezier(0.28, 0.84, 0.42, 1); }
+.mascot-dock.trick-spin .mascot-body-wrap { animation: mascotSpin 0.72s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.mascot-dock.trick-wiggle .mascot-body-wrap { animation: mascotWiggle 0.65s ease-in-out; }
+.mascot-dock.trick-radar .mascot-radar-ring { animation: mascotRadarPing 0.85s ease-out; }
+.mascot-dock.mood-danger .mascot-body-wrap { animation: mascotAlertShake 0.55s ease-in-out; }
+
+@keyframes mascotFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
+}
+@keyframes mascotShadowPulse {
+  0%, 100% { transform: scaleX(1); opacity: 0.75; }
+  50% { transform: scaleX(0.76); opacity: 0.42; }
+}
+@keyframes mascotJump {
+  0% { transform: translateY(0) scale(1, 1); }
+  20% { transform: translateY(4px) scale(1.08, 0.9); }
+  52% { transform: translateY(-24px) scale(0.95, 1.08); }
+  80% { transform: translateY(2px) scale(1.04, 0.96); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes mascotSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(190deg) scale(1.1); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes mascotWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-12deg) scale(1.05); }
+  45% { transform: rotate(12deg) scale(1.05); }
+  70% { transform: rotate(-7deg); }
+  88% { transform: rotate(5deg); }
+}
+@keyframes mascotRadarPing {
+  0% { transform: scale(0.7); opacity: 0.95; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+@keyframes mascotAlertShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-4deg); }
+  40% { transform: translateX(6px) rotate(4deg); }
+  60% { transform: translateX(-4px) rotate(-2deg); }
+  80% { transform: translateX(4px) rotate(2deg); }
+}
+
+/* 2. ĐÔI MẮT THÁM TỬ ĐANG QUÉT (SCANNING EYES LOADER) */
+.scan-eyes-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px 6px;
+}
+.scan-eyes-stage.compact {
+  padding: 16px 8px;
+}
+
+.scan-eyes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.scan-eye {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid #141414;
+  box-shadow: 0 10px 24px rgba(17, 17, 17, 0.1), inset 0 -4px 8px rgba(15, 118, 110, 0.08);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: scanEyeBlink 4.2s ease-in-out infinite;
+}
+
+.scan-pupil {
+  position: relative;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #fb923c 0%, #f97316 58%, #c2410c 100%);
+  box-shadow: inset 0 0 0 2px rgba(15, 118, 110, 0.22);
+  animation: scanPupilDart 2.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+.scan-pupil::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+@keyframes scanPupilDart {
+  0%, 14%   { transform: translate(11px, 0px); }
+  28%, 42%  { transform: translate(-11px, 0px); }
+  54%, 64%  { transform: translate(8px, -8px); }
+  74%, 84%  { transform: translate(-8px, 7px); }
+  92%, 100% { transform: translate(11px, 0px); }
+}
+
+@keyframes scanEyeBlink {
+  0%, 44%, 49%, 100% { transform: scaleY(1); }
+  46.5% { transform: scaleY(0.08); }
+}
+
+.scan-status-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.scan-live-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent-orange);
+  box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.22);
+  animation: liveDotPulse 1.35s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+@keyframes liveDotPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.22); }
+  50% { transform: scale(1.18); box-shadow: 0 0 0 8px rgba(249, 115, 22, 0.08); }
+}
+
+.progress-bar {
+  position: relative;
+  overflow: hidden;
+}
+.progress-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: progressShimmer 1.4s ease-in-out infinite;
+}
+@keyframes progressShimmer {
+  100% { transform: translateX(100%); }
+}
+
+.scan-indeterminate-track {
+  width: min(320px, 85%);
+  height: 6px;
+  border-radius: 999px;
+  background: #e7e5e4;
+  margin: 12px auto 0;
+  overflow: hidden;
+  position: relative;
+}
+.scan-indeterminate-bar {
+  width: 42%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0f766e, #f97316);
+  animation: indeterminateSlide 1.3s ease-in-out infinite;
+}
+@keyframes indeterminateSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+/* 3. XOAY DÒNG EYEBROW HERO MƯỢT MÀ */
+#heroEyebrowText {
+  display: inline-block;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+#heroEyebrowText.eyebrow-swap {
+  opacity: 0;
+  transform: translateY(-5px);
+}
+
+/* 4. SCROLL-REVEAL STAGGER (GPU COMPOSITED) */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.reveal-on-scroll.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal-delay-1 { transition-delay: 0.06s; }
+.reveal-delay-2 { transition-delay: 0.12s; }
+.reveal-delay-3 { transition-delay: 0.18s; }
+.reveal-delay-4 { transition-delay: 0.24s; }
+
+/* 5. QUẢ ĐỊA CẦU RADAR 24/7 NHỊP ĐẬP SỐNG ĐỘNG */
+.radar-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: globeRadarPing 2.8s ease-out infinite;
+}
+.radar-ping.delay-1 { animation-delay: 0.9s; }
+.radar-ping.delay-2 { animation-delay: 1.8s; }
+
+@keyframes globeRadarPing {
+  0% { transform: scale(0.75); opacity: 0.85; }
+  75%, 100% { transform: scale(2.15); opacity: 0; }
+}
+
+.globe-arc {
+  stroke-dasharray: 5 5;
+  animation: globeArcFlow 1.8s linear infinite;
+}
+@keyframes globeArcFlow {
+  to { stroke-dashoffset: -20; }
+}
+
+/* 6. BIỆT ĐỘI LÁ CHẮN SỐ TƯƠNG TÁC CUỐI TRANG (FOOTER SQUAD) */
+.footer-squad-bar {
+  margin: 18px 0 8px;
+  padding: 16px 20px;
+  border-radius: 22px;
+  background: #f8f7f2;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.footer-squad-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.footer-squad-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #292524;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.footer-squad-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.squad-buddy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  box-shadow: 0 5px 14px rgba(17, 17, 17, 0.05);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #141414;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.squad-buddy:hover {
+  transform: translateY(-4px) scale(1.04);
+  border-color: var(--accent);
+  box-shadow: 0 10px 22px rgba(15, 118, 110, 0.14);
+}
+.squad-buddy-face {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+.squad-buddy.b1 .squad-buddy-face { background: #ccfbf1; }
+.squad-buddy.b2 .squad-buddy-face { background: #ffedd5; }
+.squad-buddy.b3 .squad-buddy-face { background: #fef3c7; }
+.squad-buddy.b4 .squad-buddy-face { background: #e0e7ff; }
+.squad-buddy.b5 .squad-buddy-face { background: #ffe4e6; }
+
+.squad-buddy.squad-pop {
+  animation: squadPopBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.squad-buddy.squad-drop-in {
+  animation: squadDropIn 0.62s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+@keyframes squadPopBounce {
+  0% { transform: scale(1) rotate(0deg); }
+  35% { transform: scale(1.16) translateY(-8px) rotate(-6deg); }
+  65% { transform: scale(0.96) translateY(0) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes squadDropIn {
+  0% { opacity: 0; transform: translateY(-28px) scale(0.82) rotate(-8deg); }
+  65% { opacity: 1; transform: translateY(4px) scale(1.05) rotate(3deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+.squad-tip-toast {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
+  min-height: 20px;
+}
+
+/* 7. RESPONSIVE MOBILE CHO v3.1 MOTION */
+@media (max-width: 680px) {
+  .hero-shield-stage { gap: 6px; margin-bottom: -16px; }
+  .hero-shield-img { width: min(168px, 44vw); }
+  .mascot-btn { width: 102px; }
+  .mascot-svg { width: 86px; height: 94px; }
+  .mascot-bubble { font-size: 0.67rem; padding: 4px 8px; max-width: 144px; }
+  .scan-eye { width: 46px; height: 46px; }
+  .scan-pupil { width: 21px; height: 21px; }
+  .footer-squad-bar { padding: 14px; }
+  .squad-buddy { padding: 7px 11px; font-size: 0.77rem; }
+}
+
+/* 8. TÔN TRỌNG REDUCED MOTION (TRỢ NĂNG CHO NGƯỜI NHẠY CẢM CHUYỂN ĐỘNG) */
+@media (prefers-reduced-motion: reduce) {
+  .hero-shield-img,
+  .mascot-body-wrap,
+  .mascot-shadow,
+  .scan-eye,
+  .scan-pupil,
+  .scan-live-dot,
+  .progress-bar::after,
+  .scan-indeterminate-bar,
+  .radar-ping,
+  .globe-arc {
+    animation: none !important;
+  }
+  .reveal-on-scroll {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }

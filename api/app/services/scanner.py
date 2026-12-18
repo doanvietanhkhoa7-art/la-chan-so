@@ -984,7 +984,7 @@ async def scan_url(
         wayback=wayback_history,
         free_hosting=free_hosting_info,
         sandbox_audit=sandbox_audit,
-        html_snippet=capture.html if capture else "",
+        html_snippet=(capture.html_dom or "")[:20000] if capture else "",
     )
 
     # Tầng 5: Explainable AI (XAI Hai chế độ + TTS + Gửi hỏi Con/Cháu)

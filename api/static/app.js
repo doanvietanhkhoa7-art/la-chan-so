@@ -980,6 +980,7 @@
 
   function renderResult(data) {
     resultSection.classList.add("show");
+    if (typeof updateMascotForVerdict === "function") updateMascotForVerdict(data.verdict);
     const color = verdictColor(data.verdict);
     gaugeFill.style.stroke = color;
     gaugeFill.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - data.risk_score / 100));
@@ -4394,7 +4395,8 @@
   async function runBillElaFile(file) {
     if (!billAuditResult || !file) return;
     billAuditResult.className = "panel-result show";
-    billAuditResult.textContent = "Đang tính Bản đồ nhiệt Error Level Analysis (ELA) & Metadata trong RAM...";
+    billAuditResult.innerHTML = "";
+    billAuditResult.appendChild(createScanningEyesLoader("Đang tính Bản đồ nhiệt ELA & Metadata trong RAM..."));
     const fd = new FormData();
     fd.append("file", file);
     const res = await safeFetchJson("/api/audit/transfer-bill", { method: "POST", body: fd });
@@ -4421,7 +4423,8 @@
   if (billDemoBtn && billAuditResult) {
     billDemoBtn.addEventListener("click", async () => {
       billAuditResult.className = "panel-result show";
-      billAuditResult.textContent = "Đang tạo mẫu biên lai bị chỉnh sửa (50.000đ → 50.000.000đ) và chạy ELA...";
+      billAuditResult.innerHTML = "";
+      billAuditResult.appendChild(createScanningEyesLoader("Đang tạo mẫu biên lai sửa số tiền & chạy Bản đồ nhiệt ELA..."));
       const res = await safeFetchJson("/api/audit/transfer-bill/demo", { method: "POST" });
       if (!res.ok || !res.data) {
         billAuditResult.className = "panel-result show dangerous";
@@ -4667,6 +4670,7 @@
       if (urlInput) urlInput.placeholder = I18N_MAP[currentLang].urlPlaceholder;
       if (kicker) kicker.textContent = "KIỂM TRA NGAY · 5 TẦNG AI";
     }
+    if (typeof resetTypewriterMode === "function") resetTypewriterMode();
   }
 
   document.querySelectorAll(".hero-mode-btn").forEach((btn) => {
@@ -4677,9 +4681,9 @@
     if (!heroInlineCard || !heroInlineBody) return;
     hideAlert();
     heroInlineCard.style.display = "block";
-    if (heroInlineTitle) heroInlineTitle.textContent = "📰 Kết quả Kiểm chứng Dấu hiệu Tin giả / Tin đồn (v3.0)";
+    if (heroInlineTitle) heroInlineTitle.textContent = "📰 Kết quả Kiểm chứng Dấu hiệu Tin giả / Tin đồn (v3.1)";
     heroInlineBody.innerHTML = "";
-    heroInlineBody.appendChild(createEl("div", "muted-p", "Đang phân tích 8 nhóm dấu hiệu tin giả tiếng Việt & đối chiếu bản tin .gov.vn..."));
+    heroInlineBody.appendChild(createScanningEyesLoader("Đang đối chiếu 8 nhóm dấu hiệu tin giả & bản tin .gov.vn..."));
     heroInlineCard.scrollIntoView({ behavior: "smooth", block: "center" });
 
     const res = await safeFetchJson("/api/analyze/fake-news", {
@@ -4694,6 +4698,7 @@
     }
     const d = res.data;
     const tone = d.verdict === "high_misinfo_risk" ? "dangerous" : (d.verdict === "needs_verification" ? "suspicious" : "safe");
+    if (typeof updateMascotForVerdict === "function") updateMascotForVerdict(tone);
     const box = createEl("div", `panel-result show ${tone}`);
     box.style.marginTop = "0";
     box.appendChild(createEl("div", "factor-title", `${d.verdict_label_vi} (${d.misinfo_risk_score}/100 · ${d.duration_ms} ms)`));
@@ -4736,7 +4741,7 @@
     heroInlineCard.style.display = "block";
     if (heroInlineTitle) heroInlineTitle.textContent = "💬 Kết quả Phân tích 25 Kịch bản Tin nhắn Lừa đảo VN";
     heroInlineBody.innerHTML = "";
-    heroInlineBody.appendChild(createEl("div", "muted-p", "Đang phân tích ngữ cảnh thao túng tâm lý & đường link ẩn trong tin nhắn..."));
+    heroInlineBody.appendChild(createScanningEyesLoader("Đang soi kịch bản thao túng tâm lý & đường link ẩn..."));
     heroInlineCard.scrollIntoView({ behavior: "smooth", block: "center" });
 
     const fd = new FormData();
@@ -4748,6 +4753,7 @@
       return;
     }
     const d = res.data;
+    if (typeof updateMascotForVerdict === "function") updateMascotForVerdict(d.verdict || "safe");
     const box = createEl("div", `panel-result show ${d.verdict || "safe"}`);
     box.style.marginTop = "0";
     box.appendChild(createEl("div", "factor-title", `${d.verdict_label || "Kết quả"} (${d.risk_score}/100)`));
@@ -4887,6 +4893,300 @@
       const sec = document.querySelector(b.getAttribute("data-scroll") || "");
       if (sec) io.observe(sec);
     });
+  }
+
+  // ==================== v3.1 MOTION EDITION: ĐÔI MẮT ĐANG QUÉT, BÉ KHIÊN AI, TYPEWRITER & SCROLL REVEAL ====================
+  const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function createScanningEyesLoader(message) {
+    const stage = createEl("div", "scan-eyes-stage compact");
+    const eyes = createEl("div", "scan-eyes");
+    eyes.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 2; i += 1) {
+      const eye = createEl("div", "scan-eye");
+      eye.appendChild(createEl("div", "scan-pupil"));
+      eyes.appendChild(eye);
+    }
+    const statusLine = createEl("div", "scan-status-line");
+    const liveDot = createEl("span", "scan-live-dot");
+    liveDot.setAttribute("aria-hidden", "true");
+    statusLine.appendChild(liveDot);
+    statusLine.appendChild(createEl("div", "loading-title", message || "Đang phân tích 5 tầng AI..."));
+    const track = createEl("div", "scan-indeterminate-track");
+    track.appendChild(createEl("div", "scan-indeterminate-bar"));
+    stage.appendChild(eyes);
+    stage.appendChild(statusLine);
+    stage.appendChild(track);
+    return stage;
+  }
+
+  // 1. Linh vật Bé Khiên AI (theo dõi chuột + tự chớp mắt + 5 trò vui + phản ứng theo kết quả quét)
+  const guardianMascotDock = document.getElementById("guardianMascotDock");
+  const guardianMascotBtn = document.getElementById("guardianMascotBtn");
+  const mascotBubble = document.getElementById("mascotBubble");
+  const mascotPupilL = document.getElementById("mascotPupilL");
+  const mascotPupilR = document.getElementById("mascotPupilR");
+  const mascotMouth = document.getElementById("mascotMouth");
+
+  const MASCOT_TRICKS = [
+    { cls: "trick-jump", vi: "Nhảy cao canh gác 5 tầng AI 24/7!", en: "Jumping high to guard you 24/7!" },
+    { cls: "trick-spin", vi: "Xoay 360° quét sạch bẫy giả mạo!", en: "360° spin sweeping phishing traps!" },
+    { cls: "trick-wink", vi: "Nháy mắt nhắc: KHÔNG gửi mã OTP nhé!", en: "Wink! Never share your OTP code!" },
+    { cls: "trick-wiggle", vi: "Mình bảo vệ Ông Bà miễn phí 0đ!", en: "Protecting families free 24/7!" },
+    { cls: "trick-radar", vi: "Radar 244 thương hiệu đang trực chiến!", en: "244-brand radar is online!" },
+  ];
+  let mascotTrickIdx = 0;
+  let mascotTrickTimer = null;
+
+  function updateMascotForVerdict(verdict) {
+    if (!guardianMascotDock) return;
+    guardianMascotDock.classList.remove("mood-safe", "mood-warn", "mood-danger");
+    if (verdict === "dangerous") {
+      guardianMascotDock.classList.add("mood-danger");
+      if (mascotMouth) mascotMouth.setAttribute("d", "M54 78.5 Q60 72.5 66 78.5");
+      if (mascotBubble) mascotBubble.textContent = currentLang === "en" ? "Danger! Close this link!" : "Nguy hiểm! Đừng nhập OTP!";
+    } else if (verdict === "suspicious") {
+      guardianMascotDock.classList.add("mood-warn");
+      if (mascotMouth) mascotMouth.setAttribute("d", "M56 76.5 L64 76.5");
+      if (mascotBubble) mascotBubble.textContent = currentLang === "en" ? "Caution! Check details below." : "Khoan đã! Xem kỹ cảnh báo nhé!";
+    } else {
+      guardianMascotDock.classList.add("mood-safe");
+      if (mascotMouth) mascotMouth.setAttribute("d", "M53 74 Q60 82 67 74");
+      if (mascotBubble) mascotBubble.textContent = currentLang === "en" ? "Safe & verified! ✓" : "An toàn rồi! Yên tâm nhé ✓";
+    }
+  }
+
+  if (guardianMascotBtn && guardianMascotDock) {
+    guardianMascotBtn.addEventListener("click", () => {
+      const trick = MASCOT_TRICKS[mascotTrickIdx % MASCOT_TRICKS.length];
+      mascotTrickIdx += 1;
+      guardianMascotDock.classList.remove("mood-safe", "mood-warn", "mood-danger", "trick-jump", "trick-spin", "trick-wink", "trick-wiggle", "trick-radar");
+      void guardianMascotDock.offsetWidth;
+      guardianMascotDock.classList.add(trick.cls);
+      if (mascotMouth) mascotMouth.setAttribute("d", "M53 74 Q60 82 67 74");
+      if (mascotBubble) mascotBubble.textContent = currentLang === "en" ? trick.en : trick.vi;
+      clearTimeout(mascotTrickTimer);
+      mascotTrickTimer = setTimeout(() => {
+        guardianMascotDock.classList.remove(trick.cls);
+      }, 900);
+    });
+
+    if (!prefersReducedMotion && mascotPupilL && mascotPupilR) {
+      let eyeRaf = 0;
+      let pointerX = 0;
+      let pointerY = 0;
+      window.addEventListener("mousemove", (e) => {
+        pointerX = e.clientX;
+        pointerY = e.clientY;
+        if (eyeRaf) return;
+        eyeRaf = requestAnimationFrame(() => {
+          eyeRaf = 0;
+          const rect = guardianMascotBtn.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.48;
+          const angle = Math.atan2(pointerY - cy, pointerX - cx);
+          const dist = Math.min(1, Math.hypot(pointerX - cx, pointerY - cy) / 260);
+          const tx = (Math.cos(angle) * 3.8 * dist).toFixed(2);
+          const ty = (Math.sin(angle) * 3.0 * dist).toFixed(2);
+          const tf = `translate(${tx}px, ${ty}px)`;
+          mascotPupilL.style.transform = tf;
+          mascotPupilR.style.transform = tf;
+        });
+      }, { passive: true });
+
+      const scheduleMascotBlink = () => {
+        const waitMs = 3200 + Math.floor(Math.random() * 2400);
+        setTimeout(() => {
+          guardianMascotDock.classList.add("is-blinking");
+          setTimeout(() => {
+            guardianMascotDock.classList.remove("is-blinking");
+            scheduleMascotBlink();
+          }, 150);
+        }, waitMs);
+      };
+      scheduleMascotBlink();
+    }
+  }
+
+  // 2. Typewriter Placeholder động bên trong ô nhập #urlInput
+  const TYPEWRITER_PROMPTS = {
+    vi: {
+      url: [
+        "Kiểm tra trang web giả mạo ngân hàng, Shopee...",
+        "Dán đường link nhận quà, link rút gọn bit.ly...",
+        "Thử kiểm tra: https://vietcombank.com.vn",
+        "Hoặc nhấn Ctrl+V dán ảnh QR, Bill chuyển khoản...",
+      ],
+      fakenews: [
+        "Dán tin đồn chữa bệnh, bài đăng chia sẻ gấp...",
+        "Kiểm chứng tin chính sách, học bổng, ngân hàng...",
+      ],
+      scam: [
+        "Dán tin nhắn giả Công an, VNeID, việc nhẹ lương cao...",
+        "Soi tin nhắn Zalo/SMS có chứa link lạ...",
+      ],
+    },
+    en: {
+      url: [
+        "Check fake banking or shopping websites...",
+        "Paste suspicious links or shortened URLs...",
+        "Try checking: https://vietcombank.com.vn",
+      ],
+      fakenews: [
+        "Paste viral rumors or health claims to fact-check...",
+        "Verify breaking news signals in seconds...",
+      ],
+      scam: [
+        "Paste suspicious SMS, Zalo or job-offer messages...",
+        "Detect impersonation & hidden phishing links...",
+      ],
+    },
+  };
+  let twPhraseIdx = 0;
+  let twCharIdx = 0;
+  let twDeleting = false;
+  let twTimer = null;
+
+  function resetTypewriterMode() {
+    twPhraseIdx = 0;
+    twCharIdx = 0;
+    twDeleting = false;
+  }
+
+  function tickTypewriter() {
+    if (!urlInput || prefersReducedMotion) return;
+    const isFocused = document.activeElement === urlInput;
+    const hasText = Boolean(urlInput.value && urlInput.value.length > 0);
+    if (isFocused || hasText) {
+      twTimer = setTimeout(tickTypewriter, 500);
+      return;
+    }
+    const langSet = TYPEWRITER_PROMPTS[currentLang === "en" ? "en" : "vi"];
+    const phrases = langSet[currentHeroMode] || langSet.url;
+    const target = phrases[twPhraseIdx % phrases.length] || "";
+    if (!twDeleting) {
+      twCharIdx += 1;
+      urlInput.placeholder = `${target.slice(0, twCharIdx)}|`;
+      if (twCharIdx >= target.length) {
+        twDeleting = true;
+        twTimer = setTimeout(tickTypewriter, 1800);
+      } else {
+        twTimer = setTimeout(tickTypewriter, 44);
+      }
+    } else {
+      twCharIdx = Math.max(0, twCharIdx - 1);
+      urlInput.placeholder = twCharIdx > 0 ? `${target.slice(0, twCharIdx)}|` : "|";
+      if (twCharIdx === 0) {
+        twDeleting = false;
+        twPhraseIdx = (twPhraseIdx + 1) % phrases.length;
+        twTimer = setTimeout(tickTypewriter, 320);
+      } else {
+        twTimer = setTimeout(tickTypewriter, 22);
+      }
+    }
+  }
+  if (urlInput && !prefersReducedMotion) {
+    twTimer = setTimeout(tickTypewriter, 700);
+  }
+
+  // 3. Xoay mượt khẩu hiệu Eyebrow Hero
+  const heroEyebrowText = document.getElementById("heroEyebrowText");
+  const EYEBROW_LINES_VI = [
+    "Nền tảng Xác thực & Phòng vệ 5 Tầng AI · STEM ViSEF 2027",
+    "92,43% F1-Score · 0,000% Báo nhầm Đỏ trên 1.476 web Việt",
+    "Miễn phí 0đ 24/7 · Không vượt CAPTCHA · 0% Lưu mật khẩu",
+    "Bảo vệ Ông Bà & Học sinh · 244 Thương hiệu · 42 Tổng đài",
+  ];
+  const EYEBROW_LINES_EN = [
+    "5-Layer AI Anti-Phishing & Fact-Check · STEM ViSEF 2027",
+    "92.43% F1-Score · 0.000% False Positives on 1,476 VN sites",
+    "100% Free 24/7 · Defensive-Only · Zero PII Stored",
+  ];
+  let eyebrowIdx = 0;
+  if (heroEyebrowText && !prefersReducedMotion) {
+    setInterval(() => {
+      const list = currentLang === "en" ? EYEBROW_LINES_EN : EYEBROW_LINES_VI;
+      eyebrowIdx = (eyebrowIdx + 1) % list.length;
+      heroEyebrowText.classList.add("eyebrow-swap");
+      setTimeout(() => {
+        heroEyebrowText.textContent = list[eyebrowIdx];
+        heroEyebrowText.classList.remove("eyebrow-swap");
+      }, 260);
+    }, 3900);
+  }
+
+  // 4. Đếm số mượt Hero KPI (Count-Up)
+  if (!prefersReducedMotion) {
+    const statEls = document.querySelectorAll(".hero-stat-num[data-count-to]");
+    statEls.forEach((el) => {
+      const targetVal = Number(el.getAttribute("data-count-to"));
+      const decimals = Number(el.getAttribute("data-count-decimals") || 0);
+      const suffix = el.getAttribute("data-count-suffix") || "";
+      if (!Number.isFinite(targetVal) || targetVal <= 0) return;
+      const startTs = performance.now();
+      const duration = 900;
+      const step = (now) => {
+        const p = Math.min(1, (now - startTs) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const cur = (targetVal * eased).toFixed(decimals).replace(".", ",");
+        el.textContent = `${cur}${suffix}`;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  // 5. Scroll-Reveal Stagger (GPU IntersectionObserver + fallback an toàn)
+  const revealEls = Array.from(document.querySelectorAll(".reveal-on-scroll"));
+  if (revealEls.length) {
+    if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+      revealEls.forEach((el) => el.classList.add("is-visible"));
+    } else {
+      const revIo = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              revIo.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.06, rootMargin: "0px 0px -24px 0px" }
+      );
+      revealEls.forEach((el) => revIo.observe(el));
+    }
+  }
+
+  // 6. Biệt đội Lá Chắn Số AI cuối trang (bấm từng bạn nhỏ + nút Thả lại biệt đội)
+  const footerSquadStage = document.getElementById("footerSquadStage");
+  const squadTipToast = document.getElementById("squadTipToast");
+  const replaySquadBtn = document.getElementById("replaySquadBtn");
+  if (footerSquadStage) {
+    const buddies = Array.from(footerSquadStage.querySelectorAll(".squad-buddy"));
+    buddies.forEach((b) => {
+      b.addEventListener("click", () => {
+        b.classList.remove("squad-pop", "squad-drop-in");
+        void b.offsetWidth;
+        b.classList.add("squad-pop");
+        if (squadTipToast) {
+          squadTipToast.textContent = `💡 ${b.getAttribute("data-squad-tip") || ""}`;
+        }
+      });
+    });
+    if (replaySquadBtn) {
+      replaySquadBtn.addEventListener("click", () => {
+        buddies.forEach((b, i) => {
+          b.classList.remove("squad-drop-in", "squad-pop");
+          b.style.animationDelay = `${i * 75}ms`;
+          void b.offsetWidth;
+          b.classList.add("squad-drop-in");
+        });
+        if (squadTipToast) {
+          squadTipToast.textContent = "✨ Biệt đội Lá Chắn Số AI đã sẵn sàng bảo vệ gia đình bạn 24/7!";
+        }
+      });
+    }
   }
 
   loadFeedsStatus();
