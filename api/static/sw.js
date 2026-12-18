@@ -1,10 +1,10 @@
-/* Service Worker PWA — Lá Chắn Số AI v3.1 Motion Edition (100/100 Cấp + Tin giả + Bill ELA + Interactive Motion) */
-const CACHE_NAME = "lachanso-pwa-v31";
+/* Service Worker PWA — Lá Chắn Số AI v3.2 Playful Scanning Theater Edition */
+const CACHE_NAME = "lachanso-pwa-v32";
 const STATIC_ASSETS = [
   "/",
   "/privacy",
-  "/static/styles.css?v=3.1",
-  "/static/app.js?v=3.1",
+  "/static/styles.css?v=3.2",
+  "/static/app.js?v=3.2",
   "/static/manifest.json",
   "/static/icon-shield.svg",
   "/static/hero-shield-3d.webp",

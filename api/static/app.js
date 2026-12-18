@@ -1374,14 +1374,21 @@
 
   function setBusy(busy, msg = "Đang khởi tạo tiến trình kiểm tra 5 tầng...") {
     scanBtn.disabled = busy;
-    scanBtn.textContent = busy ? "Đang quét..." : "Quét ngay";
+    scanBtn.textContent = busy
+      ? (currentLang === "en" ? "👀 Scanning 5 AI Layers..." : "👀 Đang soi 5 tầng AI...")
+      : (currentLang === "en" ? "Start Check →" : "Bắt đầu kiểm tra →");
     if (busy) {
       stopVietnameseSpeech();
       resultSection.classList.remove("show"); // Ẩn kết quả cũ để không gây nhầm lẫn khi đang quét link mới!
       loadingMessage.textContent = msg;
       progressBar.style.width = "10%";
       loadingPanel.classList.add("show");
+      if (typeof startScanTheater === "function") startScanTheater();
+      try {
+        loadingPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch { /* ignore */ }
     } else {
+      if (typeof stopScanTheater === "function") stopScanTheater();
       loadingPanel.classList.remove("show");
     }
   }
@@ -1396,8 +1403,12 @@
     es.addEventListener("progress", (ev) => {
       try {
         const p = JSON.parse(ev.data);
+        const pct = Math.max(12, Math.min(96, p.percent || 20));
         loadingMessage.textContent = `[Bước ${p.step}/${p.total}] ${p.message}`;
-        progressBar.style.width = `${Math.max(12, Math.min(96, p.percent || 20))}%`;
+        progressBar.style.width = `${pct}%`;
+        if (typeof updateScanTheaterProgress === "function") {
+          updateScanTheaterProgress(p.step, p.total, pct);
+        }
       } catch { /* ignore */ }
     });
 
@@ -4900,25 +4911,305 @@
 
   function createScanningEyesLoader(message) {
     const stage = createEl("div", "scan-eyes-stage compact");
-    const eyes = createEl("div", "scan-eyes");
-    eyes.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < 2; i += 1) {
+    const rig = createEl("div", "scan-eyes-rig");
+    rig.setAttribute("aria-hidden", "true");
+    rig.appendChild(createEl("span", "scan-sparkle s-left", "✨"));
+    ["scan-brow-l", "scan-brow-r"].forEach((browCls) => {
+      const unit = createEl("div", "scan-eye-unit");
+      unit.appendChild(createEl("span", `scan-brow ${browCls}`));
       const eye = createEl("div", "scan-eye");
       eye.appendChild(createEl("div", "scan-pupil"));
-      eyes.appendChild(eye);
-    }
+      unit.appendChild(eye);
+      rig.appendChild(unit);
+    });
+    rig.appendChild(createEl("span", "scan-magnifier-orbit", "🔎"));
     const statusLine = createEl("div", "scan-status-line");
     const liveDot = createEl("span", "scan-live-dot");
     liveDot.setAttribute("aria-hidden", "true");
     statusLine.appendChild(liveDot);
     statusLine.appendChild(createEl("div", "loading-title", message || "Đang phân tích 5 tầng AI..."));
+    const subTip = createEl("div", "scan-boop-hint", "👀 Đôi mắt thám tử đang soi từng dấu hiệu rủi ro...");
     const track = createEl("div", "scan-indeterminate-track");
     track.appendChild(createEl("div", "scan-indeterminate-bar"));
-    stage.appendChild(eyes);
+    stage.appendChild(rig);
     stage.appendChild(statusLine);
+    stage.appendChild(subTip);
     stage.appendChild(track);
     return stage;
   }
+
+  // ==================== v3.2 NHÀ HÁT THÁM TỬ QUÉT 5 TẦNG (VUI NHỘN · TƯƠNG TÁC · CHỐNG CHÁN) ====================
+  const scanTheaterSpeech = document.getElementById("scanTheaterSpeech");
+  const scanEyesBoopBtn = document.getElementById("scanEyesBoopBtn");
+  const scanBoopHint = document.getElementById("scanBoopHint");
+  const scanPercentBadge = document.getElementById("scanPercentBadge");
+  const scanElapsedBadge = document.getElementById("scanElapsedBadge");
+  const scanPipelineTrack = document.getElementById("scanPipelineTrack");
+  const scanFunFactText = document.getElementById("scanFunFactText");
+  const nextScanTipBtn = document.getElementById("nextScanTipBtn");
+  const scanQuizStreakEl = document.getElementById("scanQuizStreak");
+  const scanQuizPromptEl = document.getElementById("scanQuizPrompt");
+  const scanQuizRealBtn = document.getElementById("scanQuizRealBtn");
+  const scanQuizFakeBtn = document.getElementById("scanQuizFakeBtn");
+  const scanQuizFeedbackEl = document.getElementById("scanQuizFeedback");
+
+  const SCAN_MOOD_CLASSES = ["mood-curious", "mood-focus", "mood-detective", "mood-eureka"];
+  const SCAN_QUIPS_VI = [
+    "👀 Đang đeo kính lúp soi từng dấu chấm giúp bạn nha!",
+    "🕵️ Đang hỏi ý kiến 151.000+ hồ sơ web độc hại toàn cầu...",
+    "🧠 Não bộ Học máy XGBoost đang tính 37 đặc trưng Zero-day!",
+    "🔎 Thám tử AI đang kiểm tra xem có giấu mã gửi OTP sang Telegram không...",
+    "🛡️ Đang rà 244 thương hiệu Việt Nam để bắt kẻ mạo danh!",
+    "⚡ Sắp xong rồi, bạn thử chơi mini-game 3 giây bên dưới nhé!",
+  ];
+  const SCAN_QUIPS_EN = [
+    "👀 Putting on the detective glasses to inspect this link!",
+    "🕵️ Cross-checking 151,000+ threat intelligence records...",
+    "🧠 XGBoost ML is computing 37 Zero-Day features live!",
+    "🔎 Checking for hidden OTP stealers & brand impersonation...",
+    "⚡ Almost done — try the 3-second spot-the-scam quiz below!",
+  ];
+  const SCAN_BOOP_REACTIONS_VI = [
+    "🤭 Hihi, nhột quá! Để mình soi nốt mã nguồn đã nha!",
+    "👀 Ấy đừng chọc mắt thám tử, sắp bắt quả tang bẫy rồi!",
+    "🔎 Ối giời ơi nhanh tay quá! Tầng 4 đang soi cực gắt nè!",
+    "🌀 Bấm nữa là mắt mình quay chóng mặt luôn á! Hihi",
+    "🛡️ Có bạn cổ vũ nên AI quét nhanh hẳn ra luôn!",
+  ];
+  const SCAN_BOOP_REACTIONS_EN = [
+    "🤭 Hehe, that tickles! Let me finish checking the code!",
+    "👀 Easy there — detective eyes on duty!",
+    "🔎 Whoa, fast fingers! Layer 4 is scanning hard!",
+    "🌀 Poke me again and I might get dizzy!",
+  ];
+  const SCAN_FUN_TIPS_VI = [
+    "🔎 Bạn có biết? Chữ 'l' (L thường) và số '1' trong v1etcombank nhìn y hệt nhau — nhưng AI Tầng 2 bắt gọn trong 3 mili-giây!",
+    "🚨 Mẹo vàng: Công an và Tòa án KHÔNG BAO GIỜ gọi Zalo bắt chuyển tiền để 'chứng minh trong sạch' đâu nha!",
+    "📱 Cẩn thận tệp .APK: Ai gửi đường link cài ứng dụng VNeID / Thuế ngoài CH Play thì 99,9% là phần mềm chiếm quyền điện thoại!",
+    "🧾 Mẹo bán hàng online: Ảnh biên lai chuyển khoản có thể bị sửa từ 50k thành 50 triệu trong 10 giây — luôn mở App Ngân hàng kiểm tra số dư thật!",
+    "🔐 Bí kíp gia đình: Hãy thống nhất 1 câu mật khẩu bí mật cả nhà (vd: 'Mèo nhà mình tên gì?') để chặn đứng lừa đảo gọi video Deepfake!",
+    "🎁 Cảnh giác bẫy 'Việc nhẹ lương cao': Cứ bắt làm nhiệm vụ chốt đơn rồi nạp cọc trước để rút hoa hồng là lừa đảo 100%!",
+    "🔗 Trước khi bấm link rút gọn (bit.ly, tinyurl...), cứ thả vào Lá Chắn Số AI — hệ thống tự giải nén tối đa 10 tầng chuyển hướng an toàn!",
+    "👵 Góc Ông Bà: Nhấn nút 👵 Người cao tuổi trên thanh trên để chữ to gấp rưỡi và nghe AI tự động đọc to cảnh báo tiếng Việt!",
+  ];
+  const SCAN_FUN_TIPS_EN = [
+    "🔎 Fun fact: '1' and lowercase 'l' look nearly identical in fake bank URLs — our Layer 2 AI spots them in 3 ms!",
+    "🚨 Golden rule: Police and banks NEVER ask for your OTP code or ask you to install .APK files outside official stores.",
+    "🧾 Online seller tip: Fake bank transfer screenshots can be edited in 10 seconds — always check your real banking app balance!",
+    "🔐 Family trick: Agree on a secret family passphrase to instantly stop AI Deepfake voice/video scams.",
+  ];
+  const SCAN_MINI_QUIZ = [
+    {
+      prompt: "hxxps://v1etcombank-nhanqua[.]xyz/login",
+      answer: "fake",
+      okVi: "🎉 Quá chuẩn! Số '1' giả chữ 'i' + đuôi .xyz là bẫy OTP 100%!",
+      nopeVi: "😅 Suýt bị lừa nha! Nhìn kỹ 'v1etcombank' + đuôi .xyz là hàng giả đó!",
+    },
+    {
+      prompt: "hxxps://dichvucong[.]gov[.]vn",
+      answer: "real",
+      okVi: "🎉 Chuẩn đét! Đuôi .gov.vn là Cổng Dịch vụ công Chính phủ chính chủ!",
+      nopeVi: "💡 Đây là trang THẬT nha! Đuôi .gov.vn thuộc cơ quan Nhà nước Việt Nam.",
+    },
+    {
+      prompt: "Tin nhắn Zalo: 'Tải file VNeID_capnhat.apk cài ngay kẻo khóa CCCD!'",
+      answer: "fake",
+      okVi: "🎉 Đỉnh cao! Tuyệt đối KHÔNG cài tệp .apk gửi qua Zalo/SMS!",
+      nopeVi: "🚨 Nguy hiểm lắm nha! VNeID thật chỉ tải trên CH Play / App Store thôi!",
+    },
+    {
+      prompt: "hxxps://vietcombank[.]com[.]vn",
+      answer: "real",
+      okVi: "🎉 Tinh mắt quá! Đúng tên miền chính chủ Vietcombank (.com.vn)!",
+      nopeVi: "💡 Trang này AN TOÀN nha — vietcombank.com.vn là tên miền thật!",
+    },
+    {
+      prompt: "Bài đăng: 'CHIA SẺ GẤP! Uống 1 ly nước lá khỏi hẳn ung thư, bác sĩ giấu kín!'",
+      answer: "fake",
+      okVi: "🎉 Chuẩn 10/10! Giật tít ép chia sẻ gấp + chữa bách bệnh là dấu hiệu tin giả!",
+      nopeVi: "😅 Bẫy tin giả y tế đó nha! Luôn kiểm chứng tại trang Bộ Y tế / báo chính thống.",
+    },
+    {
+      prompt: "hxxps://shopee-trungthuong-iphone[.]top",
+      answer: "fake",
+      okVi: "🎉 Bắt bài gọn gàng! Shopee thật là shopee.vn, không dùng đuôi .top!",
+      nopeVi: "🚨 Bẫy trúng thưởng giả nha! Tên miền .top lạ hoắc luôn đó!",
+    },
+    {
+      prompt: "hxxps://chinhphu[.]vn",
+      answer: "real",
+      okVi: "🎉 Chính xác tuyệt đối! Cổng Thông tin điện tử Chính phủ Việt Nam!",
+      nopeVi: "💡 Đây là nguồn THẬT chính thống (chinhphu.vn) để kiểm chứng tin đồn nhé!",
+    },
+  ];
+
+  let scanTheaterQuipTimer = null;
+  let scanTheaterTipTimer = null;
+  let scanTheaterElapsedTimer = null;
+  let scanTheaterStartedAt = 0;
+  let scanTheaterQuipIdx = 0;
+  let scanTheaterTipIdx = 0;
+  let scanBoopCount = 0;
+  let scanQuizIdx = 0;
+  let scanQuizStreak = 0;
+  let scanQuizNextTimer = null;
+
+  function setTheaterSpeech(text) {
+    if (!scanTheaterSpeech) return;
+    scanTheaterSpeech.textContent = text;
+    scanTheaterSpeech.classList.remove("speech-pop");
+    void scanTheaterSpeech.offsetWidth;
+    scanTheaterSpeech.classList.add("speech-pop");
+  }
+
+  function showNextScanTip() {
+    if (!scanFunFactText) return;
+    const tips = currentLang === "en" ? SCAN_FUN_TIPS_EN : SCAN_FUN_TIPS_VI;
+    scanTheaterTipIdx = (scanTheaterTipIdx + 1) % tips.length;
+    scanFunFactText.classList.add("tip-swap");
+    setTimeout(() => {
+      scanFunFactText.textContent = tips[scanTheaterTipIdx];
+      scanFunFactText.classList.remove("tip-swap");
+    }, 220);
+  }
+
+  function loadScanMiniQuizQuestion() {
+    if (!scanQuizPromptEl) return;
+    const q = SCAN_MINI_QUIZ[scanQuizIdx % SCAN_MINI_QUIZ.length];
+    scanQuizPromptEl.textContent = q.prompt;
+    if (scanQuizRealBtn) scanQuizRealBtn.disabled = false;
+    if (scanQuizFakeBtn) scanQuizFakeBtn.disabled = false;
+    if (scanQuizFeedbackEl) {
+      scanQuizFeedbackEl.className = "scan-quiz-feedback";
+      scanQuizFeedbackEl.textContent = currentLang === "en"
+        ? "Quick pick while AI scans!"
+        : "Chọn nhanh trong lúc AI đang soi 5 tầng nhé!";
+    }
+  }
+
+  function handleScanQuizAnswer(choice) {
+    const q = SCAN_MINI_QUIZ[scanQuizIdx % SCAN_MINI_QUIZ.length];
+    if (!q) return;
+    if (scanQuizRealBtn) scanQuizRealBtn.disabled = true;
+    if (scanQuizFakeBtn) scanQuizFakeBtn.disabled = true;
+    const isCorrect = choice === q.answer;
+    if (isCorrect) {
+      scanQuizStreak += 1;
+      if (scanQuizFeedbackEl) {
+        scanQuizFeedbackEl.className = "scan-quiz-feedback ok";
+        scanQuizFeedbackEl.textContent = q.okVi;
+      }
+      setTheaterSpeech(`🎉 Chuỗi đúng ${scanQuizStreak}! Bạn tinh mắt ngang AI Tầng 4 luôn!`);
+    } else {
+      scanQuizStreak = 0;
+      if (scanQuizFeedbackEl) {
+        scanQuizFeedbackEl.className = "scan-quiz-feedback nope";
+        scanQuizFeedbackEl.textContent = q.nopeVi;
+      }
+    }
+    if (scanQuizStreakEl) {
+      scanQuizStreakEl.textContent = `🔥 Chuỗi đúng: ${scanQuizStreak}`;
+    }
+    clearTimeout(scanQuizNextTimer);
+    scanQuizNextTimer = setTimeout(() => {
+      scanQuizIdx = (scanQuizIdx + 1) % SCAN_MINI_QUIZ.length;
+      loadScanMiniQuizQuestion();
+    }, 1350);
+  }
+
+  function updateScanTheaterProgress(step, total, percent) {
+    if (scanPercentBadge) scanPercentBadge.textContent = `${Math.round(percent)}%`;
+    const s = Number(step) || 1;
+    const activeStage = s <= 2 ? 1 : s === 3 ? 2 : s === 4 ? 3 : s <= 6 ? 4 : 5;
+    if (scanPipelineTrack) {
+      scanPipelineTrack.querySelectorAll(".scan-stage-pill").forEach((pill) => {
+        const idx = Number(pill.getAttribute("data-scan-stage") || 0);
+        pill.classList.toggle("is-done", idx < activeStage);
+        pill.classList.toggle("is-active", idx === activeStage);
+      });
+    }
+    if (loadingPanel) {
+      loadingPanel.classList.remove(...SCAN_MOOD_CLASSES);
+      const moodCls = activeStage === 1 ? "mood-curious" : activeStage <= 3 ? "mood-focus" : activeStage === 4 ? "mood-detective" : "mood-eureka";
+      loadingPanel.classList.add(moodCls);
+    }
+  }
+
+  function startScanTheater() {
+    stopScanTheater();
+    scanTheaterStartedAt = performance.now();
+    scanTheaterQuipIdx = 0;
+    if (scanPercentBadge) scanPercentBadge.textContent = "10%";
+    if (scanElapsedBadge) scanElapsedBadge.textContent = "⏱️ 0,0 giây";
+    updateScanTheaterProgress(1, 7, 10);
+
+    const quips = currentLang === "en" ? SCAN_QUIPS_EN : SCAN_QUIPS_VI;
+    setTheaterSpeech(quips[0]);
+    const tips = currentLang === "en" ? SCAN_FUN_TIPS_EN : SCAN_FUN_TIPS_VI;
+    if (scanFunFactText) scanFunFactText.textContent = tips[scanTheaterTipIdx % tips.length];
+    loadScanMiniQuizQuestion();
+
+    if (guardianMascotDock) {
+      guardianMascotDock.classList.remove("mood-safe", "mood-warn", "mood-danger");
+      guardianMascotDock.classList.add("mood-scanning");
+      if (mascotBubble) {
+        mascotBubble.textContent = currentLang === "en"
+          ? "Scanning 5 AI layers! 🔎"
+          : "Đang đeo kính lúp soi 5 tầng nè! 🔎";
+      }
+    }
+
+    scanTheaterElapsedTimer = setInterval(() => {
+      if (!scanElapsedBadge) return;
+      const sec = ((performance.now() - scanTheaterStartedAt) / 1000).toFixed(1).replace(".", ",");
+      scanElapsedBadge.textContent = `⏱️ ${sec} giây`;
+    }, 150);
+
+    if (!prefersReducedMotion) {
+      scanTheaterQuipTimer = setInterval(() => {
+        const list = currentLang === "en" ? SCAN_QUIPS_EN : SCAN_QUIPS_VI;
+        scanTheaterQuipIdx = (scanTheaterQuipIdx + 1) % list.length;
+        setTheaterSpeech(list[scanTheaterQuipIdx]);
+        if (loadingPanel) {
+          loadingPanel.classList.remove(...SCAN_MOOD_CLASSES);
+          loadingPanel.classList.add(SCAN_MOOD_CLASSES[scanTheaterQuipIdx % SCAN_MOOD_CLASSES.length]);
+        }
+      }, 2600);
+
+      scanTheaterTipTimer = setInterval(showNextScanTip, 3800);
+    }
+  }
+
+  function stopScanTheater() {
+    clearInterval(scanTheaterElapsedTimer);
+    clearInterval(scanTheaterQuipTimer);
+    clearInterval(scanTheaterTipTimer);
+    clearTimeout(scanQuizNextTimer);
+    scanTheaterElapsedTimer = null;
+    scanTheaterQuipTimer = null;
+    scanTheaterTipTimer = null;
+    if (guardianMascotDock) guardianMascotDock.classList.remove("mood-scanning");
+  }
+
+  if (scanEyesBoopBtn) {
+    scanEyesBoopBtn.addEventListener("click", () => {
+      scanBoopCount += 1;
+      const reactions = currentLang === "en" ? SCAN_BOOP_REACTIONS_EN : SCAN_BOOP_REACTIONS_VI;
+      setTheaterSpeech(reactions[(scanBoopCount - 1) % reactions.length]);
+      scanEyesBoopBtn.classList.remove("is-booped");
+      void scanEyesBoopBtn.offsetWidth;
+      scanEyesBoopBtn.classList.add("is-booped");
+      if (scanBoopHint) {
+        scanBoopHint.textContent = currentLang === "en"
+          ? `✨ Booped ${scanBoopCount}x! Eyes are super energized!`
+          : `✨ Đã chọc vui ${scanBoopCount} lần! Đôi mắt đang soi siêu nhiệt tình!`;
+      }
+      setTimeout(() => scanEyesBoopBtn.classList.remove("is-booped"), 580);
+    });
+  }
+  if (nextScanTipBtn) nextScanTipBtn.addEventListener("click", showNextScanTip);
+  if (scanQuizRealBtn) scanQuizRealBtn.addEventListener("click", () => handleScanQuizAnswer("real"));
+  if (scanQuizFakeBtn) scanQuizFakeBtn.addEventListener("click", () => handleScanQuizAnswer("fake"));
 
   // 1. Linh vật Bé Khiên AI (theo dõi chuột + tự chớp mắt + 5 trò vui + phản ứng theo kết quả quét)
   const guardianMascotDock = document.getElementById("guardianMascotDock");

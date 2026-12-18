@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=3.1" />
+  <link rel="stylesheet" href="/static/styles.css?v=3.2" />
 </head>
 <body>
   <a href="#mainContent" class="sr-only">Chuyển nhanh tới nội dung chính</a>
@@ -22,7 +22,7 @@
         <div class="brand-text">
           <div class="brand-title">
             <span>Lá Chắn Số <span class="brand-accent-word">AI</span></span>
-            <span class="level-pill">v3.1</span>
+            <span class="level-pill">v3.2</span>
           </div>
           <div class="brand-sub">5 Tầng AI · An toàn trước khi chạm</div>
         </div>
@@ -276,21 +276,79 @@
         <div id="heroInlineResultBody"></div>
       </div>
 
-      <div id="loadingPanel" class="loading-panel" aria-live="polite">
+      <div id="loadingPanel" class="loading-panel scan-theater mood-curious" aria-live="polite">
         <div class="scan-eyes-stage">
-          <div class="scan-eyes" aria-hidden="true">
-            <div class="scan-eye"><div class="scan-pupil"></div></div>
-            <div class="scan-eye"><div class="scan-pupil"></div></div>
-          </div>
+          <div class="scan-theater-speech" id="scanTheaterSpeech">👀 Đang đeo kính lúp soi từng dấu chấm giúp bạn nha!</div>
+          <button
+            type="button"
+            class="scan-eyes-boop-btn"
+            id="scanEyesBoopBtn"
+            title="Chọc nhẹ đôi mắt thám tử trong lúc chờ quét!"
+            aria-label="Tương tác với đôi mắt thám tử đang quét"
+          >
+            <div class="scan-eyes-rig" aria-hidden="true">
+              <span class="scan-sparkle s-left">✨</span>
+              <div class="scan-eye-unit">
+                <span class="scan-brow scan-brow-l"></span>
+                <div class="scan-eye"><div class="scan-pupil"></div></div>
+              </div>
+              <div class="scan-eye-unit">
+                <span class="scan-brow scan-brow-r"></span>
+                <div class="scan-eye"><div class="scan-pupil"></div></div>
+              </div>
+              <span class="scan-magnifier-orbit">🔎</span>
+              <span class="scan-sparkle s-right">⚡</span>
+            </div>
+            <span class="scan-boop-hint" id="scanBoopHint">👆 Chọc nhẹ vào mắt thám tử cho đỡ chán nè!</span>
+          </button>
+
           <div class="scan-status-line">
             <span class="scan-live-dot" aria-hidden="true"></span>
             <div id="loadingMessage" class="loading-title">Đang khởi tạo tiến trình kiểm tra 5 tầng...</div>
           </div>
+          <div class="scan-theater-progress-meta">
+            <span id="scanPercentBadge">10%</span>
+            <span>·</span>
+            <span id="scanElapsedBadge">⏱️ 0,0 giây</span>
+          </div>
         </div>
+
         <div class="progress-track">
           <div class="progress-bar" id="progressBar"></div>
         </div>
-        <div class="loading-sub">Đang phân tích Threat Intel, ML Zero-Day, Hộp cát Xem trước, Mã nguồn JS &amp; Vision AI</div>
+
+        <div class="scan-pipeline-track" id="scanPipelineTrack" aria-label="Tiến độ 5 tầng AI">
+          <span class="scan-stage-pill is-active" data-scan-stage="1">🛡️ T1 · Threat &amp; SSL</span>
+          <span class="scan-stage-pill" data-scan-stage="2">🧠 T2 · ML &amp; 244 Brand</span>
+          <span class="scan-stage-pill" data-scan-stage="3">📸 T3 · Xem trước</span>
+          <span class="scan-stage-pill" data-scan-stage="4">🔎 T4 · Mã nguồn &amp; Vision</span>
+          <span class="scan-stage-pill" data-scan-stage="5">⚖️ T5 · Phán quyết XAI</span>
+        </div>
+
+        <div class="scan-fun-deck">
+          <div class="scan-fun-card tip-card">
+            <div class="scan-fun-head">
+              <span class="scan-fun-kicker">💡 Sự thật &amp; Mẹo vui trong lúc chờ</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="nextScanTipBtn">Đổi mẹo ↻</button>
+            </div>
+            <div class="scan-fun-text" id="scanFunFactText">
+              🔎 Bạn có biết? Chữ 'l' (L thường) và số '1' trong v1etcombank nhìn y hệt nhau — nhưng AI Tầng 2 bắt gọn trong 3 mili-giây!
+            </div>
+          </div>
+
+          <div class="scan-fun-card quiz-card">
+            <div class="scan-fun-head">
+              <span class="scan-fun-kicker">🎮 Thử tài Tinh mắt 3 giây</span>
+              <span class="scan-quiz-streak" id="scanQuizStreak">🔥 Chuỗi đúng: 0</span>
+            </div>
+            <div class="scan-quiz-prompt" id="scanQuizPrompt">hxxps://v1etcombank-nhanqua[.]xyz</div>
+            <div class="scan-quiz-actions">
+              <button type="button" class="scan-quiz-btn real" id="scanQuizRealBtn">✅ Thật / An toàn</button>
+              <button type="button" class="scan-quiz-btn fake" id="scanQuizFakeBtn">🚨 Giả / Lừa đảo</button>
+            </div>
+            <div class="scan-quiz-feedback" id="scanQuizFeedback">Bấm chọn thử xem bạn có vượt qua bẫy trong lúc AI đang quét không nhé!</div>
+          </div>
+        </div>
       </div>
 
       <section id="resultSection" class="result-section" aria-live="polite">
@@ -1885,7 +1943,7 @@
           <div class="brand" style="margin-bottom: 10px;">
             <img src="/static/icon-shield.svg" alt="Logo Lá Chắn Số AI" class="brand-logo-img" />
             <div class="brand-text">
-              <div class="brand-title"><span>Lá Chắn Số <span class="brand-accent-word">AI</span></span> <span class="level-pill">v3.1</span></div>
+              <div class="brand-title"><span>Lá Chắn Số <span class="brand-accent-word">AI</span></span> <span class="level-pill">v3.2</span></div>
               <div class="brand-sub">Dự án STEM KHKT THPT 2027 · 100/100 Cấp</div>
             </div>
           </div>
@@ -1959,6 +2017,6 @@
     </div>
   </footer>
 
-  <script src="/static/app.js?v=3.1"></script>
+  <script src="/static/app.js?v=3.2"></script>
 </body>
 </html>

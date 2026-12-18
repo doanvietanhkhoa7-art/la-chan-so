@@ -2331,27 +2331,363 @@ body.senior-mode .xai-action { font-size: 1.12rem; line-height: 1.72; }
   min-height: 20px;
 }
 
-/* 7. RESPONSIVE MOBILE CHO v3.1 MOTION */
+/* 7. NHÀ HÁT THÁM TỬ QUÉT 5 TẦNG (v3.2 PLAYFUL DETECTIVE SCANNING THEATER) */
+.loading-panel.scan-theater {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 24px 22px;
+  border-radius: 26px;
+  background: radial-gradient(circle at 50% 0%, #fffaf2 0%, #ffffff 55%, #f8f7f2 100%);
+  border: 1.5px solid #e7e2d6;
+  box-shadow: 0 22px 48px rgba(17, 17, 17, 0.08);
+  animation: theaterEnter 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes theaterEnter {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.scan-theater-speech {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff7ed;
+  border: 1.5px solid #fed7aa;
+  color: #9a3412;
+  font-size: 0.8rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+  box-shadow: 0 6px 16px rgba(249, 115, 22, 0.1);
+  transition: transform 0.22s ease, opacity 0.22s ease, background 0.22s ease;
+}
+.scan-theater-speech.speech-pop {
+  animation: speechPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes speechPop {
+  0% { transform: scale(0.9); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.scan-eyes-boop-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.scan-eyes-boop-btn:hover { transform: scale(1.05); }
+.scan-eyes-boop-btn:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  border-radius: 24px;
+}
+
+.scan-eyes-rig {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.scan-eye-unit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.scan-brow {
+  width: 32px;
+  height: 5px;
+  border-radius: 999px;
+  background: #141414;
+  margin-bottom: 6px;
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.scan-theater.mood-curious .scan-brow-l { transform: translateY(-4px) rotate(-10deg); }
+.scan-theater.mood-curious .scan-brow-r { transform: translateY(1px) rotate(6deg); }
+.scan-theater.mood-focus .scan-brow-l { transform: translateY(2px) rotate(13deg); }
+.scan-theater.mood-focus .scan-brow-r { transform: translateY(2px) rotate(-13deg); }
+.scan-theater.mood-detective .scan-brow-l { transform: translateY(-3px) rotate(-6deg); }
+.scan-theater.mood-detective .scan-brow-r { transform: translateY(-3px) rotate(6deg); }
+.scan-theater.mood-eureka .scan-brow-l { transform: translateY(-7px) rotate(-12deg); }
+.scan-theater.mood-eureka .scan-brow-r { transform: translateY(-7px) rotate(12deg); }
+
+.scan-theater .scan-eye {
+  width: 64px;
+  height: 64px;
+}
+.scan-theater .scan-pupil {
+  width: 29px;
+  height: 29px;
+}
+
+.scan-magnifier-orbit {
+  position: absolute;
+  top: 2px;
+  right: -28px;
+  font-size: 1.55rem;
+  line-height: 1;
+  filter: drop-shadow(0 6px 10px rgba(17, 17, 17, 0.16));
+  animation: magnifierScout 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes magnifierScout {
+  0%, 100% { transform: translate(0px, 0px) rotate(-10deg) scale(1); }
+  35% { transform: translate(-10px, 8px) rotate(12deg) scale(1.14); }
+  70% { transform: translate(4px, -6px) rotate(-4deg) scale(1.06); }
+}
+
+.scan-sparkle {
+  position: absolute;
+  font-size: 1rem;
+  pointer-events: none;
+  opacity: 0;
+}
+.scan-sparkle.s-left { top: 8px; left: -24px; animation: sparkleTwinkle 2.2s ease-in-out infinite; }
+.scan-sparkle.s-right { bottom: 6px; right: -22px; animation: sparkleTwinkle 2.2s ease-in-out 1.1s infinite; }
+@keyframes sparkleTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.18) rotate(18deg); }
+}
+
+.scan-eyes-boop-btn.is-booped .scan-eyes-rig {
+  animation: eyesBoopSquish 0.56s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes eyesBoopSquish {
+  0% { transform: scale(1, 1) rotate(0deg); }
+  25% { transform: scale(1.16, 0.84) rotate(-5deg); }
+  55% { transform: scale(0.92, 1.12) rotate(5deg); }
+  80% { transform: scale(1.04, 0.96) rotate(-2deg); }
+  100% { transform: scale(1, 1) rotate(0deg); }
+}
+
+.scan-boop-hint {
+  margin-top: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #78716c;
+}
+
+.scan-theater-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #57534e;
+}
+
+/* 5 chặng AI hoạt hình bật sáng sống động */
+.scan-pipeline-track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 14px auto 16px;
+  max-width: 760px;
+}
+
+.scan-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f5f5f4;
+  border: 1px solid #e7e5e4;
+  color: #78716c;
+  font-size: 0.74rem;
+  font-weight: 800;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+.scan-stage-pill.is-active {
+  background: #fff7ed;
+  border-color: #f97316;
+  color: #c2410c;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16);
+  animation: stageBounce 1.1s ease-in-out infinite;
+}
+.scan-stage-pill.is-done {
+  background: #ecfdf5;
+  border-color: #34d399;
+  color: #065f46;
+}
+@keyframes stageBounce {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
+/* Hộp giải trí 2 cột trong lúc chờ: Mẹo vui + Mini-Game 3 giây */
+.scan-fun-deck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.scan-fun-card {
+  background: #ffffff;
+  border: 1.5px solid #eae6dc;
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: 0 6px 18px rgba(17, 17, 17, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+.scan-fun-card.tip-card {
+  background: linear-gradient(180deg, #fffdf7 0%, #ffffff 100%);
+}
+.scan-fun-card.quiz-card {
+  background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+  border-color: #ccfbf1;
+}
+
+.scan-fun-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.scan-fun-kicker {
+  font-size: 0.74rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0f766e;
+}
+.tip-card .scan-fun-kicker { color: #c2410c; }
+
+.scan-fun-text {
+  font-size: 0.87rem;
+  line-height: 1.52;
+  font-weight: 600;
+  color: #292524;
+  min-height: 54px;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.scan-fun-text.tip-swap {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.scan-quiz-prompt {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #141414;
+  background: #ffffff;
+  border: 1px dashed #99f6e4;
+  border-radius: 11px;
+  padding: 9px 11px;
+  word-break: break-word;
+  line-height: 1.42;
+}
+
+.scan-quiz-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.scan-quiz-btn {
+  flex: 1 1 110px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #d6d3cb;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+.scan-quiz-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.scan-quiz-btn.real { color: #065f46; border-color: #6ee7b7; background: #ecfdf5; }
+.scan-quiz-btn.real:hover:not(:disabled) { background: #d1fae5; }
+.scan-quiz-btn.fake { color: #991b1b; border-color: #fca5a5; background: #fef2f2; }
+.scan-quiz-btn.fake:hover:not(:disabled) { background: #fee2e2; }
+.scan-quiz-btn:disabled { opacity: 0.55; cursor: default; }
+
+.scan-quiz-feedback {
+  font-size: 0.79rem;
+  font-weight: 800;
+  min-height: 20px;
+  line-height: 1.38;
+  color: #57534e;
+}
+.scan-quiz-feedback.ok { color: #059669; animation: speechPop 0.35s ease; }
+.scan-quiz-feedback.nope { color: #dc2626; animation: mascotAlertShake 0.4s ease; }
+
+.scan-quiz-streak {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.mascot-dock.mood-scanning .mascot-bubble {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+.mascot-dock.mood-scanning .mascot-radar-ring {
+  animation: mascotRadarPing 1.4s ease-out infinite;
+}
+
+/* 8. RESPONSIVE MOBILE CHO v3.1 & v3.2 MOTION */
+@media (max-width: 780px) {
+  .scan-fun-deck { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 680px) {
   .hero-shield-stage { gap: 6px; margin-bottom: -16px; }
   .hero-shield-img { width: min(168px, 44vw); }
   .mascot-btn { width: 102px; }
   .mascot-svg { width: 86px; height: 94px; }
   .mascot-bubble { font-size: 0.67rem; padding: 4px 8px; max-width: 144px; }
-  .scan-eye { width: 46px; height: 46px; }
-  .scan-pupil { width: 21px; height: 21px; }
+  .loading-panel.scan-theater { padding: 18px 14px 16px; border-radius: 20px; }
+  .scan-theater .scan-eye, .scan-eye { width: 48px; height: 48px; }
+  .scan-theater .scan-pupil, .scan-pupil { width: 22px; height: 22px; }
+  .scan-brow { width: 24px; height: 4px; }
+  .scan-magnifier-orbit { right: -20px; font-size: 1.25rem; }
+  .scan-stage-pill { font-size: 0.69rem; padding: 4px 9px; }
   .footer-squad-bar { padding: 14px; }
   .squad-buddy { padding: 7px 11px; font-size: 0.77rem; }
 }
 
-/* 8. TÔN TRỌNG REDUCED MOTION (TRỢ NĂNG CHO NGƯỜI NHẠY CẢM CHUYỂN ĐỘNG) */
+/* 9. TÔN TRỌNG REDUCED MOTION (TRỢ NĂNG CHO NGƯỜI NHẠY CẢM CHUYỂN ĐỘNG) */
 @media (prefers-reduced-motion: reduce) {
   .hero-shield-img,
   .mascot-body-wrap,
   .mascot-shadow,
+  .mascot-radar-ring,
   .scan-eye,
   .scan-pupil,
   .scan-live-dot,
+  .scan-magnifier-orbit,
+  .scan-sparkle,
+  .scan-stage-pill,
   .progress-bar::after,
   .scan-indeterminate-bar,
   .radar-ping,
